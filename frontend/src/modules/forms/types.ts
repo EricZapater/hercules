@@ -4,1144 +4,1144 @@
  */
 
 export interface paths {
-  '/public/tenants/{nom_web}/forms/{slug}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Obté la definició pública d'un formulari actiu i el branding del tenant
-     * @description US-FRM-04. Sense autenticació obligatòria.
-     *     Retorna `404` si el tenant no existeix o està inactiu, o si el formulari no existeix o té `actiu = false`.
-     */
-    get: operations['getPublicForm']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/public/tenants/{nom_web}/forms/{slug}/responses': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Envia una resposta a un formulari públic
-     * @description US-FRM-04 (Q2-A, Q5-B). Autenticació opcional: si hi ha un Bearer JWT vàlid del mateix tenant
-     *     i amb `role = 'athlete'`, vincula automàticament la resposta al seu `athlete_id`.
-     *     Si la sessió és d'un altre tenant o invàlida, s'ignora silenciosament la vinculació i es processa com a públic.
-     *
-     *     Proteccions:
-     *     - Rate limit: màx. 10 enviaments/hora per IP i formulari (`429 RATE_LIMIT_EXCEEDED`).
-     *     - Honeypot: si `website` ve informat, retorna `201` silenciosament (`response_id: null`) sense desar ni notificar.
-     *     - Unicitat: màx. 1 resposta per `lower(trim(email))` i formulari (`409 FORM_ALREADY_SUBMITTED`).
-     */
-    post: operations['submitPublicFormResponse']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/public/tenants/{nom_web}/forms/{slug}/share': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Previsualització HTML amb meta tags Open Graph dinàmics
-     * @description US-FRM-05 (Q1-A). Sense autenticació.
-     *     Genera HTML amb `og:title`, `og:description`, `og:image` (fallback a `logo_url` del tenant),
-     *     `og:url`, `og:type="website"` i `twitter:card="summary_large_image"` amb escapat HTML estricte.
-     *     Inclou redirecció automàtica cap a `/t/{nom_web}/forms/{slug}` per a navegadors humans.
-     */
-    get: operations['getPublicFormShareHTML']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/forms/coaches': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista mínima d'entrenadors actius del tenant per a filtres i assignació
-     * @description US-FRM-06, US-FRM-08. Accessible per a qualsevol `coach` del tenant (`403` `athlete`/`platform_admin`).
-     *     Obtinguda via `tenant.Service` per evitar exposar l'endpoint admin `/tenant/coaches`.
-     */
-    get: operations['listFormAssignableCoaches']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/forms': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista paginada de formularis del tenant
-     * @description US-FRM-01. Accessible per a tots els `coach` del tenant (Q3-A).
-     */
-    get: operations['listForms']
-    put?: never
-    /**
-     * Crea un nou formulari amb les seves preguntes
-     * @description US-FRM-02. Accessible per a tots els `coach` del tenant.
-     *     Si `slug` s'omet o arriba buit, s'auto-genera a partir de `titol`.
-     *     Retorna `409 FORM_SLUG_TAKEN` si el `slug` ja existeix dins del tenant.
-     */
-    post: operations['createForm']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/forms/{form_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Obté el detall complet d'un formulari (metadades i preguntes)
-     * @description US-FRM-02. `404` si no existeix o és d'un altre tenant.
-     */
-    get: operations['getForm']
-    /**
-     * Actualitza un formulari existent
-     * @description US-FRM-02 (Q4-B). Quan `responses_count > 0`, només es permet editar metadades
-     *     (`titol`, `slug`, `descripcio`, `actiu`, `notificar_entrenadors`). Qualsevol intent de
-     *     modificar l'estructura de preguntes retorna `409 FORM_HAS_RESPONSES`.
-     *     Si `slug` ja existeix en un altre formulari del tenant → `409 FORM_SLUG_TAKEN`.
-     */
-    put: operations['updateForm']
-    post?: never
-    /**
-     * Esborra físicament un formulari sense respostes
-     * @description US-FRM-01 (Q4-B). Permès únicament si `responses_count == 0` i `confirm=true`.
-     *     Si el formulari ja té respostes, retorna `409 FORM_HAS_RESPONSES`.
-     */
-    delete: operations['deleteForm']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/forms/{form_id}/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Activa o desactiva un formulari
-     * @description US-FRM-01. Canvi ràpid d'estat `actiu`.
-     */
-    patch: operations['updateFormStatus']
-    trace?: never
-  }
-  '/forms/{form_id}/cover': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Puja o substitueix la imatge de portada del formulari (R2)
-     * @description US-FRM-02. Accepta només `image/jpeg`, `image/png` o `image/webp` fins a 5 MB.
-     *     Rebutja SVG i altres formats amb `400`; fitxers superiors a 5 MB amb `413`.
-     *     Prefix d'emmagatzematge: `tenants/<tenant_id>/form/<uuid>.<ext>`.
-     */
-    post: operations['uploadFormCover']
-    /**
-     * Elimina la referència de portada del formulari
-     * @description US-FRM-02. Esborra `imatge_portada_url` del formulari sense trencar possibles clons.
-     */
-    delete: operations['deleteFormCover']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/forms/{form_id}/clone': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Clona un formulari existent dins del mateix tenant
-     * @description US-FRM-03. Crea una còpia amb títol `<titol> (còpia)`, `slug` únic nou,
-     *     `actiu = false`, `0` respostes, `structure_locked = false` i totes les preguntes,
-     *     `notificar_entrenadors` i referència de portada copiades.
-     */
-    post: operations['cloneForm']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/forms/{form_id}/responses': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista paginada de respostes d'un formulari
-     * @description US-FRM-06 (Q3-A). Ordenades de més recent a més antiga.
-     */
-    get: operations['listFormResponses']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/forms/{form_id}/responses/export': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Exporta les respostes filtrades d'un formulari a CSV
-     * @description US-FRM-07. Genera CSV UTF-8 (amb BOM) respectant els filtres actius,
-     *     amb escapat RFC 4180 i protecció contra *CSV Formula Injection*.
-     */
-    get: operations['exportFormResponsesCSV']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/forms/{form_id}/responses/{response_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Obté el detall complet d'una resposta
-     * @description US-FRM-06. Inclou totes les respostes a les preguntes del formulari.
-     */
-    get: operations['getFormResponse']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Actualitza estat, entrenador assignat o notes internes d'una resposta
-     * @description US-FRM-06. `assigned_coach_id` (si no és `null`) es valida contra entrenadors actius
-     *     del mateix tenant. `notes_internes` mai s'exposa públicament ni a l'atleta.
-     */
-    patch: operations['updateFormResponse']
-    trace?: never
-  }
-  '/forms/{form_id}/responses/{response_id}/create-athlete': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Crea un nou atleta a partir d'una resposta i la vincula
-     * @description US-FRM-08 (Q6-A, Q3-A). Consumeix `athlete.Service` per crear atòmicament `users` + `athletes`
-     *     dins del tenant del JWT i registrar l'entrada inicial a `athlete_status_history`.
-     *     Vincula `response.athlete_id` i passa automàticament `response.estat` a `acceptat`.
-     *     - Si ja està vinculada → `409 RESPONSE_ALREADY_LINKED`.
-     *     - Si l'email ja existeix globalment → `409 EMAIL_TAKEN`.
-     *     - Si qui crea és `coach` estàndard, `coach_id` s'assigna obligatòriament a si mateix.
-     */
-    post: operations['createAthleteFromFormResponse']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
+    "/public/tenants/{nom_web}/forms/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obté la definició pública d'un formulari actiu i el branding del tenant
+         * @description US-FRM-04. Sense autenticació obligatòria.
+         *     Retorna `404` si el tenant no existeix o està inactiu, o si el formulari no existeix o té `actiu = false`.
+         */
+        get: operations["getPublicForm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/tenants/{nom_web}/forms/{slug}/responses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envia una resposta a un formulari públic
+         * @description US-FRM-04 (Q2-A, Q5-B). Autenticació opcional: si hi ha un Bearer JWT vàlid del mateix tenant
+         *     i amb `role = 'athlete'`, vincula automàticament la resposta al seu `athlete_id`.
+         *     Si la sessió és d'un altre tenant o invàlida, s'ignora silenciosament la vinculació i es processa com a públic.
+         *
+         *     Proteccions:
+         *     - Rate limit: màx. 10 enviaments/hora per IP i formulari (`429 RATE_LIMIT_EXCEEDED`).
+         *     - Honeypot: si `website` ve informat, retorna `201` silenciosament (`response_id: null`) sense desar ni notificar.
+         *     - Unicitat: màx. 1 resposta per `lower(trim(email))` i formulari (`409 FORM_ALREADY_SUBMITTED`).
+         */
+        post: operations["submitPublicFormResponse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/tenants/{nom_web}/forms/{slug}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Previsualització HTML amb meta tags Open Graph dinàmics
+         * @description US-FRM-05 (Q1-A). Sense autenticació.
+         *     Genera HTML amb `og:title`, `og:description`, `og:image` (fallback a `logo_url` del tenant),
+         *     `og:url`, `og:type="website"` i `twitter:card="summary_large_image"` amb escapat HTML estricte.
+         *     Inclou redirecció automàtica cap a `/t/{nom_web}/forms/{slug}` per a navegadors humans.
+         */
+        get: operations["getPublicFormShareHTML"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forms/coaches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista mínima d'entrenadors actius del tenant per a filtres i assignació
+         * @description US-FRM-06, US-FRM-08. Accessible per a qualsevol `coach` del tenant (`403` `athlete`/`platform_admin`).
+         *     Obtinguda via `tenant.Service` per evitar exposar l'endpoint admin `/tenant/coaches`.
+         */
+        get: operations["listFormAssignableCoaches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista paginada de formularis del tenant
+         * @description US-FRM-01. Accessible per a tots els `coach` del tenant (Q3-A).
+         */
+        get: operations["listForms"];
+        put?: never;
+        /**
+         * Crea un nou formulari amb les seves preguntes
+         * @description US-FRM-02. Accessible per a tots els `coach` del tenant.
+         *     Si `slug` s'omet o arriba buit, s'auto-genera a partir de `titol`.
+         *     Retorna `409 FORM_SLUG_TAKEN` si el `slug` ja existeix dins del tenant.
+         */
+        post: operations["createForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forms/{form_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obté el detall complet d'un formulari (metadades i preguntes)
+         * @description US-FRM-02. `404` si no existeix o és d'un altre tenant.
+         */
+        get: operations["getForm"];
+        /**
+         * Actualitza un formulari existent
+         * @description US-FRM-02 (Q4-B). Quan `responses_count > 0`, només es permet editar metadades
+         *     (`titol`, `slug`, `descripcio`, `actiu`, `notificar_entrenadors`). Qualsevol intent de
+         *     modificar l'estructura de preguntes retorna `409 FORM_HAS_RESPONSES`.
+         *     Si `slug` ja existeix en un altre formulari del tenant → `409 FORM_SLUG_TAKEN`.
+         */
+        put: operations["updateForm"];
+        post?: never;
+        /**
+         * Esborra físicament un formulari sense respostes
+         * @description US-FRM-01 (Q4-B). Permès únicament si `responses_count == 0` i `confirm=true`.
+         *     Si el formulari ja té respostes, retorna `409 FORM_HAS_RESPONSES`.
+         */
+        delete: operations["deleteForm"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forms/{form_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Activa o desactiva un formulari
+         * @description US-FRM-01. Canvi ràpid d'estat `actiu`.
+         */
+        patch: operations["updateFormStatus"];
+        trace?: never;
+    };
+    "/forms/{form_id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Puja o substitueix la imatge de portada del formulari (R2)
+         * @description US-FRM-02. Accepta només `image/jpeg`, `image/png` o `image/webp` fins a 5 MB.
+         *     Rebutja SVG i altres formats amb `400`; fitxers superiors a 5 MB amb `413`.
+         *     Prefix d'emmagatzematge: `tenants/<tenant_id>/form/<uuid>.<ext>`.
+         */
+        post: operations["uploadFormCover"];
+        /**
+         * Elimina la referència de portada del formulari
+         * @description US-FRM-02. Esborra `imatge_portada_url` del formulari sense trencar possibles clons.
+         */
+        delete: operations["deleteFormCover"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forms/{form_id}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clona un formulari existent dins del mateix tenant
+         * @description US-FRM-03. Crea una còpia amb títol `<titol> (còpia)`, `slug` únic nou,
+         *     `actiu = false`, `0` respostes, `structure_locked = false` i totes les preguntes,
+         *     `notificar_entrenadors` i referència de portada copiades.
+         */
+        post: operations["cloneForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forms/{form_id}/responses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista paginada de respostes d'un formulari
+         * @description US-FRM-06 (Q3-A). Ordenades de més recent a més antiga.
+         */
+        get: operations["listFormResponses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forms/{form_id}/responses/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporta les respostes filtrades d'un formulari a CSV
+         * @description US-FRM-07. Genera CSV UTF-8 (amb BOM) respectant els filtres actius,
+         *     amb escapat RFC 4180 i protecció contra *CSV Formula Injection*.
+         */
+        get: operations["exportFormResponsesCSV"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forms/{form_id}/responses/{response_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obté el detall complet d'una resposta
+         * @description US-FRM-06. Inclou totes les respostes a les preguntes del formulari.
+         */
+        get: operations["getFormResponse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Actualitza estat, entrenador assignat o notes internes d'una resposta
+         * @description US-FRM-06. `assigned_coach_id` (si no és `null`) es valida contra entrenadors actius
+         *     del mateix tenant. `notes_internes` mai s'exposa públicament ni a l'atleta.
+         */
+        patch: operations["updateFormResponse"];
+        trace?: never;
+    };
+    "/forms/{form_id}/responses/{response_id}/create-athlete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crea un nou atleta a partir d'una resposta i la vincula
+         * @description US-FRM-08 (Q6-A, Q3-A). Consumeix `athlete.Service` per crear atòmicament `users` + `athletes`
+         *     dins del tenant del JWT i registrar l'entrada inicial a `athlete_status_history`.
+         *     Vincula `response.athlete_id` i passa automàticament `response.estat` a `acceptat`.
+         *     - Si ja està vinculada → `409 RESPONSE_ALREADY_LINKED`.
+         *     - Si l'email ja existeix globalment → `409 EMAIL_TAKEN`.
+         *     - Si qui crea és `coach` estàndard, `coach_id` s'assigna obligatòriament a si mateix.
+         */
+        post: operations["createAthleteFromFormResponse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-export type webhooks = Record<string, never>
+export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    ErrorResponse: {
-      error: {
-        code: string
-        message: string
-        fields?: {
-          [key: string]: string
-        }
-      }
-    }
-    NomWeb: string
-    FormSlug: string
-    /** @enum {string} */
-    Language: 'ca' | 'es' | 'en'
-    /** @enum {string} */
-    FormQuestionType: 'text' | 'textarea' | 'number' | 'select' | 'multiselect' | 'boolean'
-    /** @enum {string} */
-    FormResponseStatus: 'pendent' | 'contactat' | 'acceptat' | 'descartat'
-    FormAnswerValue: string | number | boolean | string[] | null
-    PublicTenantBranding: {
-      nom_comercial: string
-      nom_web: components['schemas']['NomWeb']
-      logo_url: string | null
-      color_primari: string
-      color_secundari: string
-      idioma_defecte: components['schemas']['Language']
-    }
-    FormQuestion: {
-      /** Format: uuid */
-      id: string
-      ordre: number
-      pregunta: string
-      tipus: components['schemas']['FormQuestionType']
-      opcions: string[] | null
-      obligatori: boolean
-    }
-    /**
-     * @description `opcions` és obligatòria i no buida quan `tipus` és `select` o `multiselect`.
-     *     Per a la resta de tipus ha de ser buida o `null`.
-     */
-    FormQuestionInput: {
-      /**
-       * Format: uuid
-       * @description Opcional en editar per preservar l'identificador d'una pregunta existent
-       */
-      id?: string
-      /** @description Si s'omet, s'assigna la posició de l'array */
-      ordre?: number
-      pregunta: string
-      tipus: components['schemas']['FormQuestionType']
-      opcions?: string[] | null
-      obligatori: boolean
-    }
-    PublicFormDetail: {
-      /** Format: uuid */
-      id: string
-      slug: components['schemas']['FormSlug']
-      titol: string
-      descripcio: string
-      imatge_portada_url: string | null
-      questions: components['schemas']['FormQuestion'][]
-    }
-    PublicFormResponse: {
-      tenant: components['schemas']['PublicTenantBranding']
-      form: components['schemas']['PublicFormDetail']
-    }
-    FormAnswerInput: {
-      /** Format: uuid */
-      question_id: string
-      value: components['schemas']['FormAnswerValue']
-    }
-    SubmitPublicFormRequest: {
-      nom: string
-      /** @default  */
-      cognoms: string
-      /** Format: email */
-      email: string
-      answers: components['schemas']['FormAnswerInput'][]
-      /** @description Camp honeypot ocult anti-spam (ha d'anar buit) */
-      website?: string
-    }
-    SubmitPublicFormResponse: {
-      submitted: boolean
-      /** Format: uuid */
-      response_id: string | null
-    }
-    FormCoachOption: {
-      /** Format: uuid */
-      id: string
-      nom: string
-      cognoms: string
-    }
-    FormCoachListResponse: {
-      items: components['schemas']['FormCoachOption'][]
-    }
-    FormSummary: {
-      /** Format: uuid */
-      id: string
-      /** Format: uuid */
-      tenant_id: string
-      nom_web: components['schemas']['NomWeb']
-      slug: components['schemas']['FormSlug']
-      titol: string
-      descripcio: string
-      imatge_portada_url: string | null
-      actiu: boolean
-      notificar_entrenadors: boolean
-      questions_count: number
-      responses_count: number
-      pending_responses_count: number
-      /** @description Cert quan `responses_count > 0` (Q4-B) */
-      structure_locked: boolean
-      /** Format: date-time */
-      created_at: string
-      /** Format: date-time */
-      updated_at: string
-    }
-    FormDetail: components['schemas']['FormSummary'] & {
-      questions: components['schemas']['FormQuestion'][]
-    }
-    FormListResponse: {
-      items: components['schemas']['FormSummary'][]
-      total: number
-      page: number
-      /** @enum {integer} */
-      page_size: 10 | 20 | 50
-    }
-    CreateFormRequest: {
-      titol: string
-      /** @description Opcional; si s'omet o està buit s'auto-genera de `titol` */
-      slug?: string
-      /** @default  */
-      descripcio: string
-      /** @default true */
-      actiu: boolean
-      /** @default true */
-      notificar_entrenadors: boolean
-      questions: components['schemas']['FormQuestionInput'][]
-    }
-    UpdateFormRequest: {
-      titol: string
-      slug: components['schemas']['FormSlug']
-      /** @default  */
-      descripcio: string
-      actiu: boolean
-      notificar_entrenadors: boolean
-      /**
-       * @description Obligatori quan `responses_count == 0` (mín. 1 pregunta).
-       *     Quan `responses_count > 0`, es pot ometre; si s'envia amb canvis estructurals, retorna `409 FORM_HAS_RESPONSES`.
-       */
-      questions?: components['schemas']['FormQuestionInput'][]
-    }
-    UpdateFormStatusRequest: {
-      actiu: boolean
-    }
-    UploadFormCoverResponse: {
-      imatge_portada_url: string
-    }
-    FormResponseSummary: {
-      /** Format: uuid */
-      id: string
-      /** Format: uuid */
-      form_id: string
-      /** Format: uuid */
-      tenant_id: string
-      nom: string
-      cognoms: string
-      /** Format: email */
-      email: string
-      estat: components['schemas']['FormResponseStatus']
-      /** Format: uuid */
-      assigned_coach_id: string | null
-      assigned_coach_name: string | null
-      /** Format: uuid */
-      athlete_id: string | null
-      /** @description Indica si l'entrenador autenticat pot obrir la fitxa d'aquest atleta */
-      can_view_athlete: boolean
-      notes_internes: string
-      /** Format: date-time */
-      created_at: string
-      /** Format: date-time */
-      updated_at: string
-    }
-    FormResponseAnswer: {
-      /** Format: uuid */
-      question_id: string
-      ordre: number
-      pregunta: string
-      tipus: components['schemas']['FormQuestionType']
-      value: components['schemas']['FormAnswerValue']
-    }
-    FormResponseDetail: components['schemas']['FormResponseSummary'] & {
-      answers: components['schemas']['FormResponseAnswer'][]
-    }
-    FormResponseListResponse: {
-      items: components['schemas']['FormResponseSummary'][]
-      total: number
-      page: number
-      /** @enum {integer} */
-      page_size: 10 | 20 | 50
-    }
-    UpdateFormResponseRequest: {
-      estat?: components['schemas']['FormResponseStatus']
-      /**
-       * Format: uuid
-       * @description Passa `null` per desassignar; un UUID ha de correspondre a un entrenador actiu del tenant
-       */
-      assigned_coach_id?: string | null
-      notes_internes?: string
-    }
-    CreateAthleteFromResponseRequest: {
-      nom: string
-      /** @default  */
-      cognoms: string
-      /** Format: email */
-      email: string
-      temporary_password: string
-      /**
-       * Format: uuid
-       * @description Editable només per `is_tenant_admin = true`; forçat al propi coach per a `coach` estàndard
-       */
-      coach_id?: string | null
-      idioma?: components['schemas']['Language']
-      /** Format: date */
-      data_naixement?: string | null
-      /** @default  */
-      notes_entrenador: string
-      /** @default true */
-      send_welcome_email: boolean
-    }
-    CreateAthleteFromResponseResult: {
-      /** Format: uuid */
-      athlete_id: string
-      response: components['schemas']['FormResponseDetail']
-    }
-  }
-  responses: {
-    /** @description Dades d'entrada invàlides */
-    BadRequest: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Sessió no iniciada o token invàlid/caducat */
-    Unauthorized: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Permisos insuficients */
-    Forbidden: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Recurs no trobat (incloent accés cross-tenant o formulari inactiu en ruta pública) */
-    NotFound: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Conflicte de negoci (`FORM_SLUG_TAKEN`, `FORM_HAS_RESPONSES`, `FORM_ALREADY_SUBMITTED`, `RESPONSE_ALREADY_LINKED`, `EMAIL_TAKEN`) */
-    Conflict: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Fitxer massa gran (màxim 5 MB) */
-    PayloadTooLarge: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Límit d'enviaments superat (`RATE_LIMIT_EXCEEDED`, màx. 10/hora per IP i formulari) */
-    TooManyRequests: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-  }
-  parameters: {
-    NomWeb: components['schemas']['NomWeb']
-    FormSlug: components['schemas']['FormSlug']
-    FormId: string
-    ResponseId: string
-    /** @description Cerca per nom, cognoms o email del respondent */
-    ResponseSearch: string
-    ResponseEstat: components['schemas']['FormResponseStatus']
-    /** @description UUID d'un entrenador del tenant o el literal `unassigned` per a respostes sense assignar */
-    ResponseAssignedCoach: string
-  }
-  requestBodies: never
-  headers: never
-  pathItems: never
+    schemas: {
+        ErrorResponse: {
+            error: {
+                code: string;
+                message: string;
+                fields?: {
+                    [key: string]: string;
+                };
+            };
+        };
+        NomWeb: string;
+        FormSlug: string;
+        /** @enum {string} */
+        Language: "ca" | "es" | "en";
+        /** @enum {string} */
+        FormQuestionType: "text" | "textarea" | "number" | "select" | "multiselect" | "boolean";
+        /** @enum {string} */
+        FormResponseStatus: "pendent" | "contactat" | "acceptat" | "descartat";
+        FormAnswerValue: string | number | boolean | string[] | null;
+        PublicTenantBranding: {
+            nom_comercial: string;
+            nom_web: components["schemas"]["NomWeb"];
+            logo_url: string | null;
+            color_primari: string;
+            color_secundari: string;
+            idioma_defecte: components["schemas"]["Language"];
+        };
+        FormQuestion: {
+            /** Format: uuid */
+            id: string;
+            ordre: number;
+            pregunta: string;
+            tipus: components["schemas"]["FormQuestionType"];
+            opcions: string[] | null;
+            obligatori: boolean;
+        };
+        /**
+         * @description `opcions` és obligatòria i no buida quan `tipus` és `select` o `multiselect`.
+         *     Per a la resta de tipus ha de ser buida o `null`.
+         */
+        FormQuestionInput: {
+            /**
+             * Format: uuid
+             * @description Opcional en editar per preservar l'identificador d'una pregunta existent
+             */
+            id?: string;
+            /** @description Si s'omet, s'assigna la posició de l'array */
+            ordre?: number;
+            pregunta: string;
+            tipus: components["schemas"]["FormQuestionType"];
+            opcions?: string[] | null;
+            obligatori: boolean;
+        };
+        PublicFormDetail: {
+            /** Format: uuid */
+            id: string;
+            slug: components["schemas"]["FormSlug"];
+            titol: string;
+            descripcio: string;
+            imatge_portada_url: string | null;
+            questions: components["schemas"]["FormQuestion"][];
+        };
+        PublicFormResponse: {
+            tenant: components["schemas"]["PublicTenantBranding"];
+            form: components["schemas"]["PublicFormDetail"];
+        };
+        FormAnswerInput: {
+            /** Format: uuid */
+            question_id: string;
+            value: components["schemas"]["FormAnswerValue"];
+        };
+        SubmitPublicFormRequest: {
+            nom: string;
+            /** @default  */
+            cognoms: string;
+            /** Format: email */
+            email: string;
+            answers: components["schemas"]["FormAnswerInput"][];
+            /** @description Camp honeypot ocult anti-spam (ha d'anar buit) */
+            website?: string;
+        };
+        SubmitPublicFormResponse: {
+            submitted: boolean;
+            /** Format: uuid */
+            response_id: string | null;
+        };
+        FormCoachOption: {
+            /** Format: uuid */
+            id: string;
+            nom: string;
+            cognoms: string;
+        };
+        FormCoachListResponse: {
+            items: components["schemas"]["FormCoachOption"][];
+        };
+        FormSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            nom_web: components["schemas"]["NomWeb"];
+            slug: components["schemas"]["FormSlug"];
+            titol: string;
+            descripcio: string;
+            imatge_portada_url: string | null;
+            actiu: boolean;
+            notificar_entrenadors: boolean;
+            questions_count: number;
+            responses_count: number;
+            pending_responses_count: number;
+            /** @description Cert quan `responses_count > 0` (Q4-B) */
+            structure_locked: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        FormDetail: components["schemas"]["FormSummary"] & {
+            questions: components["schemas"]["FormQuestion"][];
+        };
+        FormListResponse: {
+            items: components["schemas"]["FormSummary"][];
+            total: number;
+            page: number;
+            /** @enum {integer} */
+            page_size: 10 | 20 | 50;
+        };
+        CreateFormRequest: {
+            titol: string;
+            /** @description Opcional; si s'omet o està buit s'auto-genera de `titol` */
+            slug?: string;
+            /** @default  */
+            descripcio: string;
+            /** @default true */
+            actiu: boolean;
+            /** @default true */
+            notificar_entrenadors: boolean;
+            questions: components["schemas"]["FormQuestionInput"][];
+        };
+        UpdateFormRequest: {
+            titol: string;
+            slug: components["schemas"]["FormSlug"];
+            /** @default  */
+            descripcio: string;
+            actiu: boolean;
+            notificar_entrenadors: boolean;
+            /**
+             * @description Obligatori quan `responses_count == 0` (mín. 1 pregunta).
+             *     Quan `responses_count > 0`, es pot ometre; si s'envia amb canvis estructurals, retorna `409 FORM_HAS_RESPONSES`.
+             */
+            questions?: components["schemas"]["FormQuestionInput"][];
+        };
+        UpdateFormStatusRequest: {
+            actiu: boolean;
+        };
+        UploadFormCoverResponse: {
+            imatge_portada_url: string;
+        };
+        FormResponseSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            form_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            nom: string;
+            cognoms: string;
+            /** Format: email */
+            email: string;
+            estat: components["schemas"]["FormResponseStatus"];
+            /** Format: uuid */
+            assigned_coach_id: string | null;
+            assigned_coach_name: string | null;
+            /** Format: uuid */
+            athlete_id: string | null;
+            /** @description Indica si l'entrenador autenticat pot obrir la fitxa d'aquest atleta */
+            can_view_athlete: boolean;
+            notes_internes: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        FormResponseAnswer: {
+            /** Format: uuid */
+            question_id: string;
+            ordre: number;
+            pregunta: string;
+            tipus: components["schemas"]["FormQuestionType"];
+            value: components["schemas"]["FormAnswerValue"];
+        };
+        FormResponseDetail: components["schemas"]["FormResponseSummary"] & {
+            answers: components["schemas"]["FormResponseAnswer"][];
+        };
+        FormResponseListResponse: {
+            items: components["schemas"]["FormResponseSummary"][];
+            total: number;
+            page: number;
+            /** @enum {integer} */
+            page_size: 10 | 20 | 50;
+        };
+        UpdateFormResponseRequest: {
+            estat?: components["schemas"]["FormResponseStatus"];
+            /**
+             * Format: uuid
+             * @description Passa `null` per desassignar; un UUID ha de correspondre a un entrenador actiu del tenant
+             */
+            assigned_coach_id?: string | null;
+            notes_internes?: string;
+        };
+        CreateAthleteFromResponseRequest: {
+            nom: string;
+            /** @default  */
+            cognoms: string;
+            /** Format: email */
+            email: string;
+            temporary_password: string;
+            /**
+             * Format: uuid
+             * @description Editable només per `is_tenant_admin = true`; forçat al propi coach per a `coach` estàndard
+             */
+            coach_id?: string | null;
+            idioma?: components["schemas"]["Language"];
+            /** Format: date */
+            data_naixement?: string | null;
+            /** @default  */
+            notes_entrenador: string;
+            /** @default true */
+            send_welcome_email: boolean;
+        };
+        CreateAthleteFromResponseResult: {
+            /** Format: uuid */
+            athlete_id: string;
+            response: components["schemas"]["FormResponseDetail"];
+        };
+    };
+    responses: {
+        /** @description Dades d'entrada invàlides */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Sessió no iniciada o token invàlid/caducat */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Permisos insuficients */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Recurs no trobat (incloent accés cross-tenant o formulari inactiu en ruta pública) */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Conflicte de negoci (`FORM_SLUG_TAKEN`, `FORM_HAS_RESPONSES`, `FORM_ALREADY_SUBMITTED`, `RESPONSE_ALREADY_LINKED`, `EMAIL_TAKEN`) */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Fitxer massa gran (màxim 5 MB) */
+        PayloadTooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Límit d'enviaments superat (`RATE_LIMIT_EXCEEDED`, màx. 10/hora per IP i formulari) */
+        TooManyRequests: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+    };
+    parameters: {
+        NomWeb: components["schemas"]["NomWeb"];
+        FormSlug: components["schemas"]["FormSlug"];
+        FormId: string;
+        ResponseId: string;
+        /** @description Cerca per nom, cognoms o email del respondent */
+        ResponseSearch: string;
+        ResponseEstat: components["schemas"]["FormResponseStatus"];
+        /** @description UUID d'un entrenador del tenant o el literal `unassigned` per a respostes sense assignar */
+        ResponseAssignedCoach: string;
+    };
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
-export type $defs = Record<string, never>
+export type $defs = Record<string, never>;
 export interface operations {
-  getPublicForm: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        nom_web: components['parameters']['NomWeb']
-        slug: components['parameters']['FormSlug']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Branding del tenant i definició pública del formulari */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['PublicFormResponse']
-        }
-      }
-      404: components['responses']['NotFound']
-    }
-  }
-  submitPublicFormResponse: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        nom_web: components['parameters']['NomWeb']
-        slug: components['parameters']['FormSlug']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SubmitPublicFormRequest']
-      }
-    }
-    responses: {
-      /** @description Resposta registrada (o descartada silenciosament si el camp honeypot era ple) */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['SubmitPublicFormResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-      429: components['responses']['TooManyRequests']
-    }
-  }
-  getPublicFormShareHTML: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        nom_web: components['parameters']['NomWeb']
-        slug: components['parameters']['FormSlug']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Document HTML amb meta tags Open Graph */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'text/html; charset=utf-8': string
-        }
-      }
-      404: components['responses']['NotFound']
-    }
-  }
-  listFormAssignableCoaches: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Entrenadors actius del tenant */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['FormCoachListResponse']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  listForms: {
-    parameters: {
-      query?: {
-        /** @description Cerca per títol */
-        search?: string
-        actiu?: boolean
-        page?: number
-        page_size?: 10 | 20 | 50
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat paginat de formularis */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['FormListResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createForm: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateFormRequest']
-      }
-    }
-    responses: {
-      /** @description Formulari creat */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['FormDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      409: components['responses']['Conflict']
-    }
-  }
-  getForm: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Detall del formulari */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['FormDetail']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateForm: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateFormRequest']
-      }
-    }
-    responses: {
-      /** @description Formulari actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['FormDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  deleteForm: {
-    parameters: {
-      query: {
-        confirm: true
-      }
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Formulari eliminat */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  updateFormStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateFormStatusRequest']
-      }
-    }
-    responses: {
-      /** @description Estat actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['FormSummary']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  uploadFormCover: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'multipart/form-data': {
-          /** Format: binary */
-          file: string
-        }
-      }
-    }
-    responses: {
-      /** @description Portada pujada i associada al formulari */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['UploadFormCoverResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      413: components['responses']['PayloadTooLarge']
-    }
-  }
-  deleteFormCover: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Portada desvinculada */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  cloneForm: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Formulari clonat */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['FormDetail']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  listFormResponses: {
-    parameters: {
-      query?: {
-        /** @description Cerca per nom, cognoms o email del respondent */
-        search?: components['parameters']['ResponseSearch']
-        estat?: components['parameters']['ResponseEstat']
-        /** @description UUID d'un entrenador del tenant o el literal `unassigned` per a respostes sense assignar */
-        assigned_coach_id?: components['parameters']['ResponseAssignedCoach']
-        page?: number
-        page_size?: 10 | 20 | 50
-      }
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat paginat de respostes */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['FormResponseListResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  exportFormResponsesCSV: {
-    parameters: {
-      query?: {
-        /** @description Cerca per nom, cognoms o email del respondent */
-        search?: components['parameters']['ResponseSearch']
-        estat?: components['parameters']['ResponseEstat']
-        /** @description UUID d'un entrenador del tenant o el literal `unassigned` per a respostes sense assignar */
-        assigned_coach_id?: components['parameters']['ResponseAssignedCoach']
-      }
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Fitxer CSV descarregable */
-      200: {
-        headers: {
-          /** @description Nom del fitxer CSV adjunt */
-          'Content-Disposition'?: string
-          [name: string]: unknown
-        }
-        content: {
-          'text/csv; charset=utf-8': string
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  getFormResponse: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-        response_id: components['parameters']['ResponseId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Detall de la resposta */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['FormResponseDetail']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateFormResponse: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-        response_id: components['parameters']['ResponseId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateFormResponseRequest']
-      }
-    }
-    responses: {
-      /** @description Resposta actualitzada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['FormResponseDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  createAthleteFromFormResponse: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        form_id: components['parameters']['FormId']
-        response_id: components['parameters']['ResponseId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateAthleteFromResponseRequest']
-      }
-    }
-    responses: {
-      /** @description Atleta creat i resposta vinculada (`estat = 'acceptat'`) */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['CreateAthleteFromResponseResult']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
+    getPublicForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nom_web: components["parameters"]["NomWeb"];
+                slug: components["parameters"]["FormSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Branding del tenant i definició pública del formulari */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicFormResponse"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    submitPublicFormResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nom_web: components["parameters"]["NomWeb"];
+                slug: components["parameters"]["FormSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitPublicFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Resposta registrada (o descartada silenciosament si el camp honeypot era ple) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmitPublicFormResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPublicFormShareHTML: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nom_web: components["parameters"]["NomWeb"];
+                slug: components["parameters"]["FormSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document HTML amb meta tags Open Graph */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html; charset=utf-8": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listFormAssignableCoaches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entrenadors actius del tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormCoachListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listForms: {
+        parameters: {
+            query?: {
+                /** @description Cerca per títol */
+                search?: string;
+                actiu?: boolean;
+                page?: number;
+                page_size?: 10 | 20 | 50;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat paginat de formularis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Formulari creat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detall del formulari */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Formulari actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteForm: {
+        parameters: {
+            query: {
+                confirm: true;
+            };
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Formulari eliminat */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateFormStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFormStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Estat actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    uploadFormCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Portada pujada i associada al formulari */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadFormCoverResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+        };
+    };
+    deleteFormCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Portada desvinculada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    cloneForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Formulari clonat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listFormResponses: {
+        parameters: {
+            query?: {
+                /** @description Cerca per nom, cognoms o email del respondent */
+                search?: components["parameters"]["ResponseSearch"];
+                estat?: components["parameters"]["ResponseEstat"];
+                /** @description UUID d'un entrenador del tenant o el literal `unassigned` per a respostes sense assignar */
+                assigned_coach_id?: components["parameters"]["ResponseAssignedCoach"];
+                page?: number;
+                page_size?: 10 | 20 | 50;
+            };
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat paginat de respostes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormResponseListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    exportFormResponsesCSV: {
+        parameters: {
+            query?: {
+                /** @description Cerca per nom, cognoms o email del respondent */
+                search?: components["parameters"]["ResponseSearch"];
+                estat?: components["parameters"]["ResponseEstat"];
+                /** @description UUID d'un entrenador del tenant o el literal `unassigned` per a respostes sense assignar */
+                assigned_coach_id?: components["parameters"]["ResponseAssignedCoach"];
+            };
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fitxer CSV descarregable */
+            200: {
+                headers: {
+                    /** @description Nom del fitxer CSV adjunt */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv; charset=utf-8": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getFormResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+                response_id: components["parameters"]["ResponseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detall de la resposta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormResponseDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateFormResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+                response_id: components["parameters"]["ResponseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFormResponseRequest"];
+            };
+        };
+        responses: {
+            /** @description Resposta actualitzada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormResponseDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createAthleteFromFormResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                form_id: components["parameters"]["FormId"];
+                response_id: components["parameters"]["ResponseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAthleteFromResponseRequest"];
+            };
+        };
+        responses: {
+            /** @description Atleta creat i resposta vinculada (`estat = 'acceptat'`) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateAthleteFromResponseResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
 }

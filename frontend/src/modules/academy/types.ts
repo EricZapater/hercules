@@ -4,2059 +4,2059 @@
  */
 
 export interface paths {
-  '/academy/categories': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista les categories de l'Acadèmia del tenant
-     * @description US-ACA-01. Ordenades per `ordre ASC, nom ASC`.
-     *     Accessible per a `coach` (recompte de totes les lliçons) i `athlete` (recompte només de `publicada = true`).
-     *     `403` per a `platform_admin`.
-     */
-    get: operations['listAcademyCategories']
-    put?: never
-    /**
-     * Crea una nova categoria de l'Acadèmia
-     * @description US-ACA-01. Nom únic normalitzat dins del tenant (`409 CATEGORY_NAME_TAKEN`).
-     *     Només `coach`.
-     */
-    post: operations['createAcademyCategory']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/categories/reorder': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Reordena de forma atòmica les categories del tenant
-     * @description US-ACA-01. Només `coach`. Assigna `ordre = 0..n-1` segons l'ordre rebut.
-     */
-    patch: operations['reorderAcademyCategories']
-    trace?: never
-  }
-  '/academy/categories/{category_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Actualitza una categoria de l'Acadèmia
-     * @description US-ACA-01. `409 CATEGORY_NAME_TAKEN` si el nom ja existeix; `404` cross-tenant. Només `coach`.
-     */
-    put: operations['updateAcademyCategory']
-    post?: never
-    /**
-     * Esborra una categoria sense lliçons associades
-     * @description US-ACA-01 (Q2-C). Si la categoria té lliçons associades, retorna `409 CATEGORY_HAS_LESSONS`.
-     *     `404` cross-tenant. Només `coach`.
-     */
-    delete: operations['deleteAcademyCategory']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/coaches': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista mínima d'entrenadors actius del tenant per al filtre de seguiment
-     * @description US-ACA-07 (Q1-A). Només accessible per a `coach` amb `is_tenant_admin = true`.
-     *     `403` per a `coach` estàndard, `athlete` i `platform_admin`.
-     *     Obtinguda via `tenant.Service`.
-     */
-    get: operations['listAcademyFilterCoaches']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/tags': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista de tags normalitzats existents a l'Acadèmia del tenant
-     * @description US-ACA-02, US-ACA-05. Ordenats alfabèticament.
-     *     Per a `coach`: tags de totes les lliçons. Per a `athlete`: només de lliçons `publicada = true`.
-     *     `403` per a `platform_admin`.
-     */
-    get: operations['listAcademyTags']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/lessons': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llistat paginat de lliçons per a gestió (`coach`)
-     * @description US-ACA-02 (Q1-A). Els comptadors `active_athletes_count`, `viewed_count` i `completed_count`
-     *     es calculen respecte als atletes actius a l'abast del coach (assignats per a `coach` estàndard;
-     *     tots els del tenant per a `is_tenant_admin = true`).
-     */
-    get: operations['listManageLessons']
-    put?: never
-    /**
-     * Crea una nova lliçó (`coach`)
-     * @description US-ACA-03 (Q2-C). `categoria_id` és obligatori i ha de pertànyer al mateix tenant (`404`/`400`).
-     *     Per defecte es crea amb `publicada = false` (esborrany).
-     */
-    post: operations['createLesson']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/lessons/reorder': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Reordena de forma atòmica les lliçons indicades (`coach`)
-     * @description US-ACA-02. Actualitza `ordre` segons la seqüència de `lesson_ids` rebuda.
-     */
-    patch: operations['reorderLessons']
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Obté el detall complet d'una lliçó per a edició (`coach`)
-     * @description US-ACA-03, US-ACA-04. Inclou portada, vídeos, galeria, documents, checklist i resum de progrés.
-     */
-    get: operations['getManageLesson']
-    /**
-     * Actualitza les metadades, Markdown, tags i checklist d'una lliçó (`coach`)
-     * @description US-ACA-03 (Q2-C). `categoria_id` és obligatori.
-     *     Els ítems de `checklist_items` amb `id` existent conserven l'estat marcat pels atletes;
-     *     els nous es creen i els absents s'eliminen.
-     */
-    put: operations['updateLesson']
-    post?: never
-    /**
-     * Esborra físicament una lliçó (`coach`)
-     * @description US-ACA-02 (Q4-A). Requereix `confirm=true`. Executa cascada sobre el progrés/checklist
-     *     i neteja best-effort dels fitxers associats a R2/local.
-     */
-    delete: operations['deleteLesson']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/publish': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Publica o despublica una lliçó (`coach`)
-     * @description US-ACA-02. Despublicar oculta la lliçó als atletes (`404` per ID) conservant el progrés històric.
-     */
-    patch: operations['updateLessonPublishStatus']
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/cover': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Puja o substitueix la imatge de portada de la lliçó (`coach`)
-     * @description US-ACA-04 (Q3-A). Només `image/jpeg`, `image/png` o `image/webp` fins a 5 MB.
-     *     Prefix R2: `tenants/<tenant_id>/academy/covers/<uuid>.<ext>`.
-     */
-    post: operations['uploadLessonCover']
-    /**
-     * Elimina la imatge de portada de la lliçó (`coach`)
-     * @description US-ACA-04. Elimina la referència i executa neteja best-effort a R2/local.
-     */
-    delete: operations['deleteLessonCover']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/images': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Puja una imatge a la galeria de la lliçó (`coach`)
-     * @description US-ACA-04 (Q3-A). Només `image/jpeg`, `image/png` o `image/webp` fins a 5 MB.
-     *     Prefix R2: `tenants/<tenant_id>/academy/images/<uuid>.<ext>`.
-     */
-    post: operations['uploadLessonImage']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/images/reorder': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /** Reordena les imatges de la galeria (`coach`) */
-    patch: operations['reorderLessonImages']
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/images/{image_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /** Elimina una imatge de la galeria (`coach`) */
-    delete: operations['deleteLessonImage']
-    options?: never
-    head?: never
-    /** Actualitza el peu d'una imatge de la galeria (`coach`) */
-    patch: operations['updateLessonImage']
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/documents': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Puja un document adjunt a la lliçó (`coach`)
-     * @description US-ACA-04 (Q3-A). Formats admesos: `PDF`, `DOCX`, `XLSX`, `PPTX`, `TXT`, `CSV` fins a `20 MB`.
-     *     Prefix R2: `tenants/<tenant_id>/academy/documents/<uuid>.<ext>`.
-     */
-    post: operations['uploadLessonDocument']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/documents/reorder': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /** Reordena els documents adjunts de la lliçó (`coach`) */
-    patch: operations['reorderLessonDocuments']
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/documents/{document_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /** Elimina un document adjunt de la lliçó (`coach`) */
-    delete: operations['deleteLessonDocument']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/videos/external': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Afegeix un vídeo extern YouTube o Vimeo a la lliçó (`coach`)
-     * @description US-ACA-04 (Q3-A). Valida estrictament que `url` pertanyi a YouTube o Vimeo
-     *     i deriva una `embed_url` segura (`https://www.youtube-nocookie.com/embed/...` o `https://player.vimeo.com/video/...`).
-     */
-    post: operations['addExternalLessonVideo']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/videos/presign': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Sol·licita una URL pre-signada per pujar un vídeo a R2 o en local (`coach`)
-     * @description US-ACA-04 (Q3-A). Valida MIME (`video/mp4`, `video/webm`, `video/quicktime`) i mida (`1..524288000` bytes).
-     *     Retorna `upload_url` pre-signada vàlida durant `15 minuts` (`mode: "r2"` en entorns amb R2,
-     *     `mode: "local"` amb endpoint autenticat `/academy/lessons/{lesson_id}/videos/local-upload/{upload_token}` en dev).
-     */
-    post: operations['presignLessonVideoUpload']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/videos/local-upload/{upload_token}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Pujada local de vídeo per a entorn de desenvolupament (`coach`)
-     * @description US-ACA-04 (Q3-A). Fallback local autenticat quan no hi ha credencials R2 configurades.
-     *     Valida `upload_token`, caducitat (`15 min`), `tenant_id`, `lesson_id` i mida màxima (`500 MB`).
-     */
-    put: operations['uploadLocalLessonVideo']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/videos/confirm': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Confirma la pujada d'un vídeo i el registra a la lliçó (`coach`)
-     * @description US-ACA-04 (Q3-A). Verifica l'existència de l'objecte (R2 `HeadObject` o disc local),
-     *     crea el registre `LessonVideo` amb `source: "r2"` i consumeix el `upload_token`.
-     */
-    post: operations['confirmLessonVideoUpload']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/videos/reorder': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /** Reordena els vídeos de la lliçó (`coach`) */
-    patch: operations['reorderLessonVideos']
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/videos/{video_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /**
-     * Elimina un vídeo de la lliçó (`coach`)
-     * @description US-ACA-04. Si `source = 'r2'`, executa neteja best-effort de l'objecte emmagatzemat.
-     */
-    delete: operations['deleteLessonVideo']
-    options?: never
-    head?: never
-    /**
-     * Actualitza el títol o URL externa d'un vídeo de la lliçó (`coach`)
-     * @description US-ACA-04. El camp `url` només s'admet i es valida en vídeos amb `source = 'youtube'` o `'vimeo'`.
-     */
-    patch: operations['updateLessonVideo']
-    trace?: never
-  }
-  '/academy/lessons/{lesson_id}/progress': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Resum de seguiment d'atletes actius per a una lliçó (`coach`)
-     * @description US-ACA-07 (Q1-A). Dades d'atletes obtingudes via `athlete.Service`.
-     *     - `coach` estàndard: només els seus atletes actius assignats (`scope: "assigned_only"`).
-     *       Si informa un `coach_id` diferent del seu → `403`.
-     *     - `is_tenant_admin = true`: tots els atletes actius del tenant (`scope: "all_tenant"`),
-     *       amb filtre opcional `coach_id`.
-     */
-    get: operations['getLessonProgressSummary']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/catalog': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Catàleg de lliçons publicades per a l'atleta autenticat
-     * @description US-ACA-05. Només `role = 'athlete'` (`403` per a altres rols).
-     *     Retorna únicament lliçons del seu tenant amb `publicada = true`, ordenades per `ordre ASC`.
-     */
-    get: operations['listAthleteCatalog']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/catalog/{lesson_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Detall d'una lliçó publicada amb marcatge automàtic de `vista` (`athlete`)
-     * @description US-ACA-06. Només `role = 'athlete'`.
-     *     Retorna `404` si la lliçó no existeix, pertany a un altre tenant o està en esborrany (`publicada = false`).
-     *     Marca automàticament la lliçó com a `vista` de manera idempotent (`first_viewed_at` i `last_viewed_at`).
-     */
-    get: operations['getAthleteLessonDetail']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/catalog/{lesson_id}/completion': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Marca o desmarca manualment una lliçó com a completada (`athlete`)
-     * @description US-ACA-06 (Q4-A). Acció sempre manual i reversible, independent del checklist.
-     *     `404` si la lliçó no existeix, pertany a un altre tenant o té `publicada = false`.
-     */
-    put: operations['setAthleteLessonCompletion']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/academy/catalog/{lesson_id}/checklist/{item_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Marca o desmarca un ítem del checklist de la lliçó (`athlete`)
-     * @description US-ACA-06 (Q4-A). No canvia automàticament l'estat `completada` de la lliçó.
-     *     `404` si la lliçó no és publicada, no existeix o l'ítem no hi pertany.
-     */
-    put: operations['setAthleteChecklistItemState']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
+    "/academy/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista les categories de l'Acadèmia del tenant
+         * @description US-ACA-01. Ordenades per `ordre ASC, nom ASC`.
+         *     Accessible per a `coach` (recompte de totes les lliçons) i `athlete` (recompte només de `publicada = true`).
+         *     `403` per a `platform_admin`.
+         */
+        get: operations["listAcademyCategories"];
+        put?: never;
+        /**
+         * Crea una nova categoria de l'Acadèmia
+         * @description US-ACA-01. Nom únic normalitzat dins del tenant (`409 CATEGORY_NAME_TAKEN`).
+         *     Només `coach`.
+         */
+        post: operations["createAcademyCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/categories/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Reordena de forma atòmica les categories del tenant
+         * @description US-ACA-01. Només `coach`. Assigna `ordre = 0..n-1` segons l'ordre rebut.
+         */
+        patch: operations["reorderAcademyCategories"];
+        trace?: never;
+    };
+    "/academy/categories/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Actualitza una categoria de l'Acadèmia
+         * @description US-ACA-01. `409 CATEGORY_NAME_TAKEN` si el nom ja existeix; `404` cross-tenant. Només `coach`.
+         */
+        put: operations["updateAcademyCategory"];
+        post?: never;
+        /**
+         * Esborra una categoria sense lliçons associades
+         * @description US-ACA-01 (Q2-C). Si la categoria té lliçons associades, retorna `409 CATEGORY_HAS_LESSONS`.
+         *     `404` cross-tenant. Només `coach`.
+         */
+        delete: operations["deleteAcademyCategory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/coaches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista mínima d'entrenadors actius del tenant per al filtre de seguiment
+         * @description US-ACA-07 (Q1-A). Només accessible per a `coach` amb `is_tenant_admin = true`.
+         *     `403` per a `coach` estàndard, `athlete` i `platform_admin`.
+         *     Obtinguda via `tenant.Service`.
+         */
+        get: operations["listAcademyFilterCoaches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista de tags normalitzats existents a l'Acadèmia del tenant
+         * @description US-ACA-02, US-ACA-05. Ordenats alfabèticament.
+         *     Per a `coach`: tags de totes les lliçons. Per a `athlete`: només de lliçons `publicada = true`.
+         *     `403` per a `platform_admin`.
+         */
+        get: operations["listAcademyTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llistat paginat de lliçons per a gestió (`coach`)
+         * @description US-ACA-02 (Q1-A). Els comptadors `active_athletes_count`, `viewed_count` i `completed_count`
+         *     es calculen respecte als atletes actius a l'abast del coach (assignats per a `coach` estàndard;
+         *     tots els del tenant per a `is_tenant_admin = true`).
+         */
+        get: operations["listManageLessons"];
+        put?: never;
+        /**
+         * Crea una nova lliçó (`coach`)
+         * @description US-ACA-03 (Q2-C). `categoria_id` és obligatori i ha de pertànyer al mateix tenant (`404`/`400`).
+         *     Per defecte es crea amb `publicada = false` (esborrany).
+         */
+        post: operations["createLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/lessons/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Reordena de forma atòmica les lliçons indicades (`coach`)
+         * @description US-ACA-02. Actualitza `ordre` segons la seqüència de `lesson_ids` rebuda.
+         */
+        patch: operations["reorderLessons"];
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obté el detall complet d'una lliçó per a edició (`coach`)
+         * @description US-ACA-03, US-ACA-04. Inclou portada, vídeos, galeria, documents, checklist i resum de progrés.
+         */
+        get: operations["getManageLesson"];
+        /**
+         * Actualitza les metadades, Markdown, tags i checklist d'una lliçó (`coach`)
+         * @description US-ACA-03 (Q2-C). `categoria_id` és obligatori.
+         *     Els ítems de `checklist_items` amb `id` existent conserven l'estat marcat pels atletes;
+         *     els nous es creen i els absents s'eliminen.
+         */
+        put: operations["updateLesson"];
+        post?: never;
+        /**
+         * Esborra físicament una lliçó (`coach`)
+         * @description US-ACA-02 (Q4-A). Requereix `confirm=true`. Executa cascada sobre el progrés/checklist
+         *     i neteja best-effort dels fitxers associats a R2/local.
+         */
+        delete: operations["deleteLesson"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Publica o despublica una lliçó (`coach`)
+         * @description US-ACA-02. Despublicar oculta la lliçó als atletes (`404` per ID) conservant el progrés històric.
+         */
+        patch: operations["updateLessonPublishStatus"];
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Puja o substitueix la imatge de portada de la lliçó (`coach`)
+         * @description US-ACA-04 (Q3-A). Només `image/jpeg`, `image/png` o `image/webp` fins a 5 MB.
+         *     Prefix R2: `tenants/<tenant_id>/academy/covers/<uuid>.<ext>`.
+         */
+        post: operations["uploadLessonCover"];
+        /**
+         * Elimina la imatge de portada de la lliçó (`coach`)
+         * @description US-ACA-04. Elimina la referència i executa neteja best-effort a R2/local.
+         */
+        delete: operations["deleteLessonCover"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Puja una imatge a la galeria de la lliçó (`coach`)
+         * @description US-ACA-04 (Q3-A). Només `image/jpeg`, `image/png` o `image/webp` fins a 5 MB.
+         *     Prefix R2: `tenants/<tenant_id>/academy/images/<uuid>.<ext>`.
+         */
+        post: operations["uploadLessonImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/images/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Reordena les imatges de la galeria (`coach`) */
+        patch: operations["reorderLessonImages"];
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/images/{image_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Elimina una imatge de la galeria (`coach`) */
+        delete: operations["deleteLessonImage"];
+        options?: never;
+        head?: never;
+        /** Actualitza el peu d'una imatge de la galeria (`coach`) */
+        patch: operations["updateLessonImage"];
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Puja un document adjunt a la lliçó (`coach`)
+         * @description US-ACA-04 (Q3-A). Formats admesos: `PDF`, `DOCX`, `XLSX`, `PPTX`, `TXT`, `CSV` fins a `20 MB`.
+         *     Prefix R2: `tenants/<tenant_id>/academy/documents/<uuid>.<ext>`.
+         */
+        post: operations["uploadLessonDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/documents/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Reordena els documents adjunts de la lliçó (`coach`) */
+        patch: operations["reorderLessonDocuments"];
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Elimina un document adjunt de la lliçó (`coach`) */
+        delete: operations["deleteLessonDocument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/videos/external": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Afegeix un vídeo extern YouTube o Vimeo a la lliçó (`coach`)
+         * @description US-ACA-04 (Q3-A). Valida estrictament que `url` pertanyi a YouTube o Vimeo
+         *     i deriva una `embed_url` segura (`https://www.youtube-nocookie.com/embed/...` o `https://player.vimeo.com/video/...`).
+         */
+        post: operations["addExternalLessonVideo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/videos/presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sol·licita una URL pre-signada per pujar un vídeo a R2 o en local (`coach`)
+         * @description US-ACA-04 (Q3-A). Valida MIME (`video/mp4`, `video/webm`, `video/quicktime`) i mida (`1..524288000` bytes).
+         *     Retorna `upload_url` pre-signada vàlida durant `15 minuts` (`mode: "r2"` en entorns amb R2,
+         *     `mode: "local"` amb endpoint autenticat `/academy/lessons/{lesson_id}/videos/local-upload/{upload_token}` en dev).
+         */
+        post: operations["presignLessonVideoUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/videos/local-upload/{upload_token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pujada local de vídeo per a entorn de desenvolupament (`coach`)
+         * @description US-ACA-04 (Q3-A). Fallback local autenticat quan no hi ha credencials R2 configurades.
+         *     Valida `upload_token`, caducitat (`15 min`), `tenant_id`, `lesson_id` i mida màxima (`500 MB`).
+         */
+        put: operations["uploadLocalLessonVideo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/videos/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirma la pujada d'un vídeo i el registra a la lliçó (`coach`)
+         * @description US-ACA-04 (Q3-A). Verifica l'existència de l'objecte (R2 `HeadObject` o disc local),
+         *     crea el registre `LessonVideo` amb `source: "r2"` i consumeix el `upload_token`.
+         */
+        post: operations["confirmLessonVideoUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/videos/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Reordena els vídeos de la lliçó (`coach`) */
+        patch: operations["reorderLessonVideos"];
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/videos/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Elimina un vídeo de la lliçó (`coach`)
+         * @description US-ACA-04. Si `source = 'r2'`, executa neteja best-effort de l'objecte emmagatzemat.
+         */
+        delete: operations["deleteLessonVideo"];
+        options?: never;
+        head?: never;
+        /**
+         * Actualitza el títol o URL externa d'un vídeo de la lliçó (`coach`)
+         * @description US-ACA-04. El camp `url` només s'admet i es valida en vídeos amb `source = 'youtube'` o `'vimeo'`.
+         */
+        patch: operations["updateLessonVideo"];
+        trace?: never;
+    };
+    "/academy/lessons/{lesson_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resum de seguiment d'atletes actius per a una lliçó (`coach`)
+         * @description US-ACA-07 (Q1-A). Dades d'atletes obtingudes via `athlete.Service`.
+         *     - `coach` estàndard: només els seus atletes actius assignats (`scope: "assigned_only"`).
+         *       Si informa un `coach_id` diferent del seu → `403`.
+         *     - `is_tenant_admin = true`: tots els atletes actius del tenant (`scope: "all_tenant"`),
+         *       amb filtre opcional `coach_id`.
+         */
+        get: operations["getLessonProgressSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catàleg de lliçons publicades per a l'atleta autenticat
+         * @description US-ACA-05. Només `role = 'athlete'` (`403` per a altres rols).
+         *     Retorna únicament lliçons del seu tenant amb `publicada = true`, ordenades per `ordre ASC`.
+         */
+        get: operations["listAthleteCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/catalog/{lesson_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detall d'una lliçó publicada amb marcatge automàtic de `vista` (`athlete`)
+         * @description US-ACA-06. Només `role = 'athlete'`.
+         *     Retorna `404` si la lliçó no existeix, pertany a un altre tenant o està en esborrany (`publicada = false`).
+         *     Marca automàticament la lliçó com a `vista` de manera idempotent (`first_viewed_at` i `last_viewed_at`).
+         */
+        get: operations["getAthleteLessonDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/catalog/{lesson_id}/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Marca o desmarca manualment una lliçó com a completada (`athlete`)
+         * @description US-ACA-06 (Q4-A). Acció sempre manual i reversible, independent del checklist.
+         *     `404` si la lliçó no existeix, pertany a un altre tenant o té `publicada = false`.
+         */
+        put: operations["setAthleteLessonCompletion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academy/catalog/{lesson_id}/checklist/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Marca o desmarca un ítem del checklist de la lliçó (`athlete`)
+         * @description US-ACA-06 (Q4-A). No canvia automàticament l'estat `completada` de la lliçó.
+         *     `404` si la lliçó no és publicada, no existeix o l'ítem no hi pertany.
+         */
+        put: operations["setAthleteChecklistItemState"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-export type webhooks = Record<string, never>
+export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    ErrorResponse: {
-      error: {
-        code: string
-        message: string
-        fields?: {
-          [key: string]: string
-        }
-      }
-    }
-    AcademyCategory: {
-      /** Format: uuid */
-      id: string
-      nom: string
-      ordre: number
-      lessons_count: number
-      /** Format: date-time */
-      created_at: string
-      /** Format: date-time */
-      updated_at: string
-    }
-    AcademyCategoryListResponse: {
-      items: components['schemas']['AcademyCategory'][]
-    }
-    CreateAcademyCategoryRequest: {
-      nom: string
-      ordre?: number
-    }
-    UpdateAcademyCategoryRequest: {
-      nom: string
-      ordre?: number
-    }
-    ReorderCategoriesRequest: {
-      category_ids: string[]
-    }
-    AcademyCoachItem: {
-      /** Format: uuid */
-      id: string
-      nom: string
-      cognoms: string
-      /** Format: email */
-      email: string
-    }
-    AcademyCoachListResponse: {
-      items: components['schemas']['AcademyCoachItem'][]
-    }
-    AcademyTagListResponse: {
-      items: string[]
-    }
-    /** @enum {string} */
-    LessonVideoSource: 'youtube' | 'vimeo' | 'r2'
-    LessonVideo: {
-      /** Format: uuid */
-      id: string
-      titol: string
-      source: components['schemas']['LessonVideoSource']
-      external_url?: string | null
-      embed_url?: string | null
-      playback_url: string
-      mime_type?: string | null
-      mida_bytes?: number | null
-      ordre: number
-      /** Format: date-time */
-      created_at: string
-    }
-    LessonVideoListResponse: {
-      items: components['schemas']['LessonVideo'][]
-    }
-    LessonImage: {
-      /** Format: uuid */
-      id: string
-      url: string
-      peu?: string | null
-      ordre: number
-      /** Format: date-time */
-      created_at: string
-    }
-    LessonImageListResponse: {
-      items: components['schemas']['LessonImage'][]
-    }
-    LessonDocument: {
-      /** Format: uuid */
-      id: string
-      nom_fitxer: string
-      url: string
-      mime_type: string
-      mida_bytes: number
-      ordre: number
-      /** Format: date-time */
-      created_at: string
-    }
-    LessonDocumentListResponse: {
-      items: components['schemas']['LessonDocument'][]
-    }
-    LessonChecklistItem: {
-      /** Format: uuid */
-      id: string
-      text: string
-      ordre: number
-    }
-    LessonProgressCounters: {
-      active_athletes_count: number
-      viewed_count: number
-      completed_count: number
-      pending_count: number
-    }
-    ManageLessonSummary: {
-      /** Format: uuid */
-      id: string
-      titol: string
-      /** Format: uuid */
-      categoria_id: string
-      categoria_nom: string
-      portada_url?: string | null
-      tags: string[]
-      ordre: number
-      publicada: boolean
-      videos_count: number
-      images_count: number
-      documents_count: number
-      checklist_count: number
-      progress: components['schemas']['LessonProgressCounters']
-      /** Format: date-time */
-      created_at: string
-      /** Format: date-time */
-      updated_at: string
-    }
-    ManageLessonListResponse: {
-      scope: components['schemas']['ProgressScope']
-      items: components['schemas']['ManageLessonSummary'][]
-      total: number
-      page: number
-      /** @enum {integer} */
-      page_size: 10 | 20 | 50
-    }
-    ManageLessonDetail: {
-      /** Format: uuid */
-      id: string
-      titol: string
-      descripcio: string
-      /** Format: uuid */
-      categoria_id: string
-      categoria_nom: string
-      portada_url?: string | null
-      tags: string[]
-      ordre: number
-      publicada: boolean
-      videos: components['schemas']['LessonVideo'][]
-      images: components['schemas']['LessonImage'][]
-      documents: components['schemas']['LessonDocument'][]
-      checklist_items: components['schemas']['LessonChecklistItem'][]
-      progress: components['schemas']['LessonProgressCounters']
-      /** Format: date-time */
-      created_at: string
-      /** Format: date-time */
-      updated_at: string
-    }
-    ChecklistItemInput: {
-      /**
-       * Format: uuid
-       * @description Opcional en actualització per preservar el progrés dels atletes en ítems existents
-       */
-      id?: string
-      text: string
-    }
-    CreateLessonRequest: {
-      titol: string
-      /** @default  */
-      descripcio: string
-      /** Format: uuid */
-      categoria_id: string
-      /** @default [] */
-      tags: string[]
-      ordre?: number
-      /** @default false */
-      publicada: boolean
-      /** @default [] */
-      checklist_items: components['schemas']['ChecklistItemInput'][]
-    }
-    UpdateLessonRequest: {
-      titol: string
-      /** @default  */
-      descripcio: string
-      /** Format: uuid */
-      categoria_id: string
-      /** @default [] */
-      tags: string[]
-      ordre?: number
-      /** @default false */
-      publicada: boolean
-      checklist_items?: components['schemas']['ChecklistItemInput'][]
-    }
-    UpdateLessonPublishRequest: {
-      publicada: boolean
-    }
-    ReorderLessonsRequest: {
-      lesson_ids: string[]
-    }
-    ReorderUpdatedResponse: {
-      updated: number
-    }
-    UploadLessonCoverResponse: {
-      portada_url: string
-    }
-    ReorderLessonImagesRequest: {
-      image_ids: string[]
-    }
-    UpdateLessonImageRequest: {
-      peu: string | null
-    }
-    ReorderLessonDocumentsRequest: {
-      document_ids: string[]
-    }
-    AddExternalVideoRequest: {
-      titol: string
-      /** Format: uri */
-      url: string
-    }
-    UpdateLessonVideoRequest: {
-      titol: string
-      /**
-       * Format: uri
-       * @description Només aplicable a vídeos externs (`youtube` / `vimeo`)
-       */
-      url?: string
-    }
-    ReorderLessonVideosRequest: {
-      video_ids: string[]
-    }
-    PresignLessonVideoRequest: {
-      titol: string
-      filename: string
-      /** @enum {string} */
-      mime_type: 'video/mp4' | 'video/webm' | 'video/quicktime'
-      size_bytes: number
-    }
-    PresignLessonVideoResponse: {
-      /** Format: uuid */
-      upload_token: string
-      upload_url: string
-      /** @enum {string} */
-      method: 'PUT'
-      headers: {
-        [key: string]: string
-      }
-      /** Format: date-time */
-      expires_at: string
-      key: string
-      /** @enum {string} */
-      mode: 'r2' | 'local'
-    }
-    ConfirmLessonVideoRequest: {
-      /** Format: uuid */
-      upload_token: string
-      titol?: string
-    }
-    /** @enum {string} */
-    ProgressScope: 'all_tenant' | 'assigned_only'
-    /** @enum {string} */
-    CoachProgressFilterStatus: 'no_vista' | 'vista' | 'completada'
-    LessonProgressReportLesson: {
-      /** Format: uuid */
-      id: string
-      titol: string
-      categoria_nom: string
-      publicada: boolean
-      checklist_total: number
-    }
-    LessonProgressReportItem: {
-      /** Format: uuid */
-      athlete_id: string
-      nom: string
-      cognoms: string
-      /** Format: email */
-      email: string
-      /** Format: uuid */
-      coach_id: string
-      coach_nom: string
-      estat: components['schemas']['CoachProgressFilterStatus']
-      /** Format: date-time */
-      first_viewed_at?: string | null
-      /** Format: date-time */
-      last_viewed_at?: string | null
-      /** Format: date-time */
-      completed_at?: string | null
-      checklist_completed_count: number
-      checklist_total_count: number
-    }
-    LessonProgressReportResponse: {
-      lesson: components['schemas']['LessonProgressReportLesson']
-      scope: components['schemas']['ProgressScope']
-      kpis: components['schemas']['LessonProgressCounters']
-      items: components['schemas']['LessonProgressReportItem'][]
-      total: number
-      page: number
-      /** @enum {integer} */
-      page_size: 10 | 20 | 50
-    }
-    /** @enum {string} */
-    AthleteProgressStatus: 'pendent' | 'vista' | 'completada'
-    AthleteCatalogSummary: {
-      total_published: number
-      viewed_count: number
-      completed_count: number
-    }
-    AthleteCatalogItem: {
-      /** Format: uuid */
-      id: string
-      titol: string
-      excerpt: string
-      /** Format: uuid */
-      categoria_id: string
-      categoria_nom: string
-      portada_url?: string | null
-      tags: string[]
-      videos_count: number
-      documents_count: number
-      checklist_total_count: number
-      checklist_completed_count: number
-      estat: components['schemas']['AthleteProgressStatus']
-      ordre: number
-    }
-    AthleteCatalogResponse: {
-      summary: components['schemas']['AthleteCatalogSummary']
-      items: components['schemas']['AthleteCatalogItem'][]
-      total: number
-      page: number
-      /** @enum {integer} */
-      page_size: 10 | 20 | 50
-    }
-    AthleteChecklistItem: {
-      /** Format: uuid */
-      id: string
-      text: string
-      ordre: number
-      completed: boolean
-    }
-    AthleteLessonProgressState: {
-      estat: components['schemas']['AthleteProgressStatus']
-      /** Format: date-time */
-      first_viewed_at?: string | null
-      /** Format: date-time */
-      last_viewed_at?: string | null
-      completed: boolean
-      /** Format: date-time */
-      completed_at?: string | null
-      checklist_completed_count: number
-      checklist_total_count: number
-    }
-    AthleteLessonDetail: {
-      /** Format: uuid */
-      id: string
-      titol: string
-      descripcio: string
-      /** Format: uuid */
-      categoria_id: string
-      categoria_nom: string
-      portada_url?: string | null
-      tags: string[]
-      videos: components['schemas']['LessonVideo'][]
-      images: components['schemas']['LessonImage'][]
-      documents: components['schemas']['LessonDocument'][]
-      checklist_items: components['schemas']['AthleteChecklistItem'][]
-      progress: components['schemas']['AthleteLessonProgressState']
-    }
-    SetBooleanStateRequest: {
-      completed: boolean
-    }
-    AthleteChecklistToggleResponse: {
-      /** Format: uuid */
-      item_id: string
-      completed: boolean
-      checklist_completed_count: number
-      checklist_total_count: number
-    }
-  }
-  responses: {
-    /** @description Dades d'entrada invàlides */
-    BadRequest: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Sessió no iniciada o token invàlid/caducat */
-    Unauthorized: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Permisos insuficients */
-    Forbidden: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Recurs no trobat (incloent cross-tenant o esborrany en vista d'atleta) */
-    NotFound: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Conflicte de negoci (`CATEGORY_NAME_TAKEN`, `CATEGORY_HAS_LESSONS`, `UPLOAD_TOKEN_INVALID`) */
-    Conflict: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Fitxer massa gran (màxim 5 MB) */
-    PayloadTooLarge5MB: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Fitxer massa gran (màxim 20 MB) */
-    PayloadTooLarge20MB: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Fitxer massa gran (màxim 500 MB) */
-    PayloadTooLarge500MB: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-  }
-  parameters: {
-    CategoryId: string
-    LessonId: string
-    ImageId: string
-    DocumentId: string
-    VideoId: string
-    ChecklistItemId: string
-    Page: number
-    PageSize: 10 | 20 | 50
-  }
-  requestBodies: never
-  headers: never
-  pathItems: never
+    schemas: {
+        ErrorResponse: {
+            error: {
+                code: string;
+                message: string;
+                fields?: {
+                    [key: string]: string;
+                };
+            };
+        };
+        AcademyCategory: {
+            /** Format: uuid */
+            id: string;
+            nom: string;
+            ordre: number;
+            lessons_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        AcademyCategoryListResponse: {
+            items: components["schemas"]["AcademyCategory"][];
+        };
+        CreateAcademyCategoryRequest: {
+            nom: string;
+            ordre?: number;
+        };
+        UpdateAcademyCategoryRequest: {
+            nom: string;
+            ordre?: number;
+        };
+        ReorderCategoriesRequest: {
+            category_ids: string[];
+        };
+        AcademyCoachItem: {
+            /** Format: uuid */
+            id: string;
+            nom: string;
+            cognoms: string;
+            /** Format: email */
+            email: string;
+        };
+        AcademyCoachListResponse: {
+            items: components["schemas"]["AcademyCoachItem"][];
+        };
+        AcademyTagListResponse: {
+            items: string[];
+        };
+        /** @enum {string} */
+        LessonVideoSource: "youtube" | "vimeo" | "r2";
+        LessonVideo: {
+            /** Format: uuid */
+            id: string;
+            titol: string;
+            source: components["schemas"]["LessonVideoSource"];
+            external_url?: string | null;
+            embed_url?: string | null;
+            playback_url: string;
+            mime_type?: string | null;
+            mida_bytes?: number | null;
+            ordre: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        LessonVideoListResponse: {
+            items: components["schemas"]["LessonVideo"][];
+        };
+        LessonImage: {
+            /** Format: uuid */
+            id: string;
+            url: string;
+            peu?: string | null;
+            ordre: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        LessonImageListResponse: {
+            items: components["schemas"]["LessonImage"][];
+        };
+        LessonDocument: {
+            /** Format: uuid */
+            id: string;
+            nom_fitxer: string;
+            url: string;
+            mime_type: string;
+            mida_bytes: number;
+            ordre: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        LessonDocumentListResponse: {
+            items: components["schemas"]["LessonDocument"][];
+        };
+        LessonChecklistItem: {
+            /** Format: uuid */
+            id: string;
+            text: string;
+            ordre: number;
+        };
+        LessonProgressCounters: {
+            active_athletes_count: number;
+            viewed_count: number;
+            completed_count: number;
+            pending_count: number;
+        };
+        ManageLessonSummary: {
+            /** Format: uuid */
+            id: string;
+            titol: string;
+            /** Format: uuid */
+            categoria_id: string;
+            categoria_nom: string;
+            portada_url?: string | null;
+            tags: string[];
+            ordre: number;
+            publicada: boolean;
+            videos_count: number;
+            images_count: number;
+            documents_count: number;
+            checklist_count: number;
+            progress: components["schemas"]["LessonProgressCounters"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ManageLessonListResponse: {
+            scope: components["schemas"]["ProgressScope"];
+            items: components["schemas"]["ManageLessonSummary"][];
+            total: number;
+            page: number;
+            /** @enum {integer} */
+            page_size: 10 | 20 | 50;
+        };
+        ManageLessonDetail: {
+            /** Format: uuid */
+            id: string;
+            titol: string;
+            descripcio: string;
+            /** Format: uuid */
+            categoria_id: string;
+            categoria_nom: string;
+            portada_url?: string | null;
+            tags: string[];
+            ordre: number;
+            publicada: boolean;
+            videos: components["schemas"]["LessonVideo"][];
+            images: components["schemas"]["LessonImage"][];
+            documents: components["schemas"]["LessonDocument"][];
+            checklist_items: components["schemas"]["LessonChecklistItem"][];
+            progress: components["schemas"]["LessonProgressCounters"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ChecklistItemInput: {
+            /**
+             * Format: uuid
+             * @description Opcional en actualització per preservar el progrés dels atletes en ítems existents
+             */
+            id?: string;
+            text: string;
+        };
+        CreateLessonRequest: {
+            titol: string;
+            /** @default  */
+            descripcio: string;
+            /** Format: uuid */
+            categoria_id: string;
+            /** @default [] */
+            tags: string[];
+            ordre?: number;
+            /** @default false */
+            publicada: boolean;
+            /** @default [] */
+            checklist_items: components["schemas"]["ChecklistItemInput"][];
+        };
+        UpdateLessonRequest: {
+            titol: string;
+            /** @default  */
+            descripcio: string;
+            /** Format: uuid */
+            categoria_id: string;
+            /** @default [] */
+            tags: string[];
+            ordre?: number;
+            /** @default false */
+            publicada: boolean;
+            checklist_items?: components["schemas"]["ChecklistItemInput"][];
+        };
+        UpdateLessonPublishRequest: {
+            publicada: boolean;
+        };
+        ReorderLessonsRequest: {
+            lesson_ids: string[];
+        };
+        ReorderUpdatedResponse: {
+            updated: number;
+        };
+        UploadLessonCoverResponse: {
+            portada_url: string;
+        };
+        ReorderLessonImagesRequest: {
+            image_ids: string[];
+        };
+        UpdateLessonImageRequest: {
+            peu: string | null;
+        };
+        ReorderLessonDocumentsRequest: {
+            document_ids: string[];
+        };
+        AddExternalVideoRequest: {
+            titol: string;
+            /** Format: uri */
+            url: string;
+        };
+        UpdateLessonVideoRequest: {
+            titol: string;
+            /**
+             * Format: uri
+             * @description Només aplicable a vídeos externs (`youtube` / `vimeo`)
+             */
+            url?: string;
+        };
+        ReorderLessonVideosRequest: {
+            video_ids: string[];
+        };
+        PresignLessonVideoRequest: {
+            titol: string;
+            filename: string;
+            /** @enum {string} */
+            mime_type: "video/mp4" | "video/webm" | "video/quicktime";
+            size_bytes: number;
+        };
+        PresignLessonVideoResponse: {
+            /** Format: uuid */
+            upload_token: string;
+            upload_url: string;
+            /** @enum {string} */
+            method: "PUT";
+            headers: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expires_at: string;
+            key: string;
+            /** @enum {string} */
+            mode: "r2" | "local";
+        };
+        ConfirmLessonVideoRequest: {
+            /** Format: uuid */
+            upload_token: string;
+            titol?: string;
+        };
+        /** @enum {string} */
+        ProgressScope: "all_tenant" | "assigned_only";
+        /** @enum {string} */
+        CoachProgressFilterStatus: "no_vista" | "vista" | "completada";
+        LessonProgressReportLesson: {
+            /** Format: uuid */
+            id: string;
+            titol: string;
+            categoria_nom: string;
+            publicada: boolean;
+            checklist_total: number;
+        };
+        LessonProgressReportItem: {
+            /** Format: uuid */
+            athlete_id: string;
+            nom: string;
+            cognoms: string;
+            /** Format: email */
+            email: string;
+            /** Format: uuid */
+            coach_id: string;
+            coach_nom: string;
+            estat: components["schemas"]["CoachProgressFilterStatus"];
+            /** Format: date-time */
+            first_viewed_at?: string | null;
+            /** Format: date-time */
+            last_viewed_at?: string | null;
+            /** Format: date-time */
+            completed_at?: string | null;
+            checklist_completed_count: number;
+            checklist_total_count: number;
+        };
+        LessonProgressReportResponse: {
+            lesson: components["schemas"]["LessonProgressReportLesson"];
+            scope: components["schemas"]["ProgressScope"];
+            kpis: components["schemas"]["LessonProgressCounters"];
+            items: components["schemas"]["LessonProgressReportItem"][];
+            total: number;
+            page: number;
+            /** @enum {integer} */
+            page_size: 10 | 20 | 50;
+        };
+        /** @enum {string} */
+        AthleteProgressStatus: "pendent" | "vista" | "completada";
+        AthleteCatalogSummary: {
+            total_published: number;
+            viewed_count: number;
+            completed_count: number;
+        };
+        AthleteCatalogItem: {
+            /** Format: uuid */
+            id: string;
+            titol: string;
+            excerpt: string;
+            /** Format: uuid */
+            categoria_id: string;
+            categoria_nom: string;
+            portada_url?: string | null;
+            tags: string[];
+            videos_count: number;
+            documents_count: number;
+            checklist_total_count: number;
+            checklist_completed_count: number;
+            estat: components["schemas"]["AthleteProgressStatus"];
+            ordre: number;
+        };
+        AthleteCatalogResponse: {
+            summary: components["schemas"]["AthleteCatalogSummary"];
+            items: components["schemas"]["AthleteCatalogItem"][];
+            total: number;
+            page: number;
+            /** @enum {integer} */
+            page_size: 10 | 20 | 50;
+        };
+        AthleteChecklistItem: {
+            /** Format: uuid */
+            id: string;
+            text: string;
+            ordre: number;
+            completed: boolean;
+        };
+        AthleteLessonProgressState: {
+            estat: components["schemas"]["AthleteProgressStatus"];
+            /** Format: date-time */
+            first_viewed_at?: string | null;
+            /** Format: date-time */
+            last_viewed_at?: string | null;
+            completed: boolean;
+            /** Format: date-time */
+            completed_at?: string | null;
+            checklist_completed_count: number;
+            checklist_total_count: number;
+        };
+        AthleteLessonDetail: {
+            /** Format: uuid */
+            id: string;
+            titol: string;
+            descripcio: string;
+            /** Format: uuid */
+            categoria_id: string;
+            categoria_nom: string;
+            portada_url?: string | null;
+            tags: string[];
+            videos: components["schemas"]["LessonVideo"][];
+            images: components["schemas"]["LessonImage"][];
+            documents: components["schemas"]["LessonDocument"][];
+            checklist_items: components["schemas"]["AthleteChecklistItem"][];
+            progress: components["schemas"]["AthleteLessonProgressState"];
+        };
+        SetBooleanStateRequest: {
+            completed: boolean;
+        };
+        AthleteChecklistToggleResponse: {
+            /** Format: uuid */
+            item_id: string;
+            completed: boolean;
+            checklist_completed_count: number;
+            checklist_total_count: number;
+        };
+    };
+    responses: {
+        /** @description Dades d'entrada invàlides */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Sessió no iniciada o token invàlid/caducat */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Permisos insuficients */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Recurs no trobat (incloent cross-tenant o esborrany en vista d'atleta) */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Conflicte de negoci (`CATEGORY_NAME_TAKEN`, `CATEGORY_HAS_LESSONS`, `UPLOAD_TOKEN_INVALID`) */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Fitxer massa gran (màxim 5 MB) */
+        PayloadTooLarge5MB: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Fitxer massa gran (màxim 20 MB) */
+        PayloadTooLarge20MB: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Fitxer massa gran (màxim 500 MB) */
+        PayloadTooLarge500MB: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+    };
+    parameters: {
+        CategoryId: string;
+        LessonId: string;
+        ImageId: string;
+        DocumentId: string;
+        VideoId: string;
+        ChecklistItemId: string;
+        Page: number;
+        PageSize: 10 | 20 | 50;
+    };
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
-export type $defs = Record<string, never>
+export type $defs = Record<string, never>;
 export interface operations {
-  listAcademyCategories: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llista de categories */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AcademyCategoryListResponse']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createAcademyCategory: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateAcademyCategoryRequest']
-      }
-    }
-    responses: {
-      /** @description Categoria creada */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AcademyCategory']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      409: components['responses']['Conflict']
-    }
-  }
-  reorderAcademyCategories: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ReorderCategoriesRequest']
-      }
-    }
-    responses: {
-      /** @description Categories reordenades */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AcademyCategoryListResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateAcademyCategory: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        category_id: components['parameters']['CategoryId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateAcademyCategoryRequest']
-      }
-    }
-    responses: {
-      /** @description Categoria actualitzada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AcademyCategory']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  deleteAcademyCategory: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        category_id: components['parameters']['CategoryId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Categoria eliminada */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  listAcademyFilterCoaches: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Entrenadors actius del tenant */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AcademyCoachListResponse']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  listAcademyTags: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Tags disponibles */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AcademyTagListResponse']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  listManageLessons: {
-    parameters: {
-      query?: {
-        /** @description Cerca per títol o contingut Markdown */
-        search?: string
-        categoria_id?: string
-        tag?: string
-        publicada?: boolean
-        sort?: 'ordre' | 'updated_at'
-        page?: components['parameters']['Page']
-        page_size?: components['parameters']['PageSize']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat paginat de lliçons */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ManageLessonListResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createLesson: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateLessonRequest']
-      }
-    }
-    responses: {
-      /** @description Lliçó creada */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ManageLessonDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  reorderLessons: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ReorderLessonsRequest']
-      }
-    }
-    responses: {
-      /** @description Lliçons reordenades */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ReorderUpdatedResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  getManageLesson: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Detall de la lliçó */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ManageLessonDetail']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateLesson: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateLessonRequest']
-      }
-    }
-    responses: {
-      /** @description Lliçó actualitzada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ManageLessonDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  deleteLesson: {
-    parameters: {
-      query: {
-        confirm: true
-      }
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Lliçó eliminada */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateLessonPublishStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateLessonPublishRequest']
-      }
-    }
-    responses: {
-      /** @description Estat de publicació actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ManageLessonSummary']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  uploadLessonCover: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'multipart/form-data': {
-          /** Format: binary */
-          file: string
-        }
-      }
-    }
-    responses: {
-      /** @description Portada pujada i vinculada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['UploadLessonCoverResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      413: components['responses']['PayloadTooLarge5MB']
-    }
-  }
-  deleteLessonCover: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Portada eliminada */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  uploadLessonImage: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'multipart/form-data': {
-          /** Format: binary */
-          file: string
-          peu?: string
-        }
-      }
-    }
-    responses: {
-      /** @description Imatge afegida a la galeria */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['LessonImage']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      413: components['responses']['PayloadTooLarge5MB']
-    }
-  }
-  reorderLessonImages: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ReorderLessonImagesRequest']
-      }
-    }
-    responses: {
-      /** @description Galeria reordenada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['LessonImageListResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  deleteLessonImage: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-        image_id: components['parameters']['ImageId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Imatge eliminada */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateLessonImage: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-        image_id: components['parameters']['ImageId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateLessonImageRequest']
-      }
-    }
-    responses: {
-      /** @description Imatge actualitzada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['LessonImage']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  uploadLessonDocument: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'multipart/form-data': {
-          /** Format: binary */
-          file: string
-        }
-      }
-    }
-    responses: {
-      /** @description Document pujat i vinculat */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['LessonDocument']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      413: components['responses']['PayloadTooLarge20MB']
-    }
-  }
-  reorderLessonDocuments: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ReorderLessonDocumentsRequest']
-      }
-    }
-    responses: {
-      /** @description Documents reordenats */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['LessonDocumentListResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  deleteLessonDocument: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-        document_id: components['parameters']['DocumentId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Document eliminat */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  addExternalLessonVideo: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['AddExternalVideoRequest']
-      }
-    }
-    responses: {
-      /** @description Vídeo extern afegit */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['LessonVideo']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  presignLessonVideoUpload: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['PresignLessonVideoRequest']
-      }
-    }
-    responses: {
-      /** @description URL pre-signada generada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['PresignLessonVideoResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      413: components['responses']['PayloadTooLarge500MB']
-    }
-  }
-  uploadLocalLessonVideo: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-        upload_token: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/octet-stream': string
-        'video/mp4': string
-        'video/webm': string
-        'video/quicktime': string
-      }
-    }
-    responses: {
-      /** @description Fitxer de vídeo desat temporalment a disc local */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      413: components['responses']['PayloadTooLarge500MB']
-    }
-  }
-  confirmLessonVideoUpload: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ConfirmLessonVideoRequest']
-      }
-    }
-    responses: {
-      /** @description Vídeo confirmat i afegit a la lliçó */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['LessonVideo']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  reorderLessonVideos: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ReorderLessonVideosRequest']
-      }
-    }
-    responses: {
-      /** @description Vídeos reordenats */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['LessonVideoListResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  deleteLessonVideo: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-        video_id: components['parameters']['VideoId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Vídeo eliminat */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateLessonVideo: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-        video_id: components['parameters']['VideoId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateLessonVideoRequest']
-      }
-    }
-    responses: {
-      /** @description Vídeo actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['LessonVideo']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  getLessonProgressSummary: {
-    parameters: {
-      query?: {
-        /** @description Cerca per nom, cognoms o email de l'atleta */
-        search?: string
-        estat?: components['schemas']['CoachProgressFilterStatus']
-        /** @description Només per a `is_tenant_admin = true` */
-        coach_id?: string
-        page?: components['parameters']['Page']
-        page_size?: components['parameters']['PageSize']
-      }
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description KPIs i llistat paginat de seguiment per atleta */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['LessonProgressReportResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  listAthleteCatalog: {
-    parameters: {
-      query?: {
-        search?: string
-        categoria_id?: string
-        tag?: string
-        estat?: components['schemas']['AthleteProgressStatus']
-        page?: components['parameters']['Page']
-        page_size?: components['parameters']['PageSize']
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Resum de progrés i graella paginada de lliçons publicades */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteCatalogResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  getAthleteLessonDetail: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Detall complet de la lliçó i estat de progrés de l'atleta */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteLessonDetail']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  setAthleteLessonCompletion: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SetBooleanStateRequest']
-      }
-    }
-    responses: {
-      /** @description Estat de progrés actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteLessonProgressState']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  setAthleteChecklistItemState: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        lesson_id: components['parameters']['LessonId']
-        item_id: components['parameters']['ChecklistItemId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SetBooleanStateRequest']
-      }
-    }
-    responses: {
-      /** @description Estat del checklist actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteChecklistToggleResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
+    listAcademyCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llista de categories */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademyCategoryListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createAcademyCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAcademyCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Categoria creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademyCategory"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    reorderAcademyCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderCategoriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Categories reordenades */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademyCategoryListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateAcademyCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: components["parameters"]["CategoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAcademyCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Categoria actualitzada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademyCategory"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteAcademyCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: components["parameters"]["CategoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Categoria eliminada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listAcademyFilterCoaches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entrenadors actius del tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademyCoachListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listAcademyTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tags disponibles */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademyTagListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listManageLessons: {
+        parameters: {
+            query?: {
+                /** @description Cerca per títol o contingut Markdown */
+                search?: string;
+                categoria_id?: string;
+                tag?: string;
+                publicada?: boolean;
+                sort?: "ordre" | "updated_at";
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat paginat de lliçons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageLessonListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLessonRequest"];
+            };
+        };
+        responses: {
+            /** @description Lliçó creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageLessonDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reorderLessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderLessonsRequest"];
+            };
+        };
+        responses: {
+            /** @description Lliçons reordenades */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReorderUpdatedResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getManageLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detall de la lliçó */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageLessonDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLessonRequest"];
+            };
+        };
+        responses: {
+            /** @description Lliçó actualitzada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageLessonDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteLesson: {
+        parameters: {
+            query: {
+                confirm: true;
+            };
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lliçó eliminada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateLessonPublishStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLessonPublishRequest"];
+            };
+        };
+        responses: {
+            /** @description Estat de publicació actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageLessonSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    uploadLessonCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Portada pujada i vinculada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadLessonCoverResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge5MB"];
+        };
+    };
+    deleteLessonCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Portada eliminada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    uploadLessonImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    peu?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Imatge afegida a la galeria */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonImage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge5MB"];
+        };
+    };
+    reorderLessonImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderLessonImagesRequest"];
+            };
+        };
+        responses: {
+            /** @description Galeria reordenada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonImageListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteLessonImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+                image_id: components["parameters"]["ImageId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Imatge eliminada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateLessonImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+                image_id: components["parameters"]["ImageId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLessonImageRequest"];
+            };
+        };
+        responses: {
+            /** @description Imatge actualitzada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonImage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    uploadLessonDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Document pujat i vinculat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDocument"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge20MB"];
+        };
+    };
+    reorderLessonDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderLessonDocumentsRequest"];
+            };
+        };
+        responses: {
+            /** @description Documents reordenats */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDocumentListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteLessonDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+                document_id: components["parameters"]["DocumentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document eliminat */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addExternalLessonVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddExternalVideoRequest"];
+            };
+        };
+        responses: {
+            /** @description Vídeo extern afegit */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonVideo"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    presignLessonVideoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresignLessonVideoRequest"];
+            };
+        };
+        responses: {
+            /** @description URL pre-signada generada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresignLessonVideoResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge500MB"];
+        };
+    };
+    uploadLocalLessonVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+                upload_token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+                "video/mp4": string;
+                "video/webm": string;
+                "video/quicktime": string;
+            };
+        };
+        responses: {
+            /** @description Fitxer de vídeo desat temporalment a disc local */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge500MB"];
+        };
+    };
+    confirmLessonVideoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmLessonVideoRequest"];
+            };
+        };
+        responses: {
+            /** @description Vídeo confirmat i afegit a la lliçó */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonVideo"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    reorderLessonVideos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderLessonVideosRequest"];
+            };
+        };
+        responses: {
+            /** @description Vídeos reordenats */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonVideoListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteLessonVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+                video_id: components["parameters"]["VideoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Vídeo eliminat */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateLessonVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+                video_id: components["parameters"]["VideoId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLessonVideoRequest"];
+            };
+        };
+        responses: {
+            /** @description Vídeo actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonVideo"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getLessonProgressSummary: {
+        parameters: {
+            query?: {
+                /** @description Cerca per nom, cognoms o email de l'atleta */
+                search?: string;
+                estat?: components["schemas"]["CoachProgressFilterStatus"];
+                /** @description Només per a `is_tenant_admin = true` */
+                coach_id?: string;
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description KPIs i llistat paginat de seguiment per atleta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonProgressReportResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listAthleteCatalog: {
+        parameters: {
+            query?: {
+                search?: string;
+                categoria_id?: string;
+                tag?: string;
+                estat?: components["schemas"]["AthleteProgressStatus"];
+                page?: components["parameters"]["Page"];
+                page_size?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resum de progrés i graella paginada de lliçons publicades */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteCatalogResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getAthleteLessonDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detall complet de la lliçó i estat de progrés de l'atleta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteLessonDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setAthleteLessonCompletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBooleanStateRequest"];
+            };
+        };
+        responses: {
+            /** @description Estat de progrés actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteLessonProgressState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setAthleteChecklistItemState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: components["parameters"]["LessonId"];
+                item_id: components["parameters"]["ChecklistItemId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBooleanStateRequest"];
+            };
+        };
+        responses: {
+            /** @description Estat del checklist actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteChecklistToggleResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
 }

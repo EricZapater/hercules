@@ -4,1912 +4,1912 @@
  */
 
 export interface paths {
-  '/billing/config': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Consulta la configuració fiscal del tenant
-     * @description US-BIL-01. Exclusiu per a `coach` amb `is_tenant_admin = true`.
-     */
-    get: operations['getBillingConfig']
-    /**
-     * Actualitza la configuració fiscal del tenant
-     * @description US-BIL-01. Exclusiu per a `coach` amb `is_tenant_admin = true`. Entitat sensible sense DELETE.
-     */
-    put: operations['updateBillingConfig']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/taxes': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista el catàleg d'impostos (IVA) del tenant
-     * @description US-BIL-02. Exclusiu per a `coach` amb `is_tenant_admin = true`.
-     *     Si el tenant encara no té impostos, s'aplica el seed inicial editable
-     *     (`IVA General 21%` per defecte, `10%`, `4%`, `Exempt 0%`).
-     */
-    get: operations['listBillingTaxes']
-    put?: never
-    /**
-     * Crea un tipus d'impost (IVA)
-     * @description US-BIL-02. Si `per_defecte = true`, desmarca l'anterior de forma atòmica.
-     */
-    post: operations['createBillingTax']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/taxes/{tax_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Actualitza un tipus d'impost (IVA)
-     * @description US-BIL-02. Si `per_defecte = true`, desmarca l'anterior de forma atòmica. No es pot desmarcar l'únic impost per defecte.
-     */
-    put: operations['updateBillingTax']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/taxes/{tax_id}/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Activa o desactiva un tipus d'impost (soft-delete)
-     * @description US-BIL-02. Requereix `confirm: true` en desactivar. Retorna `409 DEFAULT_TAX_REQUIRED` si és l'impost per defecte.
-     */
-    patch: operations['updateBillingTaxStatus']
-    trace?: never
-  }
-  '/billing/series': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista les sèries de facturació del tenant
-     * @description US-BIL-03. Format de número: `<prefix><00001>` (5 dígits).
-     */
-    get: operations['listBillingSeries']
-    put?: never
-    /**
-     * Crea una sèrie de facturació
-     * @description US-BIL-03. `codi` únic per tenant i `any_fiscal` (`409 SERIES_CODE_TAKEN`).
-     */
-    post: operations['createBillingSeries']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/series/{series_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Edita una sèrie de facturació
-     * @description US-BIL-03. Si la sèrie ja té factures emeses, bloqueja canvis de `tipus`, `any_fiscal`, `prefix` i `ultim_numero` (`409 SERIES_IN_USE`).
-     */
-    put: operations['updateBillingSeries']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/series/{series_id}/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Activa o desactiva una sèrie (soft-delete)
-     * @description US-BIL-03. Requereix `confirm: true` en desactivar (`activa: false`).
-     */
-    patch: operations['updateBillingSeriesStatus']
-    trace?: never
-  }
-  '/billing/clients': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista paginada de clients de facturació (atletes i externs)
-     * @description US-BIL-04. Font única de dades fiscals (`billing_clients`).
-     */
-    get: operations['listBillingClients']
-    put?: never
-    /**
-     * Alta manual d'un client extern de facturació
-     * @description US-BIL-04. Crea un client extern (`athlete_id = null`). Els atletes tenen la seva fila vinculada 1:1 automàticament.
-     */
-    post: operations['createBillingClient']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/clients/{client_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** Obté un client de facturació per ID */
-    get: operations['getBillingClient']
-    /**
-     * Actualitza les dades fiscals d'un client de facturació
-     * @description US-BIL-04. Si el client està vinculat a un atleta, actualitza la mateixa fila única que consumeixen els endpoints d'`athlete`.
-     */
-    put: operations['updateBillingClient']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/clients/{client_id}/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Activa o desactiva un client de facturació (soft-delete)
-     * @description US-BIL-04. Requereix `confirm: true` en desactivar (`actiu: false`). Mai `DELETE` físic.
-     */
-    patch: operations['updateBillingClientStatus']
-    trace?: never
-  }
-  '/billing/monthly-grid': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Obté la graella d'atletes elegibles per facturar en un mes
-     * @description US-BIL-07. Mostra atletes actius amb quota assignada no pausada i sense
-     *     factura ordinària ja creada per a `periode`. Inclou quotes plurimensuals
-     *     amb la data de la darrera factura emesa (Q6).
-     */
-    get: operations['getMonthlyBillingGrid']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/monthly-grid/generate': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Genera o emet en bloc factures per als atletes seleccionats
-     * @description US-BIL-07. Protecció contra duplicats per `(tenant_id, athlete_id, periode)`
-     *     (només factures ordinàries). Retorna resultat parcial amb `created` i `errors`.
-     *     En mode `emesa`, si la configuració fiscal del club és incompleta retorna
-     *     `409 BILLING_CONFIG_INCOMPLETE`.
-     */
-    post: operations['generateMonthlyInvoices']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/invoices': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista paginada de factures del club
-     * @description US-BIL-08. Exclusiu per a `coach` amb `is_tenant_admin = true`.
-     */
-    get: operations['listInvoices']
-    put?: never
-    /**
-     * Crea una factura manual (esborrany o emesa directament)
-     * @description US-BIL-05 i US-BIL-06. Sèrie ha de ser `ordinaria`. Tots els totals es calculen al backend.
-     */
-    post: operations['createInvoice']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/invoices/{invoice_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Obté el detall complet d'una factura
-     * @description US-BIL-08. Inclou línies, desglossament d'IVA, snapshots congelats, bloc Veri*factu i rectificatives vinculades.
-     */
-    get: operations['getInvoice']
-    /**
-     * Actualitza una factura en estat esborrany
-     * @description US-BIL-05. Només permès si `estat = 'esborrany'`. Altrament retorna `409 INVOICE_IMMUTABLE`.
-     */
-    put: operations['updateInvoice']
-    post?: never
-    /**
-     * Esborra un esborrany de factura
-     * @description US-BIL-05 (Q5). `DELETE` físic permès únicament si `estat = 'esborrany'` i `confirm=true`. Retorna `409 INVOICE_IMMUTABLE` si és `emesa`.
-     */
-    delete: operations['deleteDraftInvoice']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/invoices/{invoice_id}/issue': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Emet una factura en esborrany (immutable)
-     * @description US-BIL-06. Transacció PostgreSQL atòmica: bloqueja la sèrie (`SELECT ... FOR UPDATE`),
-     *     assigna `numero_factura` de 5 dígits sense salts, congela `emissor_snapshot` i
-     *     `client_snapshot`, desa `emesa_at` (UTC) i inicialitza `verifactu_estat = 'no_aplicable'`.
-     */
-    post: operations['issueInvoice']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/invoices/{invoice_id}/payment': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Actualitza l'estat de cobrament d'una factura emesa
-     * @description US-BIL-08. Només sobre factures `emesa` (`409 INVOICE_NOT_ISSUED`). Mai altera camps fiscals ni snapshots.
-     */
-    patch: operations['updateInvoicePayment']
-    trace?: never
-  }
-  '/billing/invoices/{invoice_id}/rectify': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Crea una factura rectificativa (R1) vinculada a una factura emesa F1
-     * @description US-BIL-09 (Q7). Imports en negatiu (abonament per diferències). No canvia
-     *     automàticament l'`estat_cobrament` de la factura origen. Valida que no es
-     *     superi l'import pendent de rectificar.
-     */
-    post: operations['rectifyInvoice']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/my-invoices': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista les factures emeses pròpies de l'atleta autenticat
-     * @description US-BIL-10. Exclusiu per a `role = 'athlete'`. Retorna només factures en estat `emesa` de l'atleta actual.
-     */
-    get: operations['listMyInvoices']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/my-invoices/{invoice_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Detall d'una factura emesa pròpia de l'atleta
-     * @description US-BIL-10. Exclusiu per a `role = 'athlete'`. Retorna `404` si és esborrany o pertany a un altre atleta/tenant.
-     */
-    get: operations['getMyInvoice']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/certificates': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Consulta metadades del certificat digital actiu i l'històric
-     * @description US-BIL-11 (nivell crític). Exclusiu per a `coach` amb `is_tenant_admin = true`.
-     *     **Mai** retorna el binari `.p12`/`.pfx`, la clau privada ni la contrasenya.
-     */
-    get: operations['listCertificates']
-    put?: never
-    /**
-     * Puja i substitueix el certificat digital (.p12/.pfx) del tenant
-     * @description US-BIL-11 (nivell crític, Q9). Exclusiu per a `coach` amb `is_tenant_admin = true`.
-     *     Valida PKCS#12 + contrasenya, rebutja certificats caducats (`400 CERTIFICATE_EXPIRED`),
-     *     xifra binari i contrasenya amb AES-256-GCM usant `CERT_ENCRYPTION_KEY`, desa com a
-     *     `BYTEA` a PostgreSQL i desactiva atòmicament el certificat anterior.
-     */
-    post: operations['uploadCertificate']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/billing/certificates/{certificate_id}/deactivate': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Desactiva manualment el certificat digital actiu
-     * @description US-BIL-11. Requereix `confirm: true`. Conserva l'entrada a l'històric.
-     */
-    post: operations['deactivateCertificate']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
+    "/billing/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta la configuració fiscal del tenant
+         * @description US-BIL-01. Exclusiu per a `coach` amb `is_tenant_admin = true`.
+         */
+        get: operations["getBillingConfig"];
+        /**
+         * Actualitza la configuració fiscal del tenant
+         * @description US-BIL-01. Exclusiu per a `coach` amb `is_tenant_admin = true`. Entitat sensible sense DELETE.
+         */
+        put: operations["updateBillingConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/taxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista el catàleg d'impostos (IVA) del tenant
+         * @description US-BIL-02. Exclusiu per a `coach` amb `is_tenant_admin = true`.
+         *     Si el tenant encara no té impostos, s'aplica el seed inicial editable
+         *     (`IVA General 21%` per defecte, `10%`, `4%`, `Exempt 0%`).
+         */
+        get: operations["listBillingTaxes"];
+        put?: never;
+        /**
+         * Crea un tipus d'impost (IVA)
+         * @description US-BIL-02. Si `per_defecte = true`, desmarca l'anterior de forma atòmica.
+         */
+        post: operations["createBillingTax"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/taxes/{tax_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Actualitza un tipus d'impost (IVA)
+         * @description US-BIL-02. Si `per_defecte = true`, desmarca l'anterior de forma atòmica. No es pot desmarcar l'únic impost per defecte.
+         */
+        put: operations["updateBillingTax"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/taxes/{tax_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Activa o desactiva un tipus d'impost (soft-delete)
+         * @description US-BIL-02. Requereix `confirm: true` en desactivar. Retorna `409 DEFAULT_TAX_REQUIRED` si és l'impost per defecte.
+         */
+        patch: operations["updateBillingTaxStatus"];
+        trace?: never;
+    };
+    "/billing/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista les sèries de facturació del tenant
+         * @description US-BIL-03. Format de número: `<prefix><00001>` (5 dígits).
+         */
+        get: operations["listBillingSeries"];
+        put?: never;
+        /**
+         * Crea una sèrie de facturació
+         * @description US-BIL-03. `codi` únic per tenant i `any_fiscal` (`409 SERIES_CODE_TAKEN`).
+         */
+        post: operations["createBillingSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/series/{series_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edita una sèrie de facturació
+         * @description US-BIL-03. Si la sèrie ja té factures emeses, bloqueja canvis de `tipus`, `any_fiscal`, `prefix` i `ultim_numero` (`409 SERIES_IN_USE`).
+         */
+        put: operations["updateBillingSeries"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/series/{series_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Activa o desactiva una sèrie (soft-delete)
+         * @description US-BIL-03. Requereix `confirm: true` en desactivar (`activa: false`).
+         */
+        patch: operations["updateBillingSeriesStatus"];
+        trace?: never;
+    };
+    "/billing/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista paginada de clients de facturació (atletes i externs)
+         * @description US-BIL-04. Font única de dades fiscals (`billing_clients`).
+         */
+        get: operations["listBillingClients"];
+        put?: never;
+        /**
+         * Alta manual d'un client extern de facturació
+         * @description US-BIL-04. Crea un client extern (`athlete_id = null`). Els atletes tenen la seva fila vinculada 1:1 automàticament.
+         */
+        post: operations["createBillingClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/clients/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obté un client de facturació per ID */
+        get: operations["getBillingClient"];
+        /**
+         * Actualitza les dades fiscals d'un client de facturació
+         * @description US-BIL-04. Si el client està vinculat a un atleta, actualitza la mateixa fila única que consumeixen els endpoints d'`athlete`.
+         */
+        put: operations["updateBillingClient"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/clients/{client_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Activa o desactiva un client de facturació (soft-delete)
+         * @description US-BIL-04. Requereix `confirm: true` en desactivar (`actiu: false`). Mai `DELETE` físic.
+         */
+        patch: operations["updateBillingClientStatus"];
+        trace?: never;
+    };
+    "/billing/monthly-grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obté la graella d'atletes elegibles per facturar en un mes
+         * @description US-BIL-07. Mostra atletes actius amb quota assignada no pausada i sense
+         *     factura ordinària ja creada per a `periode`. Inclou quotes plurimensuals
+         *     amb la data de la darrera factura emesa (Q6).
+         */
+        get: operations["getMonthlyBillingGrid"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/monthly-grid/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Genera o emet en bloc factures per als atletes seleccionats
+         * @description US-BIL-07. Protecció contra duplicats per `(tenant_id, athlete_id, periode)`
+         *     (només factures ordinàries). Retorna resultat parcial amb `created` i `errors`.
+         *     En mode `emesa`, si la configuració fiscal del club és incompleta retorna
+         *     `409 BILLING_CONFIG_INCOMPLETE`.
+         */
+        post: operations["generateMonthlyInvoices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista paginada de factures del club
+         * @description US-BIL-08. Exclusiu per a `coach` amb `is_tenant_admin = true`.
+         */
+        get: operations["listInvoices"];
+        put?: never;
+        /**
+         * Crea una factura manual (esborrany o emesa directament)
+         * @description US-BIL-05 i US-BIL-06. Sèrie ha de ser `ordinaria`. Tots els totals es calculen al backend.
+         */
+        post: operations["createInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obté el detall complet d'una factura
+         * @description US-BIL-08. Inclou línies, desglossament d'IVA, snapshots congelats, bloc Veri*factu i rectificatives vinculades.
+         */
+        get: operations["getInvoice"];
+        /**
+         * Actualitza una factura en estat esborrany
+         * @description US-BIL-05. Només permès si `estat = 'esborrany'`. Altrament retorna `409 INVOICE_IMMUTABLE`.
+         */
+        put: operations["updateInvoice"];
+        post?: never;
+        /**
+         * Esborra un esborrany de factura
+         * @description US-BIL-05 (Q5). `DELETE` físic permès únicament si `estat = 'esborrany'` i `confirm=true`. Retorna `409 INVOICE_IMMUTABLE` si és `emesa`.
+         */
+        delete: operations["deleteDraftInvoice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices/{invoice_id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Emet una factura en esborrany (immutable)
+         * @description US-BIL-06. Transacció PostgreSQL atòmica: bloqueja la sèrie (`SELECT ... FOR UPDATE`),
+         *     assigna `numero_factura` de 5 dígits sense salts, congela `emissor_snapshot` i
+         *     `client_snapshot`, desa `emesa_at` (UTC) i inicialitza `verifactu_estat = 'no_aplicable'`.
+         */
+        post: operations["issueInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices/{invoice_id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Actualitza l'estat de cobrament d'una factura emesa
+         * @description US-BIL-08. Només sobre factures `emesa` (`409 INVOICE_NOT_ISSUED`). Mai altera camps fiscals ni snapshots.
+         */
+        patch: operations["updateInvoicePayment"];
+        trace?: never;
+    };
+    "/billing/invoices/{invoice_id}/rectify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crea una factura rectificativa (R1) vinculada a una factura emesa F1
+         * @description US-BIL-09 (Q7). Imports en negatiu (abonament per diferències). No canvia
+         *     automàticament l'`estat_cobrament` de la factura origen. Valida que no es
+         *     superi l'import pendent de rectificar.
+         */
+        post: operations["rectifyInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/my-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista les factures emeses pròpies de l'atleta autenticat
+         * @description US-BIL-10. Exclusiu per a `role = 'athlete'`. Retorna només factures en estat `emesa` de l'atleta actual.
+         */
+        get: operations["listMyInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/my-invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detall d'una factura emesa pròpia de l'atleta
+         * @description US-BIL-10. Exclusiu per a `role = 'athlete'`. Retorna `404` si és esborrany o pertany a un altre atleta/tenant.
+         */
+        get: operations["getMyInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta metadades del certificat digital actiu i l'històric
+         * @description US-BIL-11 (nivell crític). Exclusiu per a `coach` amb `is_tenant_admin = true`.
+         *     **Mai** retorna el binari `.p12`/`.pfx`, la clau privada ni la contrasenya.
+         */
+        get: operations["listCertificates"];
+        put?: never;
+        /**
+         * Puja i substitueix el certificat digital (.p12/.pfx) del tenant
+         * @description US-BIL-11 (nivell crític, Q9). Exclusiu per a `coach` amb `is_tenant_admin = true`.
+         *     Valida PKCS#12 + contrasenya, rebutja certificats caducats (`400 CERTIFICATE_EXPIRED`),
+         *     xifra binari i contrasenya amb AES-256-GCM usant `CERT_ENCRYPTION_KEY`, desa com a
+         *     `BYTEA` a PostgreSQL i desactiva atòmicament el certificat anterior.
+         */
+        post: operations["uploadCertificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/certificates/{certificate_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Desactiva manualment el certificat digital actiu
+         * @description US-BIL-11. Requereix `confirm: true`. Conserva l'entrada a l'històric.
+         */
+        post: operations["deactivateCertificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-export type webhooks = Record<string, never>
+export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    ErrorResponse: {
-      error: {
-        code: string
-        message: string
-        fields?: {
-          [key: string]: string
-        }
-      }
-    }
-    /** @enum {string} */
-    FiscalIdType: 'NIF' | 'NIE' | 'CIF' | 'Passaport' | 'Altre'
-    /** @enum {string} */
-    PaymentMethod: 'transferencia' | 'sepa' | 'targeta' | 'efectiu'
-    /** @enum {string} */
-    SeriesType: 'ordinaria' | 'rectificativa'
-    /** @enum {string} */
-    InvoiceStatus: 'esborrany' | 'emesa'
-    /** @enum {string} */
-    InvoiceType: 'F1' | 'R1'
-    /** @enum {string} */
-    PaymentStatus: 'pendent' | 'pagada' | 'impagada'
-    /** @enum {string} */
-    VerifactuStatus: 'no_aplicable' | 'pendent' | 'enviada' | 'acceptada' | 'rebutjada'
-    /** @enum {string} */
-    CertificateExpiryStatus: 'vigent' | 'proper_a_caducar' | 'caducat'
-    StatusToggleRequest: {
-      actiu: boolean
-      confirm?: boolean
-    }
-    SeriesStatusToggleRequest: {
-      activa: boolean
-      confirm?: boolean
-    }
-    TenantBillingConfig: {
-      rao_social: string
-      nom_comercial_fiscal: string
-      nif_cif: string
-      adreca: string
-      cp: string
-      poblacio: string
-      provincia: string
-      pais: string
-      email_administracio: string
-      telefon: string
-      iban_principal: string | null
-      peu_legal: string
-      /** Format: double */
-      iva_defecte: number
-      dia_limit_pagament: number
-      is_complete: boolean
-      missing_fields: string[]
-      /** Format: date-time */
-      updated_at: string | null
-    }
-    UpdateBillingConfigRequest: {
-      rao_social?: string
-      nom_comercial_fiscal?: string
-      nif_cif?: string
-      adreca?: string
-      cp?: string
-      poblacio?: string
-      provincia?: string
-      pais?: string
-      email_administracio?: string
-      telefon?: string
-      iban_principal?: string | null
-      peu_legal?: string
-      /** Format: double */
-      iva_defecte?: number
-      dia_limit_pagament?: number
-    }
-    BillingTax: {
-      /** Format: uuid */
-      id: string
-      /** Format: uuid */
-      tenant_id: string
-      nom: string
-      /** Format: double */
-      percentatge: number
-      causa_exempcio: string
-      per_defecte: boolean
-      actiu: boolean
-      /** Format: date-time */
-      created_at: string
-      /** Format: date-time */
-      updated_at: string
-    }
-    BillingTaxInput: {
-      nom: string
-      /** Format: double */
-      percentatge: number
-      /** @default  */
-      causa_exempcio: string
-      /** @default false */
-      per_defecte: boolean
-    }
-    BillingSeries: {
-      /** Format: uuid */
-      id: string
-      /** Format: uuid */
-      tenant_id: string
-      codi: string
-      descripcio: string
-      tipus: components['schemas']['SeriesType']
-      any_fiscal: number
-      prefix: string
-      ultim_numero: number
-      activa: boolean
-      has_issued_invoices: boolean
-      /** @example F2026-00001 */
-      next_number_preview: string
-      /** Format: date-time */
-      created_at: string
-      /** Format: date-time */
-      updated_at: string
-    }
-    BillingSeriesInput: {
-      codi: string
-      /** @default  */
-      descripcio: string
-      tipus: components['schemas']['SeriesType']
-      any_fiscal: number
-      prefix: string
-      ultim_numero?: number
-    }
-    BillingClient: {
-      /** Format: uuid */
-      id: string
-      /** Format: uuid */
-      tenant_id: string
-      /** Format: uuid */
-      athlete_id: string | null
-      nom_fiscal: string
-      tipus_id_fiscal: components['schemas']['FiscalIdType']
-      nif_cif: string
-      adreca: string
-      cp: string
-      poblacio: string
-      provincia: string
-      pais: string
-      email: string
-      telefon: string
-      forma_pagament: components['schemas']['PaymentMethod']
-      iban: string | null
-      actiu: boolean
-      fiscal_complete: boolean
-      /** Format: date-time */
-      created_at: string
-      /** Format: date-time */
-      updated_at: string
-    }
-    BillingClientInput: {
-      nom_fiscal: string
-      tipus_id_fiscal: components['schemas']['FiscalIdType']
-      nif_cif: string
-      /** @default  */
-      adreca: string
-      /** @default  */
-      cp: string
-      /** @default  */
-      poblacio: string
-      /** @default  */
-      provincia: string
-      /** @default ES */
-      pais: string
-      /** @default  */
-      email: string
-      /** @default  */
-      telefon: string
-      forma_pagament: components['schemas']['PaymentMethod']
-      iban?: string | null
-    }
-    BillingClientListResponse: {
-      items: components['schemas']['BillingClient'][]
-      total: number
-      page: number
-      /** @enum {integer} */
-      page_size: 10 | 20 | 50
-    }
-    MonthlyBillingGridItem: {
-      /** Format: uuid */
-      athlete_id: string
-      /** Format: uuid */
-      client_id: string
-      athlete_nom: string
-      athlete_cognoms: string
-      /** Format: uuid */
-      article_id: string
-      article_codi: string | null
-      article_nom: string
-      /** @enum {integer} */
-      periodicitat_mesos: 1 | 3 | 6 | 12
-      /** Format: double */
-      base_imposable: number
-      /** Format: double */
-      iva_percentatge: number
-      /** Format: double */
-      iva_import: number
-      /** Format: double */
-      total: number
-      forma_pagament: components['schemas']['PaymentMethod']
-      /** Format: date */
-      last_issued_date: string | null
-      last_issued_number: string | null
-      fiscal_complete: boolean
-      missing_fiscal_fields: string[]
-    }
-    MonthlyBillingGridResponse: {
-      periode: string
-      config_complete: boolean
-      missing_config_fields: string[]
-      items: components['schemas']['MonthlyBillingGridItem'][]
-    }
-    MonthlyBillingGenerateRequest: {
-      periode: string
-      /** Format: uuid */
-      serie_id: string
-      /** Format: date */
-      data_emissio: string
-      /** @enum {string} */
-      mode: 'esborrany' | 'emesa'
-      athlete_ids: string[]
-    }
-    MonthlyBillingResultItem: {
-      /** Format: uuid */
-      athlete_id: string
-      athlete_nom: string
-      /** Format: uuid */
-      invoice_id: string
-      numero_factura: string | null
-      estat: components['schemas']['InvoiceStatus']
-    }
-    MonthlyBillingErrorItem: {
-      /** Format: uuid */
-      athlete_id: string
-      athlete_nom: string
-      code: string
-      message: string
-    }
-    MonthlyBillingGenerateResponse: {
-      created: components['schemas']['MonthlyBillingResultItem'][]
-      errors: components['schemas']['MonthlyBillingErrorItem'][]
-    }
-    InvoiceLineInput: {
-      /** Format: uuid */
-      article_id?: string | null
-      descripcio: string
-      /** Format: double */
-      quantitat: number
-      /** Format: double */
-      preu_unitari: number
-      /** Format: double */
-      iva_percentatge: number
-      /** @default  */
-      causa_exempcio: string
-    }
-    /** @description Imports positius o negatius; el backend els normalitza en negatiu (abonament R1). */
-    RectificativeLineInput: {
-      /** Format: uuid */
-      article_id?: string | null
-      descripcio: string
-      /** Format: double */
-      quantitat: number
-      /** Format: double */
-      preu_unitari: number
-      /** Format: double */
-      iva_percentatge: number
-      /** @default  */
-      causa_exempcio: string
-    }
-    InvoiceLine: {
-      /** Format: uuid */
-      id: string
-      ordre: number
-      /** Format: uuid */
-      article_id: string | null
-      descripcio: string
-      /** Format: double */
-      quantitat: number
-      /** Format: double */
-      preu_unitari: number
-      /** Format: double */
-      iva_percentatge: number
-      causa_exempcio: string
-      /** Format: double */
-      base_linia: number
-      /** Format: double */
-      iva_linia: number
-      /** Format: double */
-      total_linia: number
-    }
-    InvoiceIVABreakdown: {
-      /** Format: double */
-      iva_percentatge: number
-      causa_exempcio: string
-      /** Format: double */
-      base: number
-      /** Format: double */
-      quota_iva: number
-    }
-    EmissorSnapshot: {
-      rao_social?: string
-      nom_comercial_fiscal?: string
-      nif_cif?: string
-      adreca?: string
-      cp?: string
-      poblacio?: string
-      provincia?: string
-      pais?: string
-      email_administracio?: string
-      telefon?: string
-      iban_principal?: string | null
-      peu_legal?: string
-      logo_url?: string | null
-    }
-    ClientSnapshot: {
-      nom_fiscal?: string
-      tipus_id_fiscal?: string
-      nif_cif?: string
-      adreca?: string
-      cp?: string
-      poblacio?: string
-      provincia?: string
-      pais?: string
-      email?: string
-      telefon?: string
-    }
-    VerifactuInfo: {
-      estat: components['schemas']['VerifactuStatus']
-      hash: string | null
-      prev_hash: string | null
-      qr_data: string | null
-      /** Format: date-time */
-      sent_at: string | null
-      response_ref: string | null
-    }
-    RectificativeRef: {
-      /** Format: uuid */
-      id: string
-      numero_factura: string | null
-      estat: components['schemas']['InvoiceStatus']
-      /** Format: date */
-      data_emissio: string
-      /** Format: double */
-      total: number
-    }
-    InvoiceSummary: {
-      /** Format: uuid */
-      id: string
-      /** Format: uuid */
-      tenant_id: string
-      /** Format: uuid */
-      client_id: string
-      client_nom_fiscal: string
-      client_nif_cif: string
-      /** Format: uuid */
-      serie_id: string
-      serie_codi: string
-      numero_factura: string | null
-      tipus_factura: components['schemas']['InvoiceType']
-      estat: components['schemas']['InvoiceStatus']
-      /** Format: date */
-      data_emissio: string
-      periode: string | null
-      /** Format: double */
-      base_imposable: number
-      /** Format: double */
-      total_iva: number
-      /** Format: double */
-      total: number
-      estat_cobrament: components['schemas']['PaymentStatus']
-      /** Format: uuid */
-      factura_origen_id: string | null
-      factura_origen_numero: string | null
-      /** Format: date-time */
-      created_at: string
-    }
-    InvoiceListResponse: {
-      items: components['schemas']['InvoiceSummary'][]
-      total: number
-      page: number
-      /** @enum {integer} */
-      page_size: 10 | 20 | 50
-    }
-    InvoiceDetail: {
-      /** Format: uuid */
-      id: string
-      /** Format: uuid */
-      tenant_id: string
-      /** Format: uuid */
-      client_id: string
-      client_nom_fiscal: string
-      client_nif_cif: string
-      /** Format: uuid */
-      serie_id: string
-      serie_codi: string
-      numero_factura: string | null
-      tipus_factura: components['schemas']['InvoiceType']
-      estat: components['schemas']['InvoiceStatus']
-      /** Format: date */
-      data_emissio: string
-      /** Format: date */
-      data_venciment: string | null
-      /** Format: date-time */
-      emesa_at: string | null
-      periode: string | null
-      forma_pagament: components['schemas']['PaymentMethod']
-      notes: string
-      /** Format: double */
-      base_imposable: number
-      /** Format: double */
-      total_iva: number
-      /** Format: double */
-      total: number
-      causa_exempcio: string
-      estat_cobrament: components['schemas']['PaymentStatus']
-      /** Format: date */
-      data_cobrament: string | null
-      notes_cobrament: string
-      emissor_snapshot: components['schemas']['EmissorSnapshot'] | null
-      client_snapshot: components['schemas']['ClientSnapshot'] | null
-      verifactu: components['schemas']['VerifactuInfo']
-      /** Format: uuid */
-      factura_origen_id: string | null
-      factura_origen_numero: string | null
-      motiu_rectificacio: string | null
-      rectificatives: components['schemas']['RectificativeRef'][]
-      /** Format: double */
-      remaining_rectifiable_amount: number | null
-      lines: components['schemas']['InvoiceLine'][]
-      iva_breakdown: components['schemas']['InvoiceIVABreakdown'][]
-      /** Format: date-time */
-      created_at: string
-      /** Format: date-time */
-      updated_at: string
-    }
-    InvoiceCreateRequest: {
-      /** Format: uuid */
-      client_id: string
-      /** Format: uuid */
-      serie_id: string
-      /** Format: date */
-      data_emissio: string
-      /** Format: date */
-      data_venciment?: string | null
-      forma_pagament: components['schemas']['PaymentMethod']
-      periode?: string | null
-      /** @default  */
-      notes: string
-      /** @default false */
-      emit_immediately: boolean
-      lines: components['schemas']['InvoiceLineInput'][]
-    }
-    InvoiceUpdateRequest: {
-      /** Format: uuid */
-      client_id: string
-      /** Format: uuid */
-      serie_id: string
-      /** Format: date */
-      data_emissio: string
-      /** Format: date */
-      data_venciment?: string | null
-      forma_pagament: components['schemas']['PaymentMethod']
-      periode?: string | null
-      /** @default  */
-      notes: string
-      lines: components['schemas']['InvoiceLineInput'][]
-    }
-    UpdateInvoicePaymentRequest: {
-      estat_cobrament: components['schemas']['PaymentStatus']
-      /** Format: date */
-      data_cobrament?: string | null
-      /** @default  */
-      notes_cobrament: string
-    }
-    CreateRectificativeRequest: {
-      /** Format: uuid */
-      serie_id: string
-      /** Format: date */
-      data_emissio: string
-      motiu_rectificacio: string
-      /** @default false */
-      emit_immediately: boolean
-      lines: components['schemas']['RectificativeLineInput'][]
-    }
-    TenantCertificateMetadata: {
-      /** Format: uuid */
-      id: string
-      /** Format: uuid */
-      tenant_id: string
-      subject: string
-      nif: string
-      issuer: string
-      serial_number: string
-      sha256_fingerprint: string
-      /** Format: date-time */
-      valid_from: string
-      /** Format: date-time */
-      valid_until: string
-      expiry_status: components['schemas']['CertificateExpiryStatus']
-      days_until_expiry: number
-      actiu: boolean
-      /** Format: date-time */
-      created_at: string
-      /** Format: date-time */
-      deactivated_at: string | null
-    }
-    CertificateListResponse: {
-      active: components['schemas']['TenantCertificateMetadata'] | null
-      history: components['schemas']['TenantCertificateMetadata'][]
-    }
-  }
-  responses: {
-    /** @description Dades invàlides (`INVALID_CERTIFICATE`, `CERTIFICATE_EXPIRED`, etc.) */
-    BadRequest: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description No autenticat o token invàlid/caducat */
-    Unauthorized: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Sense permisos o `PASSWORD_CHANGE_REQUIRED` */
-    Forbidden: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Recurs no trobat (o pertany a un altre tenant) */
-    NotFound: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Conflicte (`DEFAULT_TAX_REQUIRED`, `SERIES_CODE_TAKEN`, `SERIES_IN_USE`, `BILLING_CONFIG_INCOMPLETE`, `CLIENT_FISCAL_DATA_INCOMPLETE`, `INVOICE_IMMUTABLE`, `INVOICE_NOT_ISSUED`, etc.) */
-    Conflict: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Servei de xifratge no disponible (`ENCRYPTION_NOT_CONFIGURED`) */
-    ServiceUnavailable: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-  }
-  parameters: {
-    TaxId: string
-    SeriesId: string
-    ClientId: string
-    InvoiceId: string
-    CertificateId: string
-  }
-  requestBodies: never
-  headers: never
-  pathItems: never
+    schemas: {
+        ErrorResponse: {
+            error: {
+                code: string;
+                message: string;
+                fields?: {
+                    [key: string]: string;
+                };
+            };
+        };
+        /** @enum {string} */
+        FiscalIdType: "NIF" | "NIE" | "CIF" | "Passaport" | "Altre";
+        /** @enum {string} */
+        PaymentMethod: "transferencia" | "sepa" | "targeta" | "efectiu";
+        /** @enum {string} */
+        SeriesType: "ordinaria" | "rectificativa";
+        /** @enum {string} */
+        InvoiceStatus: "esborrany" | "emesa";
+        /** @enum {string} */
+        InvoiceType: "F1" | "R1";
+        /** @enum {string} */
+        PaymentStatus: "pendent" | "pagada" | "impagada";
+        /** @enum {string} */
+        VerifactuStatus: "no_aplicable" | "pendent" | "enviada" | "acceptada" | "rebutjada";
+        /** @enum {string} */
+        CertificateExpiryStatus: "vigent" | "proper_a_caducar" | "caducat";
+        StatusToggleRequest: {
+            actiu: boolean;
+            confirm?: boolean;
+        };
+        SeriesStatusToggleRequest: {
+            activa: boolean;
+            confirm?: boolean;
+        };
+        TenantBillingConfig: {
+            rao_social: string;
+            nom_comercial_fiscal: string;
+            nif_cif: string;
+            adreca: string;
+            cp: string;
+            poblacio: string;
+            provincia: string;
+            pais: string;
+            email_administracio: string;
+            telefon: string;
+            iban_principal: string | null;
+            peu_legal: string;
+            /** Format: double */
+            iva_defecte: number;
+            dia_limit_pagament: number;
+            is_complete: boolean;
+            missing_fields: string[];
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        UpdateBillingConfigRequest: {
+            rao_social?: string;
+            nom_comercial_fiscal?: string;
+            nif_cif?: string;
+            adreca?: string;
+            cp?: string;
+            poblacio?: string;
+            provincia?: string;
+            pais?: string;
+            email_administracio?: string;
+            telefon?: string;
+            iban_principal?: string | null;
+            peu_legal?: string;
+            /** Format: double */
+            iva_defecte?: number;
+            dia_limit_pagament?: number;
+        };
+        BillingTax: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            nom: string;
+            /** Format: double */
+            percentatge: number;
+            causa_exempcio: string;
+            per_defecte: boolean;
+            actiu: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        BillingTaxInput: {
+            nom: string;
+            /** Format: double */
+            percentatge: number;
+            /** @default  */
+            causa_exempcio: string;
+            /** @default false */
+            per_defecte: boolean;
+        };
+        BillingSeries: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            codi: string;
+            descripcio: string;
+            tipus: components["schemas"]["SeriesType"];
+            any_fiscal: number;
+            prefix: string;
+            ultim_numero: number;
+            activa: boolean;
+            has_issued_invoices: boolean;
+            /** @example F2026-00001 */
+            next_number_preview: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        BillingSeriesInput: {
+            codi: string;
+            /** @default  */
+            descripcio: string;
+            tipus: components["schemas"]["SeriesType"];
+            any_fiscal: number;
+            prefix: string;
+            ultim_numero?: number;
+        };
+        BillingClient: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uuid */
+            athlete_id: string | null;
+            nom_fiscal: string;
+            tipus_id_fiscal: components["schemas"]["FiscalIdType"];
+            nif_cif: string;
+            adreca: string;
+            cp: string;
+            poblacio: string;
+            provincia: string;
+            pais: string;
+            email: string;
+            telefon: string;
+            forma_pagament: components["schemas"]["PaymentMethod"];
+            iban: string | null;
+            actiu: boolean;
+            fiscal_complete: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        BillingClientInput: {
+            nom_fiscal: string;
+            tipus_id_fiscal: components["schemas"]["FiscalIdType"];
+            nif_cif: string;
+            /** @default  */
+            adreca: string;
+            /** @default  */
+            cp: string;
+            /** @default  */
+            poblacio: string;
+            /** @default  */
+            provincia: string;
+            /** @default ES */
+            pais: string;
+            /** @default  */
+            email: string;
+            /** @default  */
+            telefon: string;
+            forma_pagament: components["schemas"]["PaymentMethod"];
+            iban?: string | null;
+        };
+        BillingClientListResponse: {
+            items: components["schemas"]["BillingClient"][];
+            total: number;
+            page: number;
+            /** @enum {integer} */
+            page_size: 10 | 20 | 50;
+        };
+        MonthlyBillingGridItem: {
+            /** Format: uuid */
+            athlete_id: string;
+            /** Format: uuid */
+            client_id: string;
+            athlete_nom: string;
+            athlete_cognoms: string;
+            /** Format: uuid */
+            article_id: string;
+            article_codi: string | null;
+            article_nom: string;
+            /** @enum {integer} */
+            periodicitat_mesos: 1 | 3 | 6 | 12;
+            /** Format: double */
+            base_imposable: number;
+            /** Format: double */
+            iva_percentatge: number;
+            /** Format: double */
+            iva_import: number;
+            /** Format: double */
+            total: number;
+            forma_pagament: components["schemas"]["PaymentMethod"];
+            /** Format: date */
+            last_issued_date: string | null;
+            last_issued_number: string | null;
+            fiscal_complete: boolean;
+            missing_fiscal_fields: string[];
+        };
+        MonthlyBillingGridResponse: {
+            periode: string;
+            config_complete: boolean;
+            missing_config_fields: string[];
+            items: components["schemas"]["MonthlyBillingGridItem"][];
+        };
+        MonthlyBillingGenerateRequest: {
+            periode: string;
+            /** Format: uuid */
+            serie_id: string;
+            /** Format: date */
+            data_emissio: string;
+            /** @enum {string} */
+            mode: "esborrany" | "emesa";
+            athlete_ids: string[];
+        };
+        MonthlyBillingResultItem: {
+            /** Format: uuid */
+            athlete_id: string;
+            athlete_nom: string;
+            /** Format: uuid */
+            invoice_id: string;
+            numero_factura: string | null;
+            estat: components["schemas"]["InvoiceStatus"];
+        };
+        MonthlyBillingErrorItem: {
+            /** Format: uuid */
+            athlete_id: string;
+            athlete_nom: string;
+            code: string;
+            message: string;
+        };
+        MonthlyBillingGenerateResponse: {
+            created: components["schemas"]["MonthlyBillingResultItem"][];
+            errors: components["schemas"]["MonthlyBillingErrorItem"][];
+        };
+        InvoiceLineInput: {
+            /** Format: uuid */
+            article_id?: string | null;
+            descripcio: string;
+            /** Format: double */
+            quantitat: number;
+            /** Format: double */
+            preu_unitari: number;
+            /** Format: double */
+            iva_percentatge: number;
+            /** @default  */
+            causa_exempcio: string;
+        };
+        /** @description Imports positius o negatius; el backend els normalitza en negatiu (abonament R1). */
+        RectificativeLineInput: {
+            /** Format: uuid */
+            article_id?: string | null;
+            descripcio: string;
+            /** Format: double */
+            quantitat: number;
+            /** Format: double */
+            preu_unitari: number;
+            /** Format: double */
+            iva_percentatge: number;
+            /** @default  */
+            causa_exempcio: string;
+        };
+        InvoiceLine: {
+            /** Format: uuid */
+            id: string;
+            ordre: number;
+            /** Format: uuid */
+            article_id: string | null;
+            descripcio: string;
+            /** Format: double */
+            quantitat: number;
+            /** Format: double */
+            preu_unitari: number;
+            /** Format: double */
+            iva_percentatge: number;
+            causa_exempcio: string;
+            /** Format: double */
+            base_linia: number;
+            /** Format: double */
+            iva_linia: number;
+            /** Format: double */
+            total_linia: number;
+        };
+        InvoiceIVABreakdown: {
+            /** Format: double */
+            iva_percentatge: number;
+            causa_exempcio: string;
+            /** Format: double */
+            base: number;
+            /** Format: double */
+            quota_iva: number;
+        };
+        EmissorSnapshot: {
+            rao_social?: string;
+            nom_comercial_fiscal?: string;
+            nif_cif?: string;
+            adreca?: string;
+            cp?: string;
+            poblacio?: string;
+            provincia?: string;
+            pais?: string;
+            email_administracio?: string;
+            telefon?: string;
+            iban_principal?: string | null;
+            peu_legal?: string;
+            logo_url?: string | null;
+        };
+        ClientSnapshot: {
+            nom_fiscal?: string;
+            tipus_id_fiscal?: string;
+            nif_cif?: string;
+            adreca?: string;
+            cp?: string;
+            poblacio?: string;
+            provincia?: string;
+            pais?: string;
+            email?: string;
+            telefon?: string;
+        };
+        VerifactuInfo: {
+            estat: components["schemas"]["VerifactuStatus"];
+            hash: string | null;
+            prev_hash: string | null;
+            qr_data: string | null;
+            /** Format: date-time */
+            sent_at: string | null;
+            response_ref: string | null;
+        };
+        RectificativeRef: {
+            /** Format: uuid */
+            id: string;
+            numero_factura: string | null;
+            estat: components["schemas"]["InvoiceStatus"];
+            /** Format: date */
+            data_emissio: string;
+            /** Format: double */
+            total: number;
+        };
+        InvoiceSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uuid */
+            client_id: string;
+            client_nom_fiscal: string;
+            client_nif_cif: string;
+            /** Format: uuid */
+            serie_id: string;
+            serie_codi: string;
+            numero_factura: string | null;
+            tipus_factura: components["schemas"]["InvoiceType"];
+            estat: components["schemas"]["InvoiceStatus"];
+            /** Format: date */
+            data_emissio: string;
+            periode: string | null;
+            /** Format: double */
+            base_imposable: number;
+            /** Format: double */
+            total_iva: number;
+            /** Format: double */
+            total: number;
+            estat_cobrament: components["schemas"]["PaymentStatus"];
+            /** Format: uuid */
+            factura_origen_id: string | null;
+            factura_origen_numero: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        InvoiceListResponse: {
+            items: components["schemas"]["InvoiceSummary"][];
+            total: number;
+            page: number;
+            /** @enum {integer} */
+            page_size: 10 | 20 | 50;
+        };
+        InvoiceDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uuid */
+            client_id: string;
+            client_nom_fiscal: string;
+            client_nif_cif: string;
+            /** Format: uuid */
+            serie_id: string;
+            serie_codi: string;
+            numero_factura: string | null;
+            tipus_factura: components["schemas"]["InvoiceType"];
+            estat: components["schemas"]["InvoiceStatus"];
+            /** Format: date */
+            data_emissio: string;
+            /** Format: date */
+            data_venciment: string | null;
+            /** Format: date-time */
+            emesa_at: string | null;
+            periode: string | null;
+            forma_pagament: components["schemas"]["PaymentMethod"];
+            notes: string;
+            /** Format: double */
+            base_imposable: number;
+            /** Format: double */
+            total_iva: number;
+            /** Format: double */
+            total: number;
+            causa_exempcio: string;
+            estat_cobrament: components["schemas"]["PaymentStatus"];
+            /** Format: date */
+            data_cobrament: string | null;
+            notes_cobrament: string;
+            emissor_snapshot: components["schemas"]["EmissorSnapshot"] | null;
+            client_snapshot: components["schemas"]["ClientSnapshot"] | null;
+            verifactu: components["schemas"]["VerifactuInfo"];
+            /** Format: uuid */
+            factura_origen_id: string | null;
+            factura_origen_numero: string | null;
+            motiu_rectificacio: string | null;
+            rectificatives: components["schemas"]["RectificativeRef"][];
+            /** Format: double */
+            remaining_rectifiable_amount: number | null;
+            lines: components["schemas"]["InvoiceLine"][];
+            iva_breakdown: components["schemas"]["InvoiceIVABreakdown"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        InvoiceCreateRequest: {
+            /** Format: uuid */
+            client_id: string;
+            /** Format: uuid */
+            serie_id: string;
+            /** Format: date */
+            data_emissio: string;
+            /** Format: date */
+            data_venciment?: string | null;
+            forma_pagament: components["schemas"]["PaymentMethod"];
+            periode?: string | null;
+            /** @default  */
+            notes: string;
+            /** @default false */
+            emit_immediately: boolean;
+            lines: components["schemas"]["InvoiceLineInput"][];
+        };
+        InvoiceUpdateRequest: {
+            /** Format: uuid */
+            client_id: string;
+            /** Format: uuid */
+            serie_id: string;
+            /** Format: date */
+            data_emissio: string;
+            /** Format: date */
+            data_venciment?: string | null;
+            forma_pagament: components["schemas"]["PaymentMethod"];
+            periode?: string | null;
+            /** @default  */
+            notes: string;
+            lines: components["schemas"]["InvoiceLineInput"][];
+        };
+        UpdateInvoicePaymentRequest: {
+            estat_cobrament: components["schemas"]["PaymentStatus"];
+            /** Format: date */
+            data_cobrament?: string | null;
+            /** @default  */
+            notes_cobrament: string;
+        };
+        CreateRectificativeRequest: {
+            /** Format: uuid */
+            serie_id: string;
+            /** Format: date */
+            data_emissio: string;
+            motiu_rectificacio: string;
+            /** @default false */
+            emit_immediately: boolean;
+            lines: components["schemas"]["RectificativeLineInput"][];
+        };
+        TenantCertificateMetadata: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            subject: string;
+            nif: string;
+            issuer: string;
+            serial_number: string;
+            sha256_fingerprint: string;
+            /** Format: date-time */
+            valid_from: string;
+            /** Format: date-time */
+            valid_until: string;
+            expiry_status: components["schemas"]["CertificateExpiryStatus"];
+            days_until_expiry: number;
+            actiu: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            deactivated_at: string | null;
+        };
+        CertificateListResponse: {
+            active: components["schemas"]["TenantCertificateMetadata"] | null;
+            history: components["schemas"]["TenantCertificateMetadata"][];
+        };
+    };
+    responses: {
+        /** @description Dades invàlides (`INVALID_CERTIFICATE`, `CERTIFICATE_EXPIRED`, etc.) */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description No autenticat o token invàlid/caducat */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Sense permisos o `PASSWORD_CHANGE_REQUIRED` */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Recurs no trobat (o pertany a un altre tenant) */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Conflicte (`DEFAULT_TAX_REQUIRED`, `SERIES_CODE_TAKEN`, `SERIES_IN_USE`, `BILLING_CONFIG_INCOMPLETE`, `CLIENT_FISCAL_DATA_INCOMPLETE`, `INVOICE_IMMUTABLE`, `INVOICE_NOT_ISSUED`, etc.) */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Servei de xifratge no disponible (`ENCRYPTION_NOT_CONFIGURED`) */
+        ServiceUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+    };
+    parameters: {
+        TaxId: string;
+        SeriesId: string;
+        ClientId: string;
+        InvoiceId: string;
+        CertificateId: string;
+    };
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
-export type $defs = Record<string, never>
+export type $defs = Record<string, never>;
 export interface operations {
-  getBillingConfig: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Configuració fiscal del tenant */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantBillingConfig']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  updateBillingConfig: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateBillingConfigRequest']
-      }
-    }
-    responses: {
-      /** @description Configuració fiscal actualitzada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantBillingConfig']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  listBillingTaxes: {
-    parameters: {
-      query?: {
-        actiu?: boolean
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat d'impostos */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            items: components['schemas']['BillingTax'][]
-          }
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createBillingTax: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BillingTaxInput']
-      }
-    }
-    responses: {
-      /** @description Impost creat */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BillingTax']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      409: components['responses']['Conflict']
-    }
-  }
-  updateBillingTax: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        tax_id: components['parameters']['TaxId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BillingTaxInput']
-      }
-    }
-    responses: {
-      /** @description Impost actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BillingTax']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  updateBillingTaxStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        tax_id: components['parameters']['TaxId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['StatusToggleRequest']
-      }
-    }
-    responses: {
-      /** @description Estat actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BillingTax']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  listBillingSeries: {
-    parameters: {
-      query?: {
-        tipus?: components['schemas']['SeriesType']
-        any_fiscal?: number
-        activa?: boolean
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat de sèries */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            items: components['schemas']['BillingSeries'][]
-          }
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createBillingSeries: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BillingSeriesInput']
-      }
-    }
-    responses: {
-      /** @description Sèrie creada */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BillingSeries']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      409: components['responses']['Conflict']
-    }
-  }
-  updateBillingSeries: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        series_id: components['parameters']['SeriesId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BillingSeriesInput']
-      }
-    }
-    responses: {
-      /** @description Sèrie actualitzada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BillingSeries']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  updateBillingSeriesStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        series_id: components['parameters']['SeriesId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SeriesStatusToggleRequest']
-      }
-    }
-    responses: {
-      /** @description Estat actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BillingSeries']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  listBillingClients: {
-    parameters: {
-      query?: {
-        search?: string
-        tipus?: 'atleta' | 'extern'
-        actiu?: boolean
-        page?: number
-        page_size?: 10 | 20 | 50
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat paginat de clients */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BillingClientListResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createBillingClient: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BillingClientInput']
-      }
-    }
-    responses: {
-      /** @description Client creat */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BillingClient']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  getBillingClient: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        client_id: components['parameters']['ClientId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Detall del client */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BillingClient']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateBillingClient: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        client_id: components['parameters']['ClientId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['BillingClientInput']
-      }
-    }
-    responses: {
-      /** @description Client actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BillingClient']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateBillingClientStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        client_id: components['parameters']['ClientId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['StatusToggleRequest']
-      }
-    }
-    responses: {
-      /** @description Estat actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['BillingClient']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  getMonthlyBillingGrid: {
-    parameters: {
-      query: {
-        /** @description Mes en format `YYYY-MM` */
-        periode: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Graella mensual */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['MonthlyBillingGridResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  generateMonthlyInvoices: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['MonthlyBillingGenerateRequest']
-      }
-    }
-    responses: {
-      /** @description Resum d'execució en bloc */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['MonthlyBillingGenerateResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      409: components['responses']['Conflict']
-    }
-  }
-  listInvoices: {
-    parameters: {
-      query?: {
-        /** @description Cerca per número de factura, nom fiscal del client o NIF/CIF */
-        search?: string
-        estat?: components['schemas']['InvoiceStatus']
-        tipus_factura?: components['schemas']['InvoiceType']
-        estat_cobrament?: components['schemas']['PaymentStatus']
-        serie_id?: string
-        client_id?: string
-        from?: string
-        to?: string
-        page?: number
-        page_size?: 10 | 20 | 50
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat paginat de factures */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['InvoiceListResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createInvoice: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['InvoiceCreateRequest']
-      }
-    }
-    responses: {
-      /** @description Factura creada */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['InvoiceDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  getInvoice: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        invoice_id: components['parameters']['InvoiceId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Detall de la factura */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['InvoiceDetail']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateInvoice: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        invoice_id: components['parameters']['InvoiceId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['InvoiceUpdateRequest']
-      }
-    }
-    responses: {
-      /** @description Esborrany actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['InvoiceDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  deleteDraftInvoice: {
-    parameters: {
-      query: {
-        confirm: true
-      }
-      header?: never
-      path: {
-        invoice_id: components['parameters']['InvoiceId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Esborrany eliminat */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  issueInvoice: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        invoice_id: components['parameters']['InvoiceId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Factura emesa */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['InvoiceDetail']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  updateInvoicePayment: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        invoice_id: components['parameters']['InvoiceId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateInvoicePaymentRequest']
-      }
-    }
-    responses: {
-      /** @description Estat de cobrament actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['InvoiceDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  rectifyInvoice: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        invoice_id: components['parameters']['InvoiceId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateRectificativeRequest']
-      }
-    }
-    responses: {
-      /** @description Factura rectificativa creada */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['InvoiceDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  listMyInvoices: {
-    parameters: {
-      query?: {
-        year?: number
-        estat_cobrament?: components['schemas']['PaymentStatus']
-        page?: number
-        page_size?: 10 | 20 | 50
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat paginat de factures pròpies */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['InvoiceListResponse']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  getMyInvoice: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        invoice_id: components['parameters']['InvoiceId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Detall de la factura pròpia */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['InvoiceDetail']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  listCertificates: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Metadades de certificats digitals del tenant */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['CertificateListResponse']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  uploadCertificate: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'multipart/form-data': {
-          /**
-           * Format: binary
-           * @description Fitxer `.p12` o `.pfx` (màx. 5 MB)
-           */
-          file: string
-          /** Format: password */
-          password: string
-        }
-      }
-    }
-    responses: {
-      /** @description Metadades del certificat pujat */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantCertificateMetadata']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      503: components['responses']['ServiceUnavailable']
-    }
-  }
-  deactivateCertificate: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        certificate_id: components['parameters']['CertificateId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          /** @constant */
-          confirm: true
-        }
-      }
-    }
-    responses: {
-      /** @description Certificat desactivat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantCertificateMetadata']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
+    getBillingConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configuració fiscal del tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantBillingConfig"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateBillingConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBillingConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description Configuració fiscal actualitzada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantBillingConfig"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listBillingTaxes: {
+        parameters: {
+            query?: {
+                actiu?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat d'impostos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["BillingTax"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createBillingTax: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingTaxInput"];
+            };
+        };
+        responses: {
+            /** @description Impost creat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingTax"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateBillingTax: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tax_id: components["parameters"]["TaxId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingTaxInput"];
+            };
+        };
+        responses: {
+            /** @description Impost actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingTax"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateBillingTaxStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tax_id: components["parameters"]["TaxId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusToggleRequest"];
+            };
+        };
+        responses: {
+            /** @description Estat actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingTax"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listBillingSeries: {
+        parameters: {
+            query?: {
+                tipus?: components["schemas"]["SeriesType"];
+                any_fiscal?: number;
+                activa?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat de sèries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["BillingSeries"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createBillingSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingSeriesInput"];
+            };
+        };
+        responses: {
+            /** @description Sèrie creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSeries"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateBillingSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: components["parameters"]["SeriesId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingSeriesInput"];
+            };
+        };
+        responses: {
+            /** @description Sèrie actualitzada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSeries"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateBillingSeriesStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: components["parameters"]["SeriesId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeriesStatusToggleRequest"];
+            };
+        };
+        responses: {
+            /** @description Estat actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingSeries"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listBillingClients: {
+        parameters: {
+            query?: {
+                search?: string;
+                tipus?: "atleta" | "extern";
+                actiu?: boolean;
+                page?: number;
+                page_size?: 10 | 20 | 50;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat paginat de clients */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingClientListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createBillingClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingClientInput"];
+            };
+        };
+        responses: {
+            /** @description Client creat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingClient"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getBillingClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detall del client */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingClient"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateBillingClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingClientInput"];
+            };
+        };
+        responses: {
+            /** @description Client actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingClient"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateBillingClientStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusToggleRequest"];
+            };
+        };
+        responses: {
+            /** @description Estat actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingClient"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getMonthlyBillingGrid: {
+        parameters: {
+            query: {
+                /** @description Mes en format `YYYY-MM` */
+                periode: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Graella mensual */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyBillingGridResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    generateMonthlyInvoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthlyBillingGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Resum d'execució en bloc */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyBillingGenerateResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listInvoices: {
+        parameters: {
+            query?: {
+                /** @description Cerca per número de factura, nom fiscal del client o NIF/CIF */
+                search?: string;
+                estat?: components["schemas"]["InvoiceStatus"];
+                tipus_factura?: components["schemas"]["InvoiceType"];
+                estat_cobrament?: components["schemas"]["PaymentStatus"];
+                serie_id?: string;
+                client_id?: string;
+                from?: string;
+                to?: string;
+                page?: number;
+                page_size?: 10 | 20 | 50;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat paginat de factures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Factura creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: components["parameters"]["InvoiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detall de la factura */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: components["parameters"]["InvoiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Esborrany actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteDraftInvoice: {
+        parameters: {
+            query: {
+                confirm: true;
+            };
+            header?: never;
+            path: {
+                invoice_id: components["parameters"]["InvoiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Esborrany eliminat */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    issueInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: components["parameters"]["InvoiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Factura emesa */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateInvoicePayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: components["parameters"]["InvoiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInvoicePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Estat de cobrament actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    rectifyInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: components["parameters"]["InvoiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRectificativeRequest"];
+            };
+        };
+        responses: {
+            /** @description Factura rectificativa creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listMyInvoices: {
+        parameters: {
+            query?: {
+                year?: number;
+                estat_cobrament?: components["schemas"]["PaymentStatus"];
+                page?: number;
+                page_size?: 10 | 20 | 50;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat paginat de factures pròpies */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getMyInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: components["parameters"]["InvoiceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detall de la factura pròpia */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listCertificates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Metadades de certificats digitals del tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    uploadCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Fitxer `.p12` o `.pfx` (màx. 5 MB)
+                     */
+                    file: string;
+                    /** Format: password */
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Metadades del certificat pujat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantCertificateMetadata"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deactivateCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                certificate_id: components["parameters"]["CertificateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @constant */
+                    confirm: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Certificat desactivat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantCertificateMetadata"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
 }

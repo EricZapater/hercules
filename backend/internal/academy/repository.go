@@ -372,7 +372,7 @@ func (r *PostgresRepository) CreateLesson(ctx context.Context, tenantID string, 
 	if err != nil {
 		return LessonRecord{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var ord int
 	if req.Ordre != nil {
@@ -420,7 +420,7 @@ func (r *PostgresRepository) UpdateLesson(ctx context.Context, tenantID, lessonI
 	if err != nil {
 		return LessonRecord{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var existingOrdre int
 	var existingPublicada bool
@@ -537,7 +537,7 @@ func (r *PostgresRepository) DeleteLesson(ctx context.Context, tenantID, lessonI
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var coverKey *string
 	err = tx.QueryRow(ctx, `SELECT portada_key FROM academy_lessons WHERE tenant_id = $1 AND id = $2`, tenantID, lessonID).Scan(&coverKey)
@@ -908,7 +908,7 @@ func (r *PostgresRepository) ConsumeVideoUploadTokenAndCreateVideo(ctx context.C
 	if err != nil {
 		return LessonVideoRecord{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var tok VideoUploadTokenRecord
 	err = tx.QueryRow(ctx, `
@@ -1281,7 +1281,7 @@ func (r *PostgresRepository) reorderTable(ctx context.Context, table, tenantID, 
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	for i, id := range ids {
 		var tag pgconn.CommandTag

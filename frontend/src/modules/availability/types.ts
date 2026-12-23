@@ -4,1370 +4,1370 @@
  */
 
 export interface paths {
-  '/availability/activities': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista el catàleg d'activitats
-     * @description US-AVA-01. `coach` (amb o sense admin): totes (filtrables). `athlete`: només actives
-     *     (el paràmetre `activa` s'ignora i es força a `true`).
-     */
-    get: operations['listActivities']
-    put?: never
-    /**
-     * Crea una activitat
-     * @description US-AVA-01. Només `is_tenant_admin = true`. `409 ACTIVITY_NAME_TAKEN` si el nom ja existeix entre les actives.
-     */
-    post: operations['createActivity']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/activities/order': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Reordena activitats
-     * @description US-AVA-01. Només `is_tenant_admin = true`. Cal enviar tots els ids de les activitats del tenant (`400` si falten o sobren; `404` si n'hi ha d'un altre tenant).
-     */
-    put: operations['reorderActivities']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/activities/{activity_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Edita una activitat
-     * @description US-AVA-01. Només `is_tenant_admin = true`. Actualització parcial.
-     */
-    patch: operations['updateActivity']
-    trace?: never
-  }
-  '/availability/activities/{activity_id}/deactivate': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Desactiva una activitat (soft-delete)
-     * @description US-AVA-01. Només `is_tenant_admin = true`. Requereix `confirm: true` (`400` si no). Les entrades existents es conserven.
-     */
-    post: operations['deactivateActivity']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/activities/{activity_id}/reactivate': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Reactiva una activitat
-     * @description US-AVA-01. Només `is_tenant_admin = true`. `409 ACTIVITY_NAME_TAKEN` si ja n'hi ha una activa amb el mateix nom.
-     */
-    post: operations['reactivateActivity']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/cron-config': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Consulta la configuració del cron setmanal
-     * @description US-AVA-03. Lectura per a `coach` (amb o sense admin); escriptura només `is_tenant_admin = true`.
-     */
-    get: operations['getCronConfig']
-    /**
-     * Desa la configuració del cron setmanal
-     * @description US-AVA-03. Només `is_tenant_admin = true`. Zona horària fixa `Europe/Madrid`. El job és idempotent.
-     */
-    put: operations['updateCronConfig']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/weeks': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista les setmanes del tenant
-     * @description US-AVA-02. Només `coach`. Més recents primer. Inclou recompte d'atletes que han completat (per als atletes visibles del coach).
-     */
-    get: operations['listWeeks']
-    put?: never
-    /**
-     * Obre una setmana
-     * @description US-AVA-02. Només `coach`. `week_start` ha de ser dilluns i no anterior a la setmana
-     *     actual (`400`); futur sense límit. `409 WEEK_EXISTS` si ja existeix per al tenant.
-     */
-    post: operations['openWeek']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/weeks/{week_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Tanca o reobre una setmana
-     * @description US-AVA-02. Només `coach`. El tancament és només manual.
-     */
-    patch: operations['updateWeekStatus']
-    trace?: never
-  }
-  '/availability/me/weeks': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista les setmanes visibles per a l'atleta
-     * @description US-AVA-04. Només `athlete`. Retorna setmanes del tenant (obertes i tancades) amb l'estat propi de l'atleta. Més recents primer.
-     */
-    get: operations['listMyWeeks']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/me/weeks/{week_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Consulta el calendari propi d'una setmana
-     * @description US-AVA-04. Només `athlete`. Si no hi ha dades retorna entrades buides amb `estat_atleta = esborrany`.
-     */
-    get: operations['getMyWeek']
-    /**
-     * Desa atòmicament les entrades i notes de la setmana
-     * @description US-AVA-04. Només `athlete`. Substitueix totes les entrades. Setmana `tancada` →
-     *     `409 WEEK_CLOSED`. Activitat inactiva o d'un altre tenant → `400`. Si la setmana
-     *     estava `completada`, torna automàticament a `esborrany`.
-     */
-    put: operations['saveMyWeek']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/me/weeks/{week_id}/copy-day': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Copia un dia a altres dies
-     * @description US-AVA-04. Substitueix el contingut dels dies destí. `409 WEEK_CLOSED` si la setmana és tancada.
-     */
-    post: operations['copyMyDay']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/me/weeks/{week_id}/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Marca la setmana com a completada o esborrany
-     * @description US-AVA-04. `409 WEEK_CLOSED` si la setmana és tancada.
-     */
-    put: operations['setMyWeekStatus']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/me/weeks/{week_id}/apply-template': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Aplica una plantilla a una setmana oberta
-     * @description US-AVA-05. Substitueix les entrades. Omet les entrades amb activitats inactives i retorna el recompte. `409 WEEK_CLOSED` si és tancada.
-     */
-    post: operations['applyMyTemplate']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/me/templates': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista les plantilles pròpies
-     * @description US-AVA-05. Només `athlete`.
-     */
-    get: operations['listMyTemplates']
-    put?: never
-    /**
-     * Desa una setmana com a plantilla
-     * @description US-AVA-05. Crea una plantilla a partir de les entrades de `week_id`. `409 TEMPLATE_NAME_TAKEN` si el nom ja existeix per a l'atleta.
-     */
-    post: operations['createMyTemplate']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/me/templates/{template_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    /**
-     * Esborra una plantilla pròpia
-     * @description US-AVA-05. Esborrat físic permès. `404` si no és de l'atleta.
-     */
-    delete: operations['deleteMyTemplate']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/weeks/{week_id}/matrix': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Matriu de disponibilitats d'una setmana
-     * @description US-AVA-06. Només `coach`. `is_tenant_admin = true` veu tots els atletes del tenant
-     *     (filtre `coach_id`); un `coach` estàndard només els seus (el filtre `coach_id` s'ignora).
-     *     Per defecte només atletes actius.
-     */
-    get: operations['getWeekMatrix']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/weeks/{week_id}/athletes/{athlete_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Detall de slots i notes d'un atleta en una setmana
-     * @description US-AVA-06. `403` si l'atleta és d'un altre coach (coach estàndard); `404` cross-tenant.
-     */
-    get: operations['getAthleteWeekDetail']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/weeks/{week_id}/athletes/{athlete_id}/managed': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Marca o desmarca la setmana d'un atleta com a gestionada
-     * @description US-AVA-07. Registra `gestionada_by` i data. `send_email` (per defecte `false`) avisa l'atleta només en marcar (idioma de l'atleta, asíncron).
-     */
-    put: operations['setAthleteWeekManaged']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/weeks/{week_id}/athletes/{athlete_id}/absent': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    /**
-     * Marca o desmarca un atleta com a absent la setmana
-     * @description US-AVA-08. Un atleta absent no rep recordatoris.
-     */
-    put: operations['setAthleteWeekAbsent']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/availability/weeks/{week_id}/athletes/{athlete_id}/reminder': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Envia un recordatori manual per email
-     * @description US-AVA-09. Només atletes actius, no absents i amb setmana no `completada`
-     *     (`409 REMINDER_NOT_APPLICABLE`). Màxim 1 recordatori cada 24 h per atleta i
-     *     setmana (`429 REMINDER_RATE_LIMITED`). Enviament asíncron multilingüe.
-     */
-    post: operations['sendAthleteReminder']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
+    "/availability/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista el catàleg d'activitats
+         * @description US-AVA-01. `coach` (amb o sense admin): totes (filtrables). `athlete`: només actives
+         *     (el paràmetre `activa` s'ignora i es força a `true`).
+         */
+        get: operations["listActivities"];
+        put?: never;
+        /**
+         * Crea una activitat
+         * @description US-AVA-01. Només `is_tenant_admin = true`. `409 ACTIVITY_NAME_TAKEN` si el nom ja existeix entre les actives.
+         */
+        post: operations["createActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/activities/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reordena activitats
+         * @description US-AVA-01. Només `is_tenant_admin = true`. Cal enviar tots els ids de les activitats del tenant (`400` si falten o sobren; `404` si n'hi ha d'un altre tenant).
+         */
+        put: operations["reorderActivities"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/activities/{activity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edita una activitat
+         * @description US-AVA-01. Només `is_tenant_admin = true`. Actualització parcial.
+         */
+        patch: operations["updateActivity"];
+        trace?: never;
+    };
+    "/availability/activities/{activity_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Desactiva una activitat (soft-delete)
+         * @description US-AVA-01. Només `is_tenant_admin = true`. Requereix `confirm: true` (`400` si no). Les entrades existents es conserven.
+         */
+        post: operations["deactivateActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/activities/{activity_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactiva una activitat
+         * @description US-AVA-01. Només `is_tenant_admin = true`. `409 ACTIVITY_NAME_TAKEN` si ja n'hi ha una activa amb el mateix nom.
+         */
+        post: operations["reactivateActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/cron-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta la configuració del cron setmanal
+         * @description US-AVA-03. Lectura per a `coach` (amb o sense admin); escriptura només `is_tenant_admin = true`.
+         */
+        get: operations["getCronConfig"];
+        /**
+         * Desa la configuració del cron setmanal
+         * @description US-AVA-03. Només `is_tenant_admin = true`. Zona horària fixa `Europe/Madrid`. El job és idempotent.
+         */
+        put: operations["updateCronConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista les setmanes del tenant
+         * @description US-AVA-02. Només `coach`. Més recents primer. Inclou recompte d'atletes que han completat (per als atletes visibles del coach).
+         */
+        get: operations["listWeeks"];
+        put?: never;
+        /**
+         * Obre una setmana
+         * @description US-AVA-02. Només `coach`. `week_start` ha de ser dilluns i no anterior a la setmana
+         *     actual (`400`); futur sense límit. `409 WEEK_EXISTS` si ja existeix per al tenant.
+         */
+        post: operations["openWeek"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/weeks/{week_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Tanca o reobre una setmana
+         * @description US-AVA-02. Només `coach`. El tancament és només manual.
+         */
+        patch: operations["updateWeekStatus"];
+        trace?: never;
+    };
+    "/availability/me/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista les setmanes visibles per a l'atleta
+         * @description US-AVA-04. Només `athlete`. Retorna setmanes del tenant (obertes i tancades) amb l'estat propi de l'atleta. Més recents primer.
+         */
+        get: operations["listMyWeeks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/me/weeks/{week_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta el calendari propi d'una setmana
+         * @description US-AVA-04. Només `athlete`. Si no hi ha dades retorna entrades buides amb `estat_atleta = esborrany`.
+         */
+        get: operations["getMyWeek"];
+        /**
+         * Desa atòmicament les entrades i notes de la setmana
+         * @description US-AVA-04. Només `athlete`. Substitueix totes les entrades. Setmana `tancada` →
+         *     `409 WEEK_CLOSED`. Activitat inactiva o d'un altre tenant → `400`. Si la setmana
+         *     estava `completada`, torna automàticament a `esborrany`.
+         */
+        put: operations["saveMyWeek"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/me/weeks/{week_id}/copy-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copia un dia a altres dies
+         * @description US-AVA-04. Substitueix el contingut dels dies destí. `409 WEEK_CLOSED` si la setmana és tancada.
+         */
+        post: operations["copyMyDay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/me/weeks/{week_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Marca la setmana com a completada o esborrany
+         * @description US-AVA-04. `409 WEEK_CLOSED` si la setmana és tancada.
+         */
+        put: operations["setMyWeekStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/me/weeks/{week_id}/apply-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aplica una plantilla a una setmana oberta
+         * @description US-AVA-05. Substitueix les entrades. Omet les entrades amb activitats inactives i retorna el recompte. `409 WEEK_CLOSED` si és tancada.
+         */
+        post: operations["applyMyTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/me/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista les plantilles pròpies
+         * @description US-AVA-05. Només `athlete`.
+         */
+        get: operations["listMyTemplates"];
+        put?: never;
+        /**
+         * Desa una setmana com a plantilla
+         * @description US-AVA-05. Crea una plantilla a partir de les entrades de `week_id`. `409 TEMPLATE_NAME_TAKEN` si el nom ja existeix per a l'atleta.
+         */
+        post: operations["createMyTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/me/templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Esborra una plantilla pròpia
+         * @description US-AVA-05. Esborrat físic permès. `404` si no és de l'atleta.
+         */
+        delete: operations["deleteMyTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/weeks/{week_id}/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Matriu de disponibilitats d'una setmana
+         * @description US-AVA-06. Només `coach`. `is_tenant_admin = true` veu tots els atletes del tenant
+         *     (filtre `coach_id`); un `coach` estàndard només els seus (el filtre `coach_id` s'ignora).
+         *     Per defecte només atletes actius.
+         */
+        get: operations["getWeekMatrix"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/weeks/{week_id}/athletes/{athlete_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detall de slots i notes d'un atleta en una setmana
+         * @description US-AVA-06. `403` si l'atleta és d'un altre coach (coach estàndard); `404` cross-tenant.
+         */
+        get: operations["getAthleteWeekDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/weeks/{week_id}/athletes/{athlete_id}/managed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Marca o desmarca la setmana d'un atleta com a gestionada
+         * @description US-AVA-07. Registra `gestionada_by` i data. `send_email` (per defecte `false`) avisa l'atleta només en marcar (idioma de l'atleta, asíncron).
+         */
+        put: operations["setAthleteWeekManaged"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/weeks/{week_id}/athletes/{athlete_id}/absent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Marca o desmarca un atleta com a absent la setmana
+         * @description US-AVA-08. Un atleta absent no rep recordatoris.
+         */
+        put: operations["setAthleteWeekAbsent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/availability/weeks/{week_id}/athletes/{athlete_id}/reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envia un recordatori manual per email
+         * @description US-AVA-09. Només atletes actius, no absents i amb setmana no `completada`
+         *     (`409 REMINDER_NOT_APPLICABLE`). Màxim 1 recordatori cada 24 h per atleta i
+         *     setmana (`429 REMINDER_RATE_LIMITED`). Enviament asíncron multilingüe.
+         */
+        post: operations["sendAthleteReminder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-export type webhooks = Record<string, never>
+export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    ErrorResponse: {
-      error: {
-        code: string
-        message: string
-        fields?: {
-          [key: string]: string
-        }
-      }
-    }
-    /** @description 0 = dilluns … 6 = diumenge */
-    DayIndex: number
-    /** @enum {string} */
-    WeekStatus: 'oberta' | 'tancada'
-    /** @enum {string} */
-    AthleteWeekStatus: 'esborrany' | 'completada'
-    Hours: number
-    Activity: {
-      /** Format: uuid */
-      id: string
-      nom: string
-      icona: string | null
-      color: string
-      ordre: number
-      activa: boolean
-    }
-    ActivityInput: {
-      nom: string
-      icona?: string | null
-      color: string
-    }
-    ActivityUpdate: {
-      nom?: string
-      icona?: string | null
-      color?: string
-    }
-    CronConfig: {
-      activat: boolean
-      dia_setmana: components['schemas']['DayIndex']
-      /** @example 18:00 */
-      hora: string
-      /** @constant */
-      readonly timezone: 'Europe/Madrid'
-    }
-    CronConfigInput: {
-      activat: boolean
-      dia_setmana: components['schemas']['DayIndex']
-      hora: string
-    }
-    Week: {
-      /** Format: uuid */
-      id: string
-      /** Format: date */
-      week_start: string
-      estat: components['schemas']['WeekStatus']
-      /** @description Atletes actius visibles per al coach que fa la petició */
-      atletes_total: number
-      atletes_completats: number
-      /** Format: date-time */
-      created_at: string
-    }
-    Entry: {
-      dia: components['schemas']['DayIndex']
-      ordre: number
-      /** Format: uuid */
-      activitat_id: string
-      durada_hores: components['schemas']['Hours']
-      notes?: string | null
-    }
-    EntryView: components['schemas']['Entry'] & {
-      activitat_nom: string
-      activitat_color: string
-      activitat_icona?: string | null
-      activitat_activa: boolean
-    }
-    AthleteWeek: {
-      week: components['schemas']['Week']
-      /** Format: uuid */
-      athlete_id?: string
-      estat_atleta: components['schemas']['AthleteWeekStatus']
-      entries: components['schemas']['EntryView'][]
-      notes_generals: string | null
-      gestionada: boolean
-      absent: boolean
-    }
-    AthleteWeekInput: {
-      entries: components['schemas']['Entry'][]
-      notes_generals?: string | null
-    }
-    MyWeekSummary: {
-      week: components['schemas']['Week']
-      /** @enum {string} */
-      estat_atleta: 'sense_omplir' | 'esborrany' | 'completada'
-    }
-    WeekTemplate: {
-      /** Format: uuid */
-      id: string
-      nom: string
-      entries_count: number
-      total_hores: number
-      /** Format: date-time */
-      created_at: string
-    }
-    MatrixRow: {
-      /** Format: uuid */
-      athlete_id: string
-      nom: string
-      cognoms: string
-      /** Format: uuid */
-      coach_id: string
-      coach_nom: string
-      actiu: boolean
-      /** @enum {string} */
-      estat_atleta: 'sense_omplir' | 'esborrany' | 'completada'
-      total_hores: number
-      gestionada: boolean
-      /** Format: date-time */
-      gestionada_at?: string | null
-      absent: boolean
-      /** Format: date-time */
-      last_reminder_at?: string | null
-    }
-  }
-  responses: {
-    /** @description Dades d'entrada invàlides (`VALIDATION_ERROR`, `INVALID_DURATION`, `DAY_HOURS_EXCEEDED`, `WEEK_START_NOT_MONDAY`, `WEEK_IN_PAST`, `INACTIVE_ACTIVITY`) */
-    BadRequest: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description No autenticat o token invàlid/caducat */
-    Unauthorized: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Sense permisos, atleta d'un altre entrenador o canvi de contrasenya obligatori pendent (`PASSWORD_CHANGE_REQUIRED`) */
-    Forbidden: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Recurs no trobat (o pertany a un altre tenant) */
-    NotFound: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Conflicte (`ACTIVITY_NAME_TAKEN`, `WEEK_EXISTS`, `WEEK_CLOSED`, `TEMPLATE_NAME_TAKEN`, `REMINDER_NOT_APPLICABLE`) */
-    Conflict: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Recordatori ja enviat fa menys de 24 h (`REMINDER_RATE_LIMITED`) */
-    TooManyRequests: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-  }
-  parameters: {
-    ActivityId: string
-    WeekId: string
-    AthleteId: string
-  }
-  requestBodies: never
-  headers: never
-  pathItems: never
-}
-export type $defs = Record<string, never>
-export interface operations {
-  listActivities: {
-    parameters: {
-      query?: {
-        activa?: boolean
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Activitats ordenades per `ordre` */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            items: components['schemas']['Activity'][]
-          }
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createActivity: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ActivityInput']
-      }
-    }
-    responses: {
-      /** @description Activitat creada */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Activity']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      409: components['responses']['Conflict']
-    }
-  }
-  reorderActivities: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          activity_ids: string[]
-        }
-      }
-    }
-    responses: {
-      /** @description Ordre desat */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateActivity: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        activity_id: components['parameters']['ActivityId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ActivityUpdate']
-      }
-    }
-    responses: {
-      /** @description Activitat actualitzada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Activity']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  deactivateActivity: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        activity_id: components['parameters']['ActivityId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          /** @constant */
-          confirm: true
-        }
-      }
-    }
-    responses: {
-      /** @description Activitat desactivada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Activity']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  reactivateActivity: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        activity_id: components['parameters']['ActivityId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Activitat reactivada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Activity']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  getCronConfig: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Configuració actual (per defecte desactivada) */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['CronConfig']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  updateCronConfig: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CronConfigInput']
-      }
-    }
-    responses: {
-      /** @description Configuració desada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['CronConfig']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  listWeeks: {
-    parameters: {
-      query?: {
-        estat?: components['schemas']['WeekStatus']
-        page?: number
-        page_size?: 10 | 20 | 50
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat paginat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            items: components['schemas']['Week'][]
-            total: number
-            page: number
-            /** @enum {integer} */
-            page_size: 10 | 20 | 50
-          }
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  openWeek: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          /**
-           * Format: date
-           * @example 2027-01-18
-           */
-          week_start: string
-        }
-      }
-    }
-    responses: {
-      /** @description Setmana oberta */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Week']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      409: components['responses']['Conflict']
-    }
-  }
-  updateWeekStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        week_id: components['parameters']['WeekId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          estat: components['schemas']['WeekStatus']
-        }
-      }
-    }
-    responses: {
-      /** @description Setmana actualitzada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Week']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  listMyWeeks: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Setmanes amb estat propi */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            items: components['schemas']['MyWeekSummary'][]
-          }
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  getMyWeek: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        week_id: components['parameters']['WeekId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Calendari de la setmana */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteWeek']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  saveMyWeek: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        week_id: components['parameters']['WeekId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['AthleteWeekInput']
-      }
-    }
-    responses: {
-      /** @description Calendari desat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteWeek']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  copyMyDay: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        week_id: components['parameters']['WeekId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          from_day: components['schemas']['DayIndex']
-          to_days: components['schemas']['DayIndex'][]
-        }
-      }
-    }
-    responses: {
-      /** @description Calendari resultant */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteWeek']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  setMyWeekStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        week_id: components['parameters']['WeekId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          estat_atleta: components['schemas']['AthleteWeekStatus']
-        }
-      }
-    }
-    responses: {
-      /** @description Estat actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteWeek']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  applyMyTemplate: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        week_id: components['parameters']['WeekId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          /** Format: uuid */
-          template_id: string
-        }
-      }
-    }
-    responses: {
-      /** @description Plantilla aplicada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            week: components['schemas']['AthleteWeek']
-            omitted_entries: number
-          }
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  listMyTemplates: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Plantilles de l'atleta */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            items: components['schemas']['WeekTemplate'][]
-          }
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createMyTemplate: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          nom: string
-          /** Format: uuid */
-          week_id: string
-        }
-      }
-    }
-    responses: {
-      /** @description Plantilla creada */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['WeekTemplate']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  deleteMyTemplate: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        template_id: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Plantilla esborrada */
-      204: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  getWeekMatrix: {
-    parameters: {
-      query?: {
-        /** @description Filtre d'atleta actiu (per defecte `true`) */
-        actiu?: boolean
-        estat_atleta?: 'sense_omplir' | 'esborrany' | 'completada'
-        absent?: boolean
-        coach_id?: string
-        page?: number
-        page_size?: 10 | 20 | 50
-      }
-      header?: never
-      path: {
-        week_id: components['parameters']['WeekId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Matriu paginada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            week: components['schemas']['Week']
-            items: components['schemas']['MatrixRow'][]
-            total: number
-            page: number
-            /** @enum {integer} */
-            page_size: 10 | 20 | 50
-          }
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  getAthleteWeekDetail: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        week_id: components['parameters']['WeekId']
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Detall */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteWeek']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  setAthleteWeekManaged: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        week_id: components['parameters']['WeekId']
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          gestionada: boolean
-          /** @default false */
-          send_email?: boolean
-        }
-      }
-    }
-    responses: {
-      /** @description Fila de matriu actualitzada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['MatrixRow']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  setAthleteWeekAbsent: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        week_id: components['parameters']['WeekId']
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': {
-          absent: boolean
-        }
-      }
-    }
-    responses: {
-      /** @description Fila de matriu actualitzada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['MatrixRow']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  sendAthleteReminder: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        week_id: components['parameters']['WeekId']
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Recordatori encuat */
-      202: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
+    schemas: {
+        ErrorResponse: {
+            error: {
+                code: string;
+                message: string;
+                fields?: {
+                    [key: string]: string;
+                };
+            };
+        };
+        /** @description 0 = dilluns … 6 = diumenge */
+        DayIndex: number;
+        /** @enum {string} */
+        WeekStatus: "oberta" | "tancada";
+        /** @enum {string} */
+        AthleteWeekStatus: "esborrany" | "completada";
+        Hours: number;
+        Activity: {
+            /** Format: uuid */
+            id: string;
+            nom: string;
+            icona: string | null;
+            color: string;
+            ordre: number;
+            activa: boolean;
+        };
+        ActivityInput: {
+            nom: string;
+            icona?: string | null;
+            color: string;
+        };
+        ActivityUpdate: {
+            nom?: string;
+            icona?: string | null;
+            color?: string;
+        };
+        CronConfig: {
+            activat: boolean;
+            dia_setmana: components["schemas"]["DayIndex"];
+            /** @example 18:00 */
+            hora: string;
+            /** @constant */
+            readonly timezone: "Europe/Madrid";
+        };
+        CronConfigInput: {
+            activat: boolean;
+            dia_setmana: components["schemas"]["DayIndex"];
+            hora: string;
+        };
+        Week: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            week_start: string;
+            estat: components["schemas"]["WeekStatus"];
+            /** @description Atletes actius visibles per al coach que fa la petició */
+            atletes_total: number;
+            atletes_completats: number;
             /** Format: date-time */
-            last_reminder_at: string
-          }
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-      429: components['responses']['TooManyRequests']
-    }
-  }
+            created_at: string;
+        };
+        Entry: {
+            dia: components["schemas"]["DayIndex"];
+            ordre: number;
+            /** Format: uuid */
+            activitat_id: string;
+            durada_hores: components["schemas"]["Hours"];
+            notes?: string | null;
+        };
+        EntryView: components["schemas"]["Entry"] & {
+            activitat_nom: string;
+            activitat_color: string;
+            activitat_icona?: string | null;
+            activitat_activa: boolean;
+        };
+        AthleteWeek: {
+            week: components["schemas"]["Week"];
+            /** Format: uuid */
+            athlete_id?: string;
+            estat_atleta: components["schemas"]["AthleteWeekStatus"];
+            entries: components["schemas"]["EntryView"][];
+            notes_generals: string | null;
+            gestionada: boolean;
+            absent: boolean;
+        };
+        AthleteWeekInput: {
+            entries: components["schemas"]["Entry"][];
+            notes_generals?: string | null;
+        };
+        MyWeekSummary: {
+            week: components["schemas"]["Week"];
+            /** @enum {string} */
+            estat_atleta: "sense_omplir" | "esborrany" | "completada";
+        };
+        WeekTemplate: {
+            /** Format: uuid */
+            id: string;
+            nom: string;
+            entries_count: number;
+            total_hores: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        MatrixRow: {
+            /** Format: uuid */
+            athlete_id: string;
+            nom: string;
+            cognoms: string;
+            /** Format: uuid */
+            coach_id: string;
+            coach_nom: string;
+            actiu: boolean;
+            /** @enum {string} */
+            estat_atleta: "sense_omplir" | "esborrany" | "completada";
+            total_hores: number;
+            gestionada: boolean;
+            /** Format: date-time */
+            gestionada_at?: string | null;
+            absent: boolean;
+            /** Format: date-time */
+            last_reminder_at?: string | null;
+        };
+    };
+    responses: {
+        /** @description Dades d'entrada invàlides (`VALIDATION_ERROR`, `INVALID_DURATION`, `DAY_HOURS_EXCEEDED`, `WEEK_START_NOT_MONDAY`, `WEEK_IN_PAST`, `INACTIVE_ACTIVITY`) */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description No autenticat o token invàlid/caducat */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Sense permisos, atleta d'un altre entrenador o canvi de contrasenya obligatori pendent (`PASSWORD_CHANGE_REQUIRED`) */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Recurs no trobat (o pertany a un altre tenant) */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Conflicte (`ACTIVITY_NAME_TAKEN`, `WEEK_EXISTS`, `WEEK_CLOSED`, `TEMPLATE_NAME_TAKEN`, `REMINDER_NOT_APPLICABLE`) */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Recordatori ja enviat fa menys de 24 h (`REMINDER_RATE_LIMITED`) */
+        TooManyRequests: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+    };
+    parameters: {
+        ActivityId: string;
+        WeekId: string;
+        AthleteId: string;
+    };
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+    listActivities: {
+        parameters: {
+            query?: {
+                activa?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Activitats ordenades per `ordre` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Activity"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityInput"];
+            };
+        };
+        responses: {
+            /** @description Activitat creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    reorderActivities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activity_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Ordre desat */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: components["parameters"]["ActivityId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityUpdate"];
+            };
+        };
+        responses: {
+            /** @description Activitat actualitzada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deactivateActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: components["parameters"]["ActivityId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @constant */
+                    confirm: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Activitat desactivada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reactivateActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: components["parameters"]["ActivityId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Activitat reactivada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getCronConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configuració actual (per defecte desactivada) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CronConfig"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateCronConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CronConfigInput"];
+            };
+        };
+        responses: {
+            /** @description Configuració desada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CronConfig"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listWeeks: {
+        parameters: {
+            query?: {
+                estat?: components["schemas"]["WeekStatus"];
+                page?: number;
+                page_size?: 10 | 20 | 50;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat paginat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Week"][];
+                        total: number;
+                        page: number;
+                        /** @enum {integer} */
+                        page_size: 10 | 20 | 50;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    openWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: date
+                     * @example 2027-01-18
+                     */
+                    week_start: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Setmana oberta */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Week"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateWeekStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: components["parameters"]["WeekId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    estat: components["schemas"]["WeekStatus"];
+                };
+            };
+        };
+        responses: {
+            /** @description Setmana actualitzada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Week"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyWeeks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Setmanes amb estat propi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MyWeekSummary"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getMyWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: components["parameters"]["WeekId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Calendari de la setmana */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteWeek"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveMyWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: components["parameters"]["WeekId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AthleteWeekInput"];
+            };
+        };
+        responses: {
+            /** @description Calendari desat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteWeek"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    copyMyDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: components["parameters"]["WeekId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    from_day: components["schemas"]["DayIndex"];
+                    to_days: components["schemas"]["DayIndex"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Calendari resultant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteWeek"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setMyWeekStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: components["parameters"]["WeekId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    estat_atleta: components["schemas"]["AthleteWeekStatus"];
+                };
+            };
+        };
+        responses: {
+            /** @description Estat actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteWeek"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    applyMyTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: components["parameters"]["WeekId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    template_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Plantilla aplicada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        week: components["schemas"]["AthleteWeek"];
+                        omitted_entries: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listMyTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plantilles de l'atleta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["WeekTemplate"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createMyTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nom: string;
+                    /** Format: uuid */
+                    week_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Plantilla creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteMyTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plantilla esborrada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getWeekMatrix: {
+        parameters: {
+            query?: {
+                /** @description Filtre d'atleta actiu (per defecte `true`) */
+                actiu?: boolean;
+                estat_atleta?: "sense_omplir" | "esborrany" | "completada";
+                absent?: boolean;
+                coach_id?: string;
+                page?: number;
+                page_size?: 10 | 20 | 50;
+            };
+            header?: never;
+            path: {
+                week_id: components["parameters"]["WeekId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matriu paginada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        week: components["schemas"]["Week"];
+                        items: components["schemas"]["MatrixRow"][];
+                        total: number;
+                        page: number;
+                        /** @enum {integer} */
+                        page_size: 10 | 20 | 50;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getAthleteWeekDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: components["parameters"]["WeekId"];
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detall */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteWeek"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setAthleteWeekManaged: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: components["parameters"]["WeekId"];
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    gestionada: boolean;
+                    /** @default false */
+                    send_email?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Fila de matriu actualitzada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrixRow"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setAthleteWeekAbsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: components["parameters"]["WeekId"];
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    absent: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Fila de matriu actualitzada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrixRow"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    sendAthleteReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_id: components["parameters"]["WeekId"];
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recordatori encuat */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        last_reminder_at: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
 }

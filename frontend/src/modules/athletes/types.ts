@@ -4,783 +4,783 @@
  */
 
 export interface paths {
-  '/athletes': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista paginada d'atletes del tenant
-     * @description US-ATH-01. Accessible per a `coach` (amb o sense `is_tenant_admin = true`).
-     *     Un `coach` amb `is_tenant_admin = true` veu tots els atletes del tenant i pot
-     *     filtrar per `coach_id`. Un `coach` estàndard només veu els seus atletes assignats
-     *     (el filtre `coach_id` només aplica a admin del club) i rep `pausat_facturacio: null`.
-     *     Retorna `403` per a `athlete` i `platform_admin`; `401` sense sessió.
-     */
-    get: operations['listAthletes']
-    put?: never
-    /**
-     * Alta manual d'un nou atleta
-     * @description US-ATH-02. Transacció PostgreSQL atòmica que crea `users` (`role = 'athlete'`,
-     *     `is_tenant_admin = false`, `must_change_password = true`, `actiu = true`),
-     *     `athletes` vinculat al `tenant_id` del JWT i registra `activated` a
-     *     `athlete_status_history`. Si qui crea és `coach` estàndard, s'assigna
-     *     obligatòriament a si mateix. Si és `is_tenant_admin = true`, pot indicar
-     *     `coach_id` d'un entrenador actiu del mateix tenant (`400`/`404` si inactiu o
-     *     d'un altre tenant).
-     */
-    post: operations['createAthlete']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/athletes/me/billing-profile': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Consulta l'entrenador assignat i les dades fiscals pròpies (`athlete`)
-     * @description US-ATH-07. Exclusiu per a `role = 'athlete'` (`403` altres rols).
-     *     Mai retorna `notes_entrenador`, `iban` ni camps interns del club.
-     */
-    get: operations['getMyAthleteBillingProfile']
-    /**
-     * Actualitza les dades fiscals pròpies (`athlete`)
-     * @description US-ATH-07. Exclusiu per a `role = 'athlete'` (`403` altres rols).
-     *     Només permet editar `fiscal`. No permet modificar `pausat_facturacio`,
-     *     `article_quota_id`, `forma_pagament`, `iban` ni `coach_id`.
-     */
-    put: operations['updateMyAthleteBillingProfile']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/athletes/{athlete_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    /**
-     * Consulta la fitxa personal d'un atleta
-     * @description US-ATH-03. Accessible per a `coach`. Retorna `404` si no existeix o pertany a
-     *     un altre tenant; `403` si un `coach` estàndard intenta accedir a un atleta
-     *     assignat a un altre entrenador.
-     */
-    get: operations['getAthlete']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Edita les dades personals i notes internes d'un atleta
-     * @description US-ATH-03. Accessible per a `coach`. L'email és només lectura (canvi verificat
-     *     per l'atleta via `US-AUTH-08`). `notes_entrenador` és privat intern i mai
-     *     s'exposa a endpoints d'`athlete`. Retorna `404` cross-tenant i `403` si un
-     *     `coach` estàndard intenta editar un atleta assignat a un altre entrenador.
-     */
-    patch: operations['updateAthlete']
-    trace?: never
-  }
-  '/athletes/{athlete_id}/reassign-coach': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Reassigna un atleta a un altre entrenador actiu (`is_tenant_admin`)
-     * @description US-ATH-04. Exclusiu per a `coach` amb `is_tenant_admin = true` (`403` altres
-     *     rols). Valida que `new_coach_id` sigui un `coach` actiu del mateix tenant
-     *     (`404`/`400` en cas contrari) i registra `coach_reassigned` a
-     *     `athlete_status_history`.
-     */
-    post: operations['reassignAthleteCoach']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/athletes/{athlete_id}/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Activa o desactiva un atleta (soft-delete amb historial)
-     * @description US-ATH-05. Accessible per a `coach` (`404` cross-tenant; `403` si un `coach`
-     *     estàndard intenta actuar sobre un atleta d'un altre coach). Mai executa
-     *     `DELETE` físic. Quan `actiu` és `false`, requereix `confirm: true` i `motiu`
-     *     de l'enum tancat (`baixa_voluntaria`, `lesio`, `impagament`, `altres`).
-     *     Actualitza `users.actiu` i `athletes.actiu` atòmicament i registra l'entrada
-     *     corresponent a `athlete_status_history`.
-     */
-    patch: operations['updateAthleteStatus']
-    trace?: never
-  }
-  '/athletes/{athlete_id}/status-history': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    /**
-     * Llista l'historial d'estats i reassignacions d'un atleta
-     * @description US-ATH-05. Accessible per a `coach` (`404` cross-tenant; `403` si un `coach`
-     *     estàndard intenta consultar un atleta d'un altre coach). Retornat en ordre
-     *     cronològic invers.
-     */
-    get: operations['listAthleteStatusHistory']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/athletes/{athlete_id}/billing': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    /**
-     * Consulta les dades econòmiques i fiscals d'un atleta (`is_tenant_admin`)
-     * @description US-ATH-06. Exclusiu per a `coach` amb `is_tenant_admin = true` (`403` altres
-     *     rols; `404` cross-tenant).
-     */
-    get: operations['getAthleteBilling']
-    /**
-     * Actualitza les dades econòmiques i fiscals d'un atleta (`is_tenant_admin`)
-     * @description US-ATH-06. Exclusiu per a `coach` amb `is_tenant_admin = true` (`403` altres
-     *     rols; `404` cross-tenant). Quan canvia `pausat_facturacio`, registra
-     *     `pausat_facturacio_at` i `pausat_facturacio_by`.
-     */
-    put: operations['updateAthleteBilling']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
+    "/athletes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista paginada d'atletes del tenant
+         * @description US-ATH-01. Accessible per a `coach` (amb o sense `is_tenant_admin = true`).
+         *     Un `coach` amb `is_tenant_admin = true` veu tots els atletes del tenant i pot
+         *     filtrar per `coach_id`. Un `coach` estàndard només veu els seus atletes assignats
+         *     (el filtre `coach_id` només aplica a admin del club) i rep `pausat_facturacio: null`.
+         *     Retorna `403` per a `athlete` i `platform_admin`; `401` sense sessió.
+         */
+        get: operations["listAthletes"];
+        put?: never;
+        /**
+         * Alta manual d'un nou atleta
+         * @description US-ATH-02. Transacció PostgreSQL atòmica que crea `users` (`role = 'athlete'`,
+         *     `is_tenant_admin = false`, `must_change_password = true`, `actiu = true`),
+         *     `athletes` vinculat al `tenant_id` del JWT i registra `activated` a
+         *     `athlete_status_history`. Si qui crea és `coach` estàndard, s'assigna
+         *     obligatòriament a si mateix. Si és `is_tenant_admin = true`, pot indicar
+         *     `coach_id` d'un entrenador actiu del mateix tenant (`400`/`404` si inactiu o
+         *     d'un altre tenant).
+         */
+        post: operations["createAthlete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/me/billing-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta l'entrenador assignat i les dades fiscals pròpies (`athlete`)
+         * @description US-ATH-07. Exclusiu per a `role = 'athlete'` (`403` altres rols).
+         *     Mai retorna `notes_entrenador`, `iban` ni camps interns del club.
+         */
+        get: operations["getMyAthleteBillingProfile"];
+        /**
+         * Actualitza les dades fiscals pròpies (`athlete`)
+         * @description US-ATH-07. Exclusiu per a `role = 'athlete'` (`403` altres rols).
+         *     Només permet editar `fiscal`. No permet modificar `pausat_facturacio`,
+         *     `article_quota_id`, `forma_pagament`, `iban` ni `coach_id`.
+         */
+        put: operations["updateMyAthleteBillingProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Consulta la fitxa personal d'un atleta
+         * @description US-ATH-03. Accessible per a `coach`. Retorna `404` si no existeix o pertany a
+         *     un altre tenant; `403` si un `coach` estàndard intenta accedir a un atleta
+         *     assignat a un altre entrenador.
+         */
+        get: operations["getAthlete"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edita les dades personals i notes internes d'un atleta
+         * @description US-ATH-03. Accessible per a `coach`. L'email és només lectura (canvi verificat
+         *     per l'atleta via `US-AUTH-08`). `notes_entrenador` és privat intern i mai
+         *     s'exposa a endpoints d'`athlete`. Retorna `404` cross-tenant i `403` si un
+         *     `coach` estàndard intenta editar un atleta assignat a un altre entrenador.
+         */
+        patch: operations["updateAthlete"];
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/reassign-coach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reassigna un atleta a un altre entrenador actiu (`is_tenant_admin`)
+         * @description US-ATH-04. Exclusiu per a `coach` amb `is_tenant_admin = true` (`403` altres
+         *     rols). Valida que `new_coach_id` sigui un `coach` actiu del mateix tenant
+         *     (`404`/`400` en cas contrari) i registra `coach_reassigned` a
+         *     `athlete_status_history`.
+         */
+        post: operations["reassignAthleteCoach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Activa o desactiva un atleta (soft-delete amb historial)
+         * @description US-ATH-05. Accessible per a `coach` (`404` cross-tenant; `403` si un `coach`
+         *     estàndard intenta actuar sobre un atleta d'un altre coach). Mai executa
+         *     `DELETE` físic. Quan `actiu` és `false`, requereix `confirm: true` i `motiu`
+         *     de l'enum tancat (`baixa_voluntaria`, `lesio`, `impagament`, `altres`).
+         *     Actualitza `users.actiu` i `athletes.actiu` atòmicament i registra l'entrada
+         *     corresponent a `athlete_status_history`.
+         */
+        patch: operations["updateAthleteStatus"];
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/status-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Llista l'historial d'estats i reassignacions d'un atleta
+         * @description US-ATH-05. Accessible per a `coach` (`404` cross-tenant; `403` si un `coach`
+         *     estàndard intenta consultar un atleta d'un altre coach). Retornat en ordre
+         *     cronològic invers.
+         */
+        get: operations["listAthleteStatusHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/athletes/{athlete_id}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Consulta les dades econòmiques i fiscals d'un atleta (`is_tenant_admin`)
+         * @description US-ATH-06. Exclusiu per a `coach` amb `is_tenant_admin = true` (`403` altres
+         *     rols; `404` cross-tenant).
+         */
+        get: operations["getAthleteBilling"];
+        /**
+         * Actualitza les dades econòmiques i fiscals d'un atleta (`is_tenant_admin`)
+         * @description US-ATH-06. Exclusiu per a `coach` amb `is_tenant_admin = true` (`403` altres
+         *     rols; `404` cross-tenant). Quan canvia `pausat_facturacio`, registra
+         *     `pausat_facturacio_at` i `pausat_facturacio_by`.
+         */
+        put: operations["updateAthleteBilling"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-export type webhooks = Record<string, never>
+export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /** @enum {string} */
-    Language: 'ca' | 'es' | 'en'
-    /** @enum {string} */
-    DeactivationReason: 'baixa_voluntaria' | 'lesio' | 'impagament' | 'altres'
-    /** @enum {string} */
-    StatusHistoryAction: 'activated' | 'deactivated' | 'coach_reassigned'
-    /** @enum {string} */
-    FiscalIdType: 'NIF' | 'NIE' | 'CIF' | 'Passaport' | 'Altre'
-    /** @enum {string} */
-    PaymentMethod: 'transferencia' | 'sepa' | 'targeta' | 'efectiu'
-    ErrorResponse: {
-      error: {
-        code: string
-        message: string
-        fields?: {
-          [key: string]: string
-        }
-      }
-    }
-    AthleteSummary: {
-      /** Format: uuid */
-      id: string
-      /**
-       * Format: uuid
-       * @description ID d'usuari associat (utilitzat per `POST /auth/assisted-password-reset`)
-       */
-      user_id: string
-      /** Format: uuid */
-      tenant_id: string
-      nom: string
-      cognoms: string
-      /** Format: email */
-      email: string
-      /**
-       * Format: date
-       * @example 1994-05-14
-       */
-      data_naixement?: string | null
-      idioma: components['schemas']['Language']
-      /** Format: uuid */
-      coach_id: string
-      coach_nom: string
-      actiu: boolean
-      /** @description Booleà per a `is_tenant_admin = true`; `null` per a `coach` estàndard */
-      pausat_facturacio?: boolean | null
-      /** Format: date-time */
-      created_at: string
-    }
-    AthleteListResponse: {
-      items: components['schemas']['AthleteSummary'][]
-      total: number
-      page: number
-      /** @enum {integer} */
-      page_size: 10 | 20 | 50
-    }
-    AthleteDetail: {
-      /** Format: uuid */
-      id: string
-      /** Format: uuid */
-      user_id: string
-      /** Format: uuid */
-      tenant_id: string
-      nom: string
-      cognoms: string
-      /** Format: email */
-      email: string
-      /**
-       * Format: date
-       * @example 1994-05-14
-       */
-      data_naixement?: string | null
-      idioma: components['schemas']['Language']
-      /** Format: uuid */
-      coach_id: string
-      coach_nom: string
-      /** @description Text intern privat de l'entrenador (mai exposat a `role = 'athlete'`) */
-      notes_entrenador: string
-      actiu: boolean
-      /** @description Booleà per a `is_tenant_admin = true`; `null` per a `coach` estàndard */
-      pausat_facturacio?: boolean | null
-      /** Format: date-time */
-      created_at: string
-      /** Format: date-time */
-      updated_at: string
-    }
-    CreateAthleteRequest: {
-      nom: string
-      cognoms?: string
-      /** Format: email */
-      email: string
-      /**
-       * Format: date
-       * @example 1994-05-14
-       */
-      data_naixement?: string | null
-      idioma?: components['schemas']['Language']
-      /**
-       * Format: uuid
-       * @description Només aplicable per a `is_tenant_admin = true`; si s'omet s'assigna el creador
-       */
-      coach_id?: string | null
-      temporary_password: string
-      notes_entrenador?: string
-      /** @default true */
-      send_welcome_email: boolean
-    }
-    UpdateAthleteRequest: {
-      nom?: string
-      cognoms?: string
-      /**
-       * Format: date
-       * @example 1994-05-14
-       */
-      data_naixement?: string | null
-      idioma?: components['schemas']['Language']
-      notes_entrenador?: string
-    }
-    ReassignAthleteCoachRequest: {
-      /** Format: uuid */
-      new_coach_id: string
-      observacions?: string
-    }
-    UpdateAthleteStatusRequest: {
-      actiu: boolean
-      /** @description Obligatori `true` quan `actiu` és `false` */
-      confirm?: boolean
-      /** @description Obligatori quan `actiu` és `false` */
-      motiu?: components['schemas']['DeactivationReason'] | null
-      observacions?: string
-    }
-    AthleteStatusHistoryItem: {
-      /** Format: uuid */
-      id: string
-      /** Format: uuid */
-      athlete_id: string
-      accio: components['schemas']['StatusHistoryAction']
-      motiu?: components['schemas']['DeactivationReason'] | null
-      observacions: string
-      /** Format: uuid */
-      changed_by_user_id: string
-      changed_by_nom: string
-      /** Format: date-time */
-      created_at: string
-    }
-    AthleteStatusHistoryResponse: {
-      items: components['schemas']['AthleteStatusHistoryItem'][]
-    }
-    AthleteFiscalData: {
-      nom_fiscal: string
-      tipus_id_fiscal: components['schemas']['FiscalIdType']
-      nif_cif: string
-      adreca: string
-      cp: string
-      poblacio: string
-      provincia: string
-      /** @default ES */
-      pais: string
-      telefon: string
-    }
-    AthleteBilling: {
-      /** Format: uuid */
-      athlete_id: string
-      fiscal: components['schemas']['AthleteFiscalData']
-      forma_pagament: components['schemas']['PaymentMethod']
-      iban: string | null
-      /**
-       * Format: uuid
-       * @description UUID nullable preparat per enllaçar amb `article` (Èpica 4)
-       */
-      article_quota_id: string | null
-      pausat_facturacio: boolean
-      /** Format: date-time */
-      pausat_facturacio_at: string | null
-      pausat_facturacio_by_nom: string | null
-      /** Format: date-time */
-      updated_at: string
-    }
-    UpdateAthleteBillingRequest: {
-      fiscal: components['schemas']['AthleteFiscalData']
-      forma_pagament: components['schemas']['PaymentMethod']
-      iban?: string | null
-      /** Format: uuid */
-      article_quota_id?: string | null
-      pausat_facturacio: boolean
-    }
-    AthleteSelfBillingProfile: {
-      /** Format: uuid */
-      athlete_id: string
-      coach_nom: string
-      /** Format: date */
-      data_naixement: string | null
-      forma_pagament: components['schemas']['PaymentMethod']
-      pausat_facturacio: boolean
-      fiscal: components['schemas']['AthleteFiscalData']
-    }
-    UpdateAthleteSelfFiscalRequest: {
-      fiscal: components['schemas']['AthleteFiscalData']
-    }
-  }
-  responses: {
-    /** @description Dades d'entrada invàlides */
-    BadRequest: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description No autenticat o token invàlid/caducat */
-    Unauthorized: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Sense permisos, atleta d'un altre entrenador o canvi de contrasenya obligatori pendent (`PASSWORD_CHANGE_REQUIRED`) */
-    Forbidden: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Recurs no trobat (o pertany a un altre tenant) */
-    NotFound: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Conflicte (`EMAIL_TAKEN`) */
-    Conflict: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-  }
-  parameters: {
-    /** @description Identificador UUID de l'atleta */
-    AthleteId: string
-  }
-  requestBodies: never
-  headers: never
-  pathItems: never
+    schemas: {
+        /** @enum {string} */
+        Language: "ca" | "es" | "en";
+        /** @enum {string} */
+        DeactivationReason: "baixa_voluntaria" | "lesio" | "impagament" | "altres";
+        /** @enum {string} */
+        StatusHistoryAction: "activated" | "deactivated" | "coach_reassigned";
+        /** @enum {string} */
+        FiscalIdType: "NIF" | "NIE" | "CIF" | "Passaport" | "Altre";
+        /** @enum {string} */
+        PaymentMethod: "transferencia" | "sepa" | "targeta" | "efectiu";
+        ErrorResponse: {
+            error: {
+                code: string;
+                message: string;
+                fields?: {
+                    [key: string]: string;
+                };
+            };
+        };
+        AthleteSummary: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description ID d'usuari associat (utilitzat per `POST /auth/assisted-password-reset`)
+             */
+            user_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            nom: string;
+            cognoms: string;
+            /** Format: email */
+            email: string;
+            /**
+             * Format: date
+             * @example 1994-05-14
+             */
+            data_naixement?: string | null;
+            idioma: components["schemas"]["Language"];
+            /** Format: uuid */
+            coach_id: string;
+            coach_nom: string;
+            actiu: boolean;
+            /** @description Booleà per a `is_tenant_admin = true`; `null` per a `coach` estàndard */
+            pausat_facturacio?: boolean | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AthleteListResponse: {
+            items: components["schemas"]["AthleteSummary"][];
+            total: number;
+            page: number;
+            /** @enum {integer} */
+            page_size: 10 | 20 | 50;
+        };
+        AthleteDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            user_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            nom: string;
+            cognoms: string;
+            /** Format: email */
+            email: string;
+            /**
+             * Format: date
+             * @example 1994-05-14
+             */
+            data_naixement?: string | null;
+            idioma: components["schemas"]["Language"];
+            /** Format: uuid */
+            coach_id: string;
+            coach_nom: string;
+            /** @description Text intern privat de l'entrenador (mai exposat a `role = 'athlete'`) */
+            notes_entrenador: string;
+            actiu: boolean;
+            /** @description Booleà per a `is_tenant_admin = true`; `null` per a `coach` estàndard */
+            pausat_facturacio?: boolean | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreateAthleteRequest: {
+            nom: string;
+            cognoms?: string;
+            /** Format: email */
+            email: string;
+            /**
+             * Format: date
+             * @example 1994-05-14
+             */
+            data_naixement?: string | null;
+            idioma?: components["schemas"]["Language"];
+            /**
+             * Format: uuid
+             * @description Només aplicable per a `is_tenant_admin = true`; si s'omet s'assigna el creador
+             */
+            coach_id?: string | null;
+            temporary_password: string;
+            notes_entrenador?: string;
+            /** @default true */
+            send_welcome_email: boolean;
+        };
+        UpdateAthleteRequest: {
+            nom?: string;
+            cognoms?: string;
+            /**
+             * Format: date
+             * @example 1994-05-14
+             */
+            data_naixement?: string | null;
+            idioma?: components["schemas"]["Language"];
+            notes_entrenador?: string;
+        };
+        ReassignAthleteCoachRequest: {
+            /** Format: uuid */
+            new_coach_id: string;
+            observacions?: string;
+        };
+        UpdateAthleteStatusRequest: {
+            actiu: boolean;
+            /** @description Obligatori `true` quan `actiu` és `false` */
+            confirm?: boolean;
+            /** @description Obligatori quan `actiu` és `false` */
+            motiu?: components["schemas"]["DeactivationReason"] | null;
+            observacions?: string;
+        };
+        AthleteStatusHistoryItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            athlete_id: string;
+            accio: components["schemas"]["StatusHistoryAction"];
+            motiu?: components["schemas"]["DeactivationReason"] | null;
+            observacions: string;
+            /** Format: uuid */
+            changed_by_user_id: string;
+            changed_by_nom: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AthleteStatusHistoryResponse: {
+            items: components["schemas"]["AthleteStatusHistoryItem"][];
+        };
+        AthleteFiscalData: {
+            nom_fiscal: string;
+            tipus_id_fiscal: components["schemas"]["FiscalIdType"];
+            nif_cif: string;
+            adreca: string;
+            cp: string;
+            poblacio: string;
+            provincia: string;
+            /** @default ES */
+            pais: string;
+            telefon: string;
+        };
+        AthleteBilling: {
+            /** Format: uuid */
+            athlete_id: string;
+            fiscal: components["schemas"]["AthleteFiscalData"];
+            forma_pagament: components["schemas"]["PaymentMethod"];
+            iban: string | null;
+            /**
+             * Format: uuid
+             * @description UUID nullable preparat per enllaçar amb `article` (Èpica 4)
+             */
+            article_quota_id: string | null;
+            pausat_facturacio: boolean;
+            /** Format: date-time */
+            pausat_facturacio_at: string | null;
+            pausat_facturacio_by_nom: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        UpdateAthleteBillingRequest: {
+            fiscal: components["schemas"]["AthleteFiscalData"];
+            forma_pagament: components["schemas"]["PaymentMethod"];
+            iban?: string | null;
+            /** Format: uuid */
+            article_quota_id?: string | null;
+            pausat_facturacio: boolean;
+        };
+        AthleteSelfBillingProfile: {
+            /** Format: uuid */
+            athlete_id: string;
+            coach_nom: string;
+            /** Format: date */
+            data_naixement: string | null;
+            forma_pagament: components["schemas"]["PaymentMethod"];
+            pausat_facturacio: boolean;
+            fiscal: components["schemas"]["AthleteFiscalData"];
+        };
+        UpdateAthleteSelfFiscalRequest: {
+            fiscal: components["schemas"]["AthleteFiscalData"];
+        };
+    };
+    responses: {
+        /** @description Dades d'entrada invàlides */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description No autenticat o token invàlid/caducat */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Sense permisos, atleta d'un altre entrenador o canvi de contrasenya obligatori pendent (`PASSWORD_CHANGE_REQUIRED`) */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Recurs no trobat (o pertany a un altre tenant) */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Conflicte (`EMAIL_TAKEN`) */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+    };
+    parameters: {
+        /** @description Identificador UUID de l'atleta */
+        AthleteId: string;
+    };
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
-export type $defs = Record<string, never>
+export type $defs = Record<string, never>;
 export interface operations {
-  listAthletes: {
-    parameters: {
-      query?: {
-        /** @description Cerca per nom, cognoms o correu electrònic */
-        search?: string
-        /** @description Filtre d'estat (`true` actius, `false` inactius; omès = tots) */
-        actiu?: boolean
-        /** @description Filtre opcional per entrenador (aplicable quan `is_tenant_admin = true`) */
-        coach_id?: string
-        page?: number
-        page_size?: 10 | 20 | 50
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat paginat d'atletes */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteListResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createAthlete: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateAthleteRequest']
-      }
-    }
-    responses: {
-      /** @description Atleta creat correctament */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  getMyAthleteBillingProfile: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Perfil esportiu i fiscal propi de l'atleta */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteSelfBillingProfile']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateMyAthleteBillingProfile: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateAthleteSelfFiscalRequest']
-      }
-    }
-    responses: {
-      /** @description Dades fiscals actualitzades */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteSelfBillingProfile']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  getAthlete: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Detall personal de l'atleta */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateAthlete: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateAthleteRequest']
-      }
-    }
-    responses: {
-      /** @description Fitxa de l'atleta actualitzada */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  reassignAthleteCoach: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ReassignAthleteCoachRequest']
-      }
-    }
-    responses: {
-      /** @description Atleta reassignat correctament */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateAthleteStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateAthleteStatusRequest']
-      }
-    }
-    responses: {
-      /** @description Estat de l'atleta actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteDetail']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  listAthleteStatusHistory: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Historial d'estats de l'atleta */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteStatusHistoryResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  getAthleteBilling: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Dades econòmiques i fiscals de l'atleta */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteBilling']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updateAthleteBilling: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description Identificador UUID de l'atleta */
-        athlete_id: components['parameters']['AthleteId']
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateAthleteBillingRequest']
-      }
-    }
-    responses: {
-      /** @description Dades econòmiques i fiscals actualitzades */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['AthleteBilling']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
+    listAthletes: {
+        parameters: {
+            query?: {
+                /** @description Cerca per nom, cognoms o correu electrònic */
+                search?: string;
+                /** @description Filtre d'estat (`true` actius, `false` inactius; omès = tots) */
+                actiu?: boolean;
+                /** @description Filtre opcional per entrenador (aplicable quan `is_tenant_admin = true`) */
+                coach_id?: string;
+                page?: number;
+                page_size?: 10 | 20 | 50;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat paginat d'atletes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createAthlete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAthleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Atleta creat correctament */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getMyAthleteBillingProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Perfil esportiu i fiscal propi de l'atleta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteSelfBillingProfile"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateMyAthleteBillingProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAthleteSelfFiscalRequest"];
+            };
+        };
+        responses: {
+            /** @description Dades fiscals actualitzades */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteSelfBillingProfile"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getAthlete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detall personal de l'atleta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateAthlete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAthleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Fitxa de l'atleta actualitzada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reassignAthleteCoach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReassignAthleteCoachRequest"];
+            };
+        };
+        responses: {
+            /** @description Atleta reassignat correctament */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateAthleteStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAthleteStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Estat de l'atleta actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listAthleteStatusHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Historial d'estats de l'atleta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteStatusHistoryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getAthleteBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dades econòmiques i fiscals de l'atleta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteBilling"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateAthleteBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador UUID de l'atleta */
+                athlete_id: components["parameters"]["AthleteId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAthleteBillingRequest"];
+            };
+        };
+        responses: {
+            /** @description Dades econòmiques i fiscals actualitzades */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteBilling"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
 }

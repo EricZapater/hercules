@@ -12,3 +12,4 @@ qa-reports
 ux-reports
 security-reports
 *.md
+frontend/src/modules/*/types.ts

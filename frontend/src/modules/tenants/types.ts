@@ -4,767 +4,767 @@
  */
 
 export interface paths {
-  '/public/tenants/{nom_web}/branding': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Obté el branding públic d'un tenant actiu pel seu `nom_web`
-     * @description US-TEN-07. Sense autenticació. Retorna 404 si el `nom_web` no existeix o el tenant està inactiu.
-     */
-    get: operations['getPublicTenantBranding']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/platform/tenants': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista paginada de tenants (`platform_admin`)
-     * @description US-TEN-01. Sense dades operatives ni factures internes.
-     */
-    get: operations['listPlatformTenants']
-    put?: never
-    /**
-     * Crea un nou tenant i el seu primer entrenador admin (`platform_admin`)
-     * @description US-TEN-02. Transacció PostgreSQL atòmica: crea el tenant i el primer usuari amb
-     *     `role = 'coach'`, `is_tenant_admin = true` i `must_change_password = true`.
-     *     Envia email de benvinguda via SMTP (respectant `DISABLE_MAIL=true`).
-     */
-    post: operations['createPlatformTenant']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/platform/tenants/{tenant_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        tenant_id: string
-      }
-      cookie?: never
-    }
-    /** Obté el detall bàsic d'un tenant (`platform_admin`) */
-    get: operations['getPlatformTenant']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Edita dades bàsiques d'un tenant (`platform_admin`)
-     * @description US-TEN-03. No permet modificar dades fiscals ni certificats digitals.
-     */
-    patch: operations['updatePlatformTenantBasic']
-    trace?: never
-  }
-  '/platform/tenants/{tenant_id}/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Activa o desactiva (soft-delete) un tenant (`platform_admin`)
-     * @description US-TEN-04. Desactivar requereix `confirm: true`. Mai fa DELETE físic.
-     */
-    patch: operations['updatePlatformTenantStatus']
-    trace?: never
-  }
-  '/tenant/branding': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Obté el branding del tenant de l'usuari autenticat
-     * @description Resolt sempre a partir del `tenant_id` del JWT (`coach` o `athlete`).
-     */
-    get: operations['getMyTenantBranding']
-    /**
-     * Actualitza el branding del propi tenant (`coach` amb `is_tenant_admin = true`)
-     * @description US-TEN-05. El `tenant_id` es resol sempre des del JWT.
-     */
-    put: operations['updateMyTenantBranding']
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/tenant/branding/logo': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Puja el logo del propi tenant a Cloudflare R2 (`coach` amb `is_tenant_admin = true`)
-     * @description US-TEN-06. Accepta només `image/png`, `image/jpeg` o `image/webp` fins a 2 MB.
-     *     Rebutja SVG i qualsevol altre format amb 400.
-     *     Prefix d'emmagatzematge: `tenants/<tenant_id>/branding/<uuid>.<ext>`.
-     */
-    post: operations['uploadMyTenantLogo']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/tenant/coaches': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Llista paginada d'entrenadors del propi tenant (`coach` amb `is_tenant_admin = true`)
-     * @description US-TEN-08. Filtrat estrictament pel `tenant_id` del JWT.
-     */
-    get: operations['listTenantCoaches']
-    put?: never
-    /**
-     * Dona d'alta un nou entrenador al propi tenant (`coach` amb `is_tenant_admin = true`)
-     * @description US-TEN-08. Es crea sempre amb `role = 'coach'`, `must_change_password = true` i
-     *     permís compatible `is_tenant_admin` opcional. Envia email de benvinguda via SMTP.
-     */
-    post: operations['createTenantCoach']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/tenant/coaches/{coach_id}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Edita un entrenador del propi tenant (`coach` amb `is_tenant_admin = true`)
-     * @description US-TEN-08. Retorna 404 si no existeix o pertany a un altre tenant.
-     *     Retorna 409 (`LAST_TENANT_ADMIN`) si intenta treure `is_tenant_admin` a l'últim admin actiu.
-     */
-    patch: operations['updateTenantCoach']
-    trace?: never
-  }
-  '/tenant/coaches/{coach_id}/status': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Activa o desactiva (soft-delete) un entrenador del propi tenant
-     * @description US-TEN-08. Desactivar requereix `confirm: true`. Mai fa DELETE físic.
-     *     Retorna 404 cross-tenant i 409 (`LAST_TENANT_ADMIN`) per a l'últim entrenador admin actiu.
-     */
-    patch: operations['updateTenantCoachStatus']
-    trace?: never
-  }
+    "/public/tenants/{nom_web}/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obté el branding públic d'un tenant actiu pel seu `nom_web`
+         * @description US-TEN-07. Sense autenticació. Retorna 404 si el `nom_web` no existeix o el tenant està inactiu.
+         */
+        get: operations["getPublicTenantBranding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista paginada de tenants (`platform_admin`)
+         * @description US-TEN-01. Sense dades operatives ni factures internes.
+         */
+        get: operations["listPlatformTenants"];
+        put?: never;
+        /**
+         * Crea un nou tenant i el seu primer entrenador admin (`platform_admin`)
+         * @description US-TEN-02. Transacció PostgreSQL atòmica: crea el tenant i el primer usuari amb
+         *     `role = 'coach'`, `is_tenant_admin = true` i `must_change_password = true`.
+         *     Envia email de benvinguda via SMTP (respectant `DISABLE_MAIL=true`).
+         */
+        post: operations["createPlatformTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/tenants/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        /** Obté el detall bàsic d'un tenant (`platform_admin`) */
+        get: operations["getPlatformTenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edita dades bàsiques d'un tenant (`platform_admin`)
+         * @description US-TEN-03. No permet modificar dades fiscals ni certificats digitals.
+         */
+        patch: operations["updatePlatformTenantBasic"];
+        trace?: never;
+    };
+    "/platform/tenants/{tenant_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Activa o desactiva (soft-delete) un tenant (`platform_admin`)
+         * @description US-TEN-04. Desactivar requereix `confirm: true`. Mai fa DELETE físic.
+         */
+        patch: operations["updatePlatformTenantStatus"];
+        trace?: never;
+    };
+    "/tenant/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obté el branding del tenant de l'usuari autenticat
+         * @description Resolt sempre a partir del `tenant_id` del JWT (`coach` o `athlete`).
+         */
+        get: operations["getMyTenantBranding"];
+        /**
+         * Actualitza el branding del propi tenant (`coach` amb `is_tenant_admin = true`)
+         * @description US-TEN-05. El `tenant_id` es resol sempre des del JWT.
+         */
+        put: operations["updateMyTenantBranding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/branding/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Puja el logo del propi tenant a Cloudflare R2 (`coach` amb `is_tenant_admin = true`)
+         * @description US-TEN-06. Accepta només `image/png`, `image/jpeg` o `image/webp` fins a 2 MB.
+         *     Rebutja SVG i qualsevol altre format amb 400.
+         *     Prefix d'emmagatzematge: `tenants/<tenant_id>/branding/<uuid>.<ext>`.
+         */
+        post: operations["uploadMyTenantLogo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/coaches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Llista paginada d'entrenadors del propi tenant (`coach` amb `is_tenant_admin = true`)
+         * @description US-TEN-08. Filtrat estrictament pel `tenant_id` del JWT.
+         */
+        get: operations["listTenantCoaches"];
+        put?: never;
+        /**
+         * Dona d'alta un nou entrenador al propi tenant (`coach` amb `is_tenant_admin = true`)
+         * @description US-TEN-08. Es crea sempre amb `role = 'coach'`, `must_change_password = true` i
+         *     permís compatible `is_tenant_admin` opcional. Envia email de benvinguda via SMTP.
+         */
+        post: operations["createTenantCoach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/coaches/{coach_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edita un entrenador del propi tenant (`coach` amb `is_tenant_admin = true`)
+         * @description US-TEN-08. Retorna 404 si no existeix o pertany a un altre tenant.
+         *     Retorna 409 (`LAST_TENANT_ADMIN`) si intenta treure `is_tenant_admin` a l'últim admin actiu.
+         */
+        patch: operations["updateTenantCoach"];
+        trace?: never;
+    };
+    "/tenant/coaches/{coach_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Activa o desactiva (soft-delete) un entrenador del propi tenant
+         * @description US-TEN-08. Desactivar requereix `confirm: true`. Mai fa DELETE físic.
+         *     Retorna 404 cross-tenant i 409 (`LAST_TENANT_ADMIN`) per a l'últim entrenador admin actiu.
+         */
+        patch: operations["updateTenantCoachStatus"];
+        trace?: never;
+    };
 }
-export type webhooks = Record<string, never>
+export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /** @enum {string} */
-    Language: 'ca' | 'es' | 'en'
-    /** @example trail-montseny */
-    NomWeb: string
-    /** @example #1e3a5f */
-    HexColor: string
-    ErrorResponse: {
-      error: {
-        code: string
-        message: string
-        fields?: {
-          [key: string]: string
-        }
-      }
-    }
-    TenantPublicBranding: {
-      nom_web: components['schemas']['NomWeb']
-      nom_comercial: string
-      logo_url?: string | null
-      color_primari: components['schemas']['HexColor']
-      color_secundari: components['schemas']['HexColor']
-      idioma_defecte: components['schemas']['Language']
-    }
-    TenantSummary: {
-      /** Format: uuid */
-      id: string
-      nom_comercial: string
-      nom_web: components['schemas']['NomWeb']
-      logo_url?: string | null
-      color_primari: components['schemas']['HexColor']
-      color_secundari: components['schemas']['HexColor']
-      idioma_defecte: components['schemas']['Language']
-      actiu: boolean
-      coaches_count: number
-      users_count: number
-      /** Format: date-time */
-      created_at: string
-    }
-    TenantListResponse: {
-      items: components['schemas']['TenantSummary'][]
-      total: number
-      page: number
-      /** @enum {integer} */
-      page_size: 10 | 20 | 50
-    }
-    InitialTenantAdminInput: {
-      nom: string
-      cognoms?: string
-      /** Format: email */
-      email: string
-      temporary_password: string
-    }
-    CreateTenantRequest: {
-      nom_comercial: string
-      nom_web: components['schemas']['NomWeb']
-      /** @default ca */
-      idioma_defecte: components['schemas']['Language']
-      /** @default #1e3a5f */
-      color_primari: components['schemas']['HexColor']
-      /** @default #0d9488 */
-      color_secundari: components['schemas']['HexColor']
-      initial_admin: components['schemas']['InitialTenantAdminInput']
-    }
-    TenantCoach: {
-      /** Format: uuid */
-      id: string
-      nom: string
-      cognoms?: string
-      /** Format: email */
-      email: string
-      idioma: components['schemas']['Language']
-      is_tenant_admin: boolean
-      actiu: boolean
-      /** Format: date-time */
-      created_at: string
-    }
-    CreateTenantResponse: {
-      tenant: components['schemas']['TenantSummary']
-      initial_admin: components['schemas']['TenantCoach']
-    }
-    UpdateTenantBasicRequest: {
-      nom_comercial?: string
-      nom_web?: components['schemas']['NomWeb']
-      idioma_defecte?: components['schemas']['Language']
-    }
-    UpdateTenantStatusRequest: {
-      actiu: boolean
-      /** @description Obligatori `true` quan `actiu` és `false` */
-      confirm?: boolean
-    }
-    UpdateTenantBrandingRequest: {
-      nom_comercial: string
-      color_primari: components['schemas']['HexColor']
-      color_secundari: components['schemas']['HexColor']
-      idioma_defecte: components['schemas']['Language']
-      /** @default false */
-      remove_logo: boolean
-    }
-    UploadTenantLogoResponse: {
-      logo_url: string
-    }
-    TenantCoachListResponse: {
-      items: components['schemas']['TenantCoach'][]
-      total: number
-      page: number
-      /** @enum {integer} */
-      page_size: 10 | 20 | 50
-      active_tenant_admins_count: number
-    }
-    CreateTenantCoachRequest: {
-      nom: string
-      cognoms?: string
-      /** Format: email */
-      email: string
-      /** @default ca */
-      idioma: components['schemas']['Language']
-      /** @default false */
-      is_tenant_admin: boolean
-      temporary_password: string
-    }
-    UpdateTenantCoachRequest: {
-      nom?: string
-      cognoms?: string
-      idioma?: components['schemas']['Language']
-      is_tenant_admin?: boolean
-    }
-    UpdateCoachStatusRequest: {
-      actiu: boolean
-      /** @description Obligatori `true` quan `actiu` és `false` */
-      confirm?: boolean
-    }
-  }
-  responses: {
-    /** @description Dades d'entrada invàlides */
-    BadRequest: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description No autenticat o token invàlid/caducat */
-    Unauthorized: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Sense permisos o canvi de contrasenya obligatori pendent (`PASSWORD_CHANGE_REQUIRED`) */
-    Forbidden: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Recurs no trobat (o pertany a un altre tenant) */
-    NotFound: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-    /** @description Conflicte (`NOM_WEB_TAKEN`, `EMAIL_TAKEN`, `LAST_TENANT_ADMIN`) */
-    Conflict: {
-      headers: {
-        [name: string]: unknown
-      }
-      content: {
-        'application/json': components['schemas']['ErrorResponse']
-      }
-    }
-  }
-  parameters: never
-  requestBodies: never
-  headers: never
-  pathItems: never
+    schemas: {
+        /** @enum {string} */
+        Language: "ca" | "es" | "en";
+        /** @example trail-montseny */
+        NomWeb: string;
+        /** @example #1e3a5f */
+        HexColor: string;
+        ErrorResponse: {
+            error: {
+                code: string;
+                message: string;
+                fields?: {
+                    [key: string]: string;
+                };
+            };
+        };
+        TenantPublicBranding: {
+            nom_web: components["schemas"]["NomWeb"];
+            nom_comercial: string;
+            logo_url?: string | null;
+            color_primari: components["schemas"]["HexColor"];
+            color_secundari: components["schemas"]["HexColor"];
+            idioma_defecte: components["schemas"]["Language"];
+        };
+        TenantSummary: {
+            /** Format: uuid */
+            id: string;
+            nom_comercial: string;
+            nom_web: components["schemas"]["NomWeb"];
+            logo_url?: string | null;
+            color_primari: components["schemas"]["HexColor"];
+            color_secundari: components["schemas"]["HexColor"];
+            idioma_defecte: components["schemas"]["Language"];
+            actiu: boolean;
+            coaches_count: number;
+            users_count: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TenantListResponse: {
+            items: components["schemas"]["TenantSummary"][];
+            total: number;
+            page: number;
+            /** @enum {integer} */
+            page_size: 10 | 20 | 50;
+        };
+        InitialTenantAdminInput: {
+            nom: string;
+            cognoms?: string;
+            /** Format: email */
+            email: string;
+            temporary_password: string;
+        };
+        CreateTenantRequest: {
+            nom_comercial: string;
+            nom_web: components["schemas"]["NomWeb"];
+            /** @default ca */
+            idioma_defecte: components["schemas"]["Language"];
+            /** @default #1e3a5f */
+            color_primari: components["schemas"]["HexColor"];
+            /** @default #0d9488 */
+            color_secundari: components["schemas"]["HexColor"];
+            initial_admin: components["schemas"]["InitialTenantAdminInput"];
+        };
+        TenantCoach: {
+            /** Format: uuid */
+            id: string;
+            nom: string;
+            cognoms?: string;
+            /** Format: email */
+            email: string;
+            idioma: components["schemas"]["Language"];
+            is_tenant_admin: boolean;
+            actiu: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CreateTenantResponse: {
+            tenant: components["schemas"]["TenantSummary"];
+            initial_admin: components["schemas"]["TenantCoach"];
+        };
+        UpdateTenantBasicRequest: {
+            nom_comercial?: string;
+            nom_web?: components["schemas"]["NomWeb"];
+            idioma_defecte?: components["schemas"]["Language"];
+        };
+        UpdateTenantStatusRequest: {
+            actiu: boolean;
+            /** @description Obligatori `true` quan `actiu` és `false` */
+            confirm?: boolean;
+        };
+        UpdateTenantBrandingRequest: {
+            nom_comercial: string;
+            color_primari: components["schemas"]["HexColor"];
+            color_secundari: components["schemas"]["HexColor"];
+            idioma_defecte: components["schemas"]["Language"];
+            /** @default false */
+            remove_logo: boolean;
+        };
+        UploadTenantLogoResponse: {
+            logo_url: string;
+        };
+        TenantCoachListResponse: {
+            items: components["schemas"]["TenantCoach"][];
+            total: number;
+            page: number;
+            /** @enum {integer} */
+            page_size: 10 | 20 | 50;
+            active_tenant_admins_count: number;
+        };
+        CreateTenantCoachRequest: {
+            nom: string;
+            cognoms?: string;
+            /** Format: email */
+            email: string;
+            /** @default ca */
+            idioma: components["schemas"]["Language"];
+            /** @default false */
+            is_tenant_admin: boolean;
+            temporary_password: string;
+        };
+        UpdateTenantCoachRequest: {
+            nom?: string;
+            cognoms?: string;
+            idioma?: components["schemas"]["Language"];
+            is_tenant_admin?: boolean;
+        };
+        UpdateCoachStatusRequest: {
+            actiu: boolean;
+            /** @description Obligatori `true` quan `actiu` és `false` */
+            confirm?: boolean;
+        };
+    };
+    responses: {
+        /** @description Dades d'entrada invàlides */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description No autenticat o token invàlid/caducat */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Sense permisos o canvi de contrasenya obligatori pendent (`PASSWORD_CHANGE_REQUIRED`) */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Recurs no trobat (o pertany a un altre tenant) */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Conflicte (`NOM_WEB_TAKEN`, `EMAIL_TAKEN`, `LAST_TENANT_ADMIN`) */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+    };
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
-export type $defs = Record<string, never>
+export type $defs = Record<string, never>;
 export interface operations {
-  getPublicTenantBranding: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        nom_web: components['schemas']['NomWeb']
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Branding públic del tenant */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantPublicBranding']
-        }
-      }
-      404: components['responses']['NotFound']
-    }
-  }
-  listPlatformTenants: {
-    parameters: {
-      query?: {
-        /** @description Cerca per `nom_comercial` o `nom_web` */
-        search?: string
-        /** @description Filtre d'estat (`true` actius, `false` inactius; omès = tots) */
-        actiu?: boolean
-        page?: number
-        page_size?: 10 | 20 | 50
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat paginat de tenants */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantListResponse']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createPlatformTenant: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateTenantRequest']
-      }
-    }
-    responses: {
-      /** @description Tenant i primer entrenador admin creats */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['CreateTenantResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      409: components['responses']['Conflict']
-    }
-  }
-  getPlatformTenant: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        tenant_id: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Dades bàsiques del tenant */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantSummary']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  updatePlatformTenantBasic: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        tenant_id: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateTenantBasicRequest']
-      }
-    }
-    responses: {
-      /** @description Tenant actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantSummary']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  updatePlatformTenantStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        tenant_id: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateTenantStatusRequest']
-      }
-    }
-    responses: {
-      /** @description Estat del tenant actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantSummary']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-    }
-  }
-  getMyTenantBranding: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Branding del tenant actual */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantPublicBranding']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  updateMyTenantBranding: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateTenantBrandingRequest']
-      }
-    }
-    responses: {
-      /** @description Branding actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantPublicBranding']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  uploadMyTenantLogo: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'multipart/form-data': {
-          /** Format: binary */
-          file: string
-        }
-      }
-    }
-    responses: {
-      /** @description Logo pujat i associat al tenant */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['UploadTenantLogoResponse']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      /** @description Fitxer massa gran (màxim 2 MB) */
-      413: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorResponse']
-        }
-      }
-    }
-  }
-  listTenantCoaches: {
-    parameters: {
-      query?: {
-        search?: string
-        actiu?: boolean
-        page?: number
-        page_size?: 10 | 20 | 50
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Llistat paginat d'entrenadors */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantCoachListResponse']
-        }
-      }
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-    }
-  }
-  createTenantCoach: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateTenantCoachRequest']
-      }
-    }
-    responses: {
-      /** @description Entrenador creat */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantCoach']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      409: components['responses']['Conflict']
-    }
-  }
-  updateTenantCoach: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        coach_id: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateTenantCoachRequest']
-      }
-    }
-    responses: {
-      /** @description Entrenador actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantCoach']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
-  updateTenantCoachStatus: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        coach_id: string
-      }
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateCoachStatusRequest']
-      }
-    }
-    responses: {
-      /** @description Estat de l'entrenador actualitzat */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['TenantCoach']
-        }
-      }
-      400: components['responses']['BadRequest']
-      401: components['responses']['Unauthorized']
-      403: components['responses']['Forbidden']
-      404: components['responses']['NotFound']
-      409: components['responses']['Conflict']
-    }
-  }
+    getPublicTenantBranding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nom_web: components["schemas"]["NomWeb"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Branding públic del tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantPublicBranding"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPlatformTenants: {
+        parameters: {
+            query?: {
+                /** @description Cerca per `nom_comercial` o `nom_web` */
+                search?: string;
+                /** @description Filtre d'estat (`true` actius, `false` inactius; omès = tots) */
+                actiu?: boolean;
+                page?: number;
+                page_size?: 10 | 20 | 50;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat paginat de tenants */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createPlatformTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTenantRequest"];
+            };
+        };
+        responses: {
+            /** @description Tenant i primer entrenador admin creats */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateTenantResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getPlatformTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dades bàsiques del tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantSummary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updatePlatformTenantBasic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTenantBasicRequest"];
+            };
+        };
+        responses: {
+            /** @description Tenant actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updatePlatformTenantStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTenantStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Estat del tenant actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getMyTenantBranding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Branding del tenant actual */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantPublicBranding"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateMyTenantBranding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTenantBrandingRequest"];
+            };
+        };
+        responses: {
+            /** @description Branding actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantPublicBranding"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    uploadMyTenantLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Logo pujat i associat al tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadTenantLogoResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Fitxer massa gran (màxim 2 MB) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listTenantCoaches: {
+        parameters: {
+            query?: {
+                search?: string;
+                actiu?: boolean;
+                page?: number;
+                page_size?: 10 | 20 | 50;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Llistat paginat d'entrenadors */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantCoachListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createTenantCoach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTenantCoachRequest"];
+            };
+        };
+        responses: {
+            /** @description Entrenador creat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantCoach"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateTenantCoach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coach_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTenantCoachRequest"];
+            };
+        };
+        responses: {
+            /** @description Entrenador actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantCoach"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateTenantCoachStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coach_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCoachStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Estat de l'entrenador actualitzat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantCoach"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
 }

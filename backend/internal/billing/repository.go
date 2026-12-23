@@ -152,7 +152,7 @@ func (r *PostgresRepository) EnsureDefaultTaxes(ctx context.Context, tenantID st
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	defaults := []struct {
 		nom   string
@@ -217,7 +217,7 @@ func (r *PostgresRepository) CreateTax(ctx context.Context, tenantID string, in 
 	if err != nil {
 		return BillingTax{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if in.PerDefecte {
 		if _, err := tx.Exec(ctx, `UPDATE billing_taxes SET per_defecte = FALSE, updated_at = now() WHERE tenant_id = $1 AND per_defecte = TRUE`, tenantID); err != nil {
 			return BillingTax{}, err
@@ -246,7 +246,7 @@ func (r *PostgresRepository) UpdateTax(ctx context.Context, tenantID, taxID stri
 	if err != nil {
 		return BillingTax{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var currentDefault bool
 	err = tx.QueryRow(ctx, `SELECT per_defecte FROM billing_taxes WHERE tenant_id = $1 AND id = $2 FOR UPDATE`, tenantID, taxID).Scan(&currentDefault)
@@ -820,7 +820,7 @@ func (r *PostgresRepository) CreateInvoice(ctx context.Context, tenantID string,
 	if err != nil {
 		return InvoiceDetail{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var invoiceID string
 	err = tx.QueryRow(ctx, `
@@ -854,7 +854,7 @@ func (r *PostgresRepository) UpdateDraftInvoice(ctx context.Context, tenantID, i
 	if err != nil {
 		return InvoiceDetail{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var estat string
 	err = tx.QueryRow(ctx, `SELECT estat FROM invoices WHERE tenant_id = $1 AND id = $2 FOR UPDATE`, tenantID, invoiceID).Scan(&estat)
@@ -916,7 +916,7 @@ func (r *PostgresRepository) DeleteDraftInvoice(ctx context.Context, tenantID, i
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var estat string
 	err = tx.QueryRow(ctx, `SELECT estat FROM invoices WHERE tenant_id = $1 AND id = $2 FOR UPDATE`, tenantID, invoiceID).Scan(&estat)
@@ -940,7 +940,7 @@ func (r *PostgresRepository) IssueInvoice(ctx context.Context, tenantID, invoice
 	if err != nil {
 		return InvoiceDetail{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var serieID, estat string
 	err = tx.QueryRow(ctx, `
@@ -1079,7 +1079,7 @@ func (r *PostgresRepository) InsertAndReplaceCertificate(ctx context.Context, p 
 	if err != nil {
 		return TenantCertificateMetadata{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	if _, err := tx.Exec(ctx, `
 		UPDATE tenant_certificates
