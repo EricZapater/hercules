@@ -280,7 +280,7 @@ func readUploadedFile(c *gin.Context, maxBytes int64) (string, []byte, bool) {
 		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Could not read uploaded file")
 		return "", nil, false
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	data, err := io.ReadAll(io.LimitReader(f, maxBytes+1))
 	if err != nil {
 		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Could not read uploaded file")
@@ -479,7 +479,7 @@ func (h *Handler) UploadLocalLessonVideo(c *gin.Context) {
 	if !ok {
 		return
 	}
-	defer c.Request.Body.Close()
+	defer func() { _ = c.Request.Body.Close() }()
 	if err := h.svc.UploadLocalLessonVideo(c.Request.Context(), actor, c.Param("lesson_id"), c.Param("upload_token"), c.Request.Body); err != nil {
 		handleError(c, err)
 		return

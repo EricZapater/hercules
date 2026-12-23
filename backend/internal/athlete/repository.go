@@ -208,7 +208,7 @@ func (r *PostgresRepository) CreateAthlete(ctx context.Context, params CreateAth
 	if err != nil {
 		return AthleteRecord{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var userID string
 	err = tx.QueryRow(ctx, `
@@ -261,7 +261,7 @@ func (r *PostgresRepository) UpdateAthletePersonal(ctx context.Context, tenantID
 	if err != nil {
 		return AthleteRecord{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var userID string
 	err = tx.QueryRow(ctx, `
@@ -302,7 +302,7 @@ func (r *PostgresRepository) ReassignCoach(ctx context.Context, tenantID, athlet
 	if err != nil {
 		return AthleteRecord{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	tag, err := tx.Exec(ctx, `
 		UPDATE athletes
@@ -336,7 +336,7 @@ func (r *PostgresRepository) UpdateAthleteStatus(ctx context.Context, tenantID, 
 	if err != nil {
 		return AthleteRecord{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var userID string
 	err = tx.QueryRow(ctx, `
@@ -431,7 +431,7 @@ func (r *PostgresRepository) UpdateAthleteBilling(ctx context.Context, tenantID,
 	if err != nil {
 		return AthleteRecord{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var userEmail string
 	var actiu bool
@@ -514,7 +514,7 @@ func (r *PostgresRepository) UpdateAthleteSelfFiscal(ctx context.Context, tenant
 	if err != nil {
 		return AthleteRecord{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var userEmail string
 	var actiu bool

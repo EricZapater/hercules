@@ -585,7 +585,7 @@ func (h *Handler) UploadCertificate(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "INVALID_CERTIFICATE", "Cannot read uploaded certificate")
 		return
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	data, err := io.ReadAll(io.LimitReader(f, MaxCertSize+1))
 	if err != nil || len(data) > MaxCertSize {
 		response.Error(c, http.StatusBadRequest, "INVALID_CERTIFICATE", "Certificate file exceeds 5 MB limit")
