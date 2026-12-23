@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { extractApiError } from '../../../api/client'
 import { useAuthStore } from '../../auth/store'
 import { tenantsApi, type Language } from '../api'
+import { BrandColorPicker } from '../components/BrandColorPicker'
 
 export function TenantBrandingView() {
   const { t } = useTranslation()
@@ -186,22 +187,12 @@ export function TenantBrandingView() {
                   </Paper>
                 </Box>
 
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                  <TextField
-                    label={t('tenants.form.primaryColor')}
-                    value={colorPrimari}
-                    onChange={(e) => setColorPrimari(e.target.value)}
-                    required
-                    fullWidth
-                  />
-                  <TextField
-                    label={t('tenants.form.secondaryColor')}
-                    value={colorSecundari}
-                    onChange={(e) => setColorSecundari(e.target.value)}
-                    required
-                    fullWidth
-                  />
-                </Stack>
+                <BrandColorPicker
+                  primaryColor={colorPrimari}
+                  secondaryColor={colorSecundari}
+                  onChangePrimary={setColorPrimari}
+                  onChangeSecondary={setColorSecundari}
+                />
 
                 <FormControl fullWidth>
                   <InputLabel id="branding-lang-label">

@@ -31,6 +31,7 @@ import { useTranslation } from 'react-i18next'
 
 import { extractApiError } from '../../../api/client'
 import { tenantsApi, type Language, type TenantSummary } from '../api'
+import { BrandColorPicker } from '../components/BrandColorPicker'
 import { useTenantsStore } from '../store'
 
 export function TenantsListView() {
@@ -474,20 +475,12 @@ export function TenantsListView() {
               </Stack>
               {!editing && (
                 <>
-                  <Stack direction="row" spacing={2}>
-                    <TextField
-                      label={t('tenants.form.primaryColor')}
-                      value={colorPrimari}
-                      onChange={(e) => setColorPrimari(e.target.value)}
-                      fullWidth
-                    />
-                    <TextField
-                      label={t('tenants.form.secondaryColor')}
-                      value={colorSecundari}
-                      onChange={(e) => setColorSecundari(e.target.value)}
-                      fullWidth
-                    />
-                  </Stack>
+                  <BrandColorPicker
+                    primaryColor={colorPrimari}
+                    secondaryColor={colorSecundari}
+                    onChangePrimary={setColorPrimari}
+                    onChangeSecondary={setColorSecundari}
+                  />
                   <Divider />
                   <Typography variant="subtitle2" fontWeight={700}>
                     {t('tenants.form.sectionAdmin')}
