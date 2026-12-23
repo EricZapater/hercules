@@ -1,0 +1,1190 @@
+openapi: 3.1.0
+info:
+  title: Hercules — Form API
+  version: 0.1.0
+  description: |
+    Contracte OpenAPI del mòdul `form` d'Hercules (constructor de formularis,
+    vista pública amb branding i Open Graph, gestió de respostes, exportació CSV
+    i conversió directa a atleta).
+    Font de veritat compartida entre backend i frontend web (**Checkpoint 3**).
+    Basat en `specs/form.md` (aprovat) i els mockups aprovats de `mockups/form/`.
+
+    Regles transversals:
+    - En rutes autenticades, `tenant_id` sempre resolt des del JWT; recurs d'un altre tenant → `404`.
+    - En rutes públiques, el tenant es resol pel `nom_web` actiu; inexistent o inactiu → `404`.
+    - RBAC: tots els `coach` del tenant (amb o sense `is_tenant_admin`) gestionen tots els formularis
+      i respostes del club (Q3-A). `athlete` i `platform_admin` reben `403` a totes les rutes privades.
+    - URL pública i Open Graph basades en `nom_web` + `slug` (Q1-A).
+    - Camps de contacte fixos en tots els formularis: `nom` (obligatori), `cognoms` (opcional),
+      `email` (obligatori i validat) (Q2-A).
+    - Bloqueig estructural i d'esborrat quan el formulari té `>= 1` resposta (`409 FORM_HAS_RESPONSES`) (Q4-B).
+    - Anti-spam: màx. 10 enviaments/hora per IP i formulari (`429`), camp *honeypot* ocult (`website`)
+      i màx. 1 resposta per email normalitzat i formulari (`409 FORM_ALREADY_SUBMITTED`) (Q5-B).
+    - Conversió a atleta via `athlete.Service` (mai `athlete.Repository`) passant l'estat a `acceptat` (Q6-A).
+    - Els enviaments d'email SMTP són asíncrons i respecten `DISABLE_MAIL=true`.
+servers:
+  - url: /api
+    description: Base path de l'API HTTP
+
+tags:
+  - name: PublicForms
+    description: Vista pública, enviament de respostes i previsualització Open Graph
+  - name: Forms
+    description: Constructor i gestió de formularis (`coach`, amb o sense `is_tenant_admin`)
+  - name: FormResponses
+    description: Gestió de respostes, exportació CSV i conversió a atleta (`coach`)
+
+paths:
+  /public/tenants/{nom_web}/forms/{slug}:
+    get:
+      tags: [PublicForms]
+      operationId: getPublicForm
+      summary: Obté la definició pública d'un formulari actiu i el branding del tenant
+      description: |
+        US-FRM-04. Sense autenticació obligatòria.
+        Retorna `404` si el tenant no existeix o està inactiu, o si el formulari no existeix o té `actiu = false`.
+      parameters:
+        - $ref: '#/components/parameters/NomWeb'
+        - $ref: '#/components/parameters/FormSlug'
+      responses:
+        '200':
+          description: Branding del tenant i definició pública del formulari
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicFormResponse'
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /public/tenants/{nom_web}/forms/{slug}/responses:
+    post:
+      tags: [PublicForms]
+      operationId: submitPublicFormResponse
+      summary: Envia una resposta a un formulari públic
+      description: |
+        US-FRM-04 (Q2-A, Q5-B). Autenticació opcional: si hi ha un Bearer JWT vàlid del mateix tenant
+        i amb `role = 'athlete'`, vincula automàticament la resposta al seu `athlete_id`.
+        Si la sessió és d'un altre tenant o invàlida, s'ignora silenciosament la vinculació i es processa com a públic.
+
+        Proteccions:
+        - Rate limit: màx. 10 enviaments/hora per IP i formulari (`429 RATE_LIMIT_EXCEEDED`).
+        - Honeypot: si `website` ve informat, retorna `201` silenciosament (`response_id: null`) sense desar ni notificar.
+        - Unicitat: màx. 1 resposta per `lower(trim(email))` i formulari (`409 FORM_ALREADY_SUBMITTED`).
+      security:
+        - {}
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NomWeb'
+        - $ref: '#/components/parameters/FormSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitPublicFormRequest'
+      responses:
+        '201':
+          description: Resposta registrada (o descartada silenciosament si el camp honeypot era ple)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitPublicFormResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /public/tenants/{nom_web}/forms/{slug}/share:
+    get:
+      tags: [PublicForms]
+      operationId: getPublicFormShareHTML
+      summary: Previsualització HTML amb meta tags Open Graph dinàmics
+      description: |
+        US-FRM-05 (Q1-A). Sense autenticació.
+        Genera HTML amb `og:title`, `og:description`, `og:image` (fallback a `logo_url` del tenant),
+        `og:url`, `og:type="website"` i `twitter:card="summary_large_image"` amb escapat HTML estricte.
+        Inclou redirecció automàtica cap a `/t/{nom_web}/forms/{slug}` per a navegadors humans.
+      parameters:
+        - $ref: '#/components/parameters/NomWeb'
+        - $ref: '#/components/parameters/FormSlug'
+      responses:
+        '200':
+          description: Document HTML amb meta tags Open Graph
+          content:
+            text/html; charset=utf-8:
+              schema:
+                type: string
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /forms/coaches:
+    get:
+      tags: [Forms]
+      operationId: listFormAssignableCoaches
+      summary: Llista mínima d'entrenadors actius del tenant per a filtres i assignació
+      description: |
+        US-FRM-06, US-FRM-08. Accessible per a qualsevol `coach` del tenant (`403` `athlete`/`platform_admin`).
+        Obtinguda via `tenant.Service` per evitar exposar l'endpoint admin `/tenant/coaches`.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Entrenadors actius del tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormCoachListResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /forms:
+    get:
+      tags: [Forms]
+      operationId: listForms
+      summary: Llista paginada de formularis del tenant
+      description: US-FRM-01. Accessible per a tots els `coach` del tenant (Q3-A).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Cerca per títol
+          schema:
+            type: string
+            maxLength: 100
+        - name: actiu
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 20
+      responses:
+        '200':
+          description: Llistat paginat de formularis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormListResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    post:
+      tags: [Forms]
+      operationId: createForm
+      summary: Crea un nou formulari amb les seves preguntes
+      description: |
+        US-FRM-02. Accessible per a tots els `coach` del tenant.
+        Si `slug` s'omet o arriba buit, s'auto-genera a partir de `titol`.
+        Retorna `409 FORM_SLUG_TAKEN` si el `slug` ja existeix dins del tenant.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFormRequest'
+      responses:
+        '201':
+          description: Formulari creat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /forms/{form_id}:
+    get:
+      tags: [Forms]
+      operationId: getForm
+      summary: Obté el detall complet d'un formulari (metadades i preguntes)
+      description: US-FRM-02. `404` si no existeix o és d'un altre tenant.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+      responses:
+        '200':
+          description: Detall del formulari
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormDetail'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    put:
+      tags: [Forms]
+      operationId: updateForm
+      summary: Actualitza un formulari existent
+      description: |
+        US-FRM-02 (Q4-B). Quan `responses_count > 0`, només es permet editar metadades
+        (`titol`, `slug`, `descripcio`, `actiu`, `notificar_entrenadors`). Qualsevol intent de
+        modificar l'estructura de preguntes retorna `409 FORM_HAS_RESPONSES`.
+        Si `slug` ja existeix en un altre formulari del tenant → `409 FORM_SLUG_TAKEN`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFormRequest'
+      responses:
+        '200':
+          description: Formulari actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+    delete:
+      tags: [Forms]
+      operationId: deleteForm
+      summary: Esborra físicament un formulari sense respostes
+      description: |
+        US-FRM-01 (Q4-B). Permès únicament si `responses_count == 0` i `confirm=true`.
+        Si el formulari ja té respostes, retorna `409 FORM_HAS_RESPONSES`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+        - name: confirm
+          in: query
+          required: true
+          schema:
+            type: boolean
+            const: true
+      responses:
+        '204':
+          description: Formulari eliminat
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /forms/{form_id}/status:
+    patch:
+      tags: [Forms]
+      operationId: updateFormStatus
+      summary: Activa o desactiva un formulari
+      description: US-FRM-01. Canvi ràpid d'estat `actiu`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFormStatusRequest'
+      responses:
+        '200':
+          description: Estat actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormSummary'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /forms/{form_id}/cover:
+    post:
+      tags: [Forms]
+      operationId: uploadFormCover
+      summary: Puja o substitueix la imatge de portada del formulari (R2)
+      description: |
+        US-FRM-02. Accepta només `image/jpeg`, `image/png` o `image/webp` fins a 5 MB.
+        Rebutja SVG i altres formats amb `400`; fitxers superiors a 5 MB amb `413`.
+        Prefix d'emmagatzematge: `tenants/<tenant_id>/form/<uuid>.<ext>`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Portada pujada i associada al formulari
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadFormCoverResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+
+    delete:
+      tags: [Forms]
+      operationId: deleteFormCover
+      summary: Elimina la referència de portada del formulari
+      description: US-FRM-02. Esborra `imatge_portada_url` del formulari sense trencar possibles clons.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+      responses:
+        '204':
+          description: Portada desvinculada
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /forms/{form_id}/clone:
+    post:
+      tags: [Forms]
+      operationId: cloneForm
+      summary: Clona un formulari existent dins del mateix tenant
+      description: |
+        US-FRM-03. Crea una còpia amb títol `<titol> (còpia)`, `slug` únic nou,
+        `actiu = false`, `0` respostes, `structure_locked = false` i totes les preguntes,
+        `notificar_entrenadors` i referència de portada copiades.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+      responses:
+        '201':
+          description: Formulari clonat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormDetail'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /forms/{form_id}/responses:
+    get:
+      tags: [FormResponses]
+      operationId: listFormResponses
+      summary: Llista paginada de respostes d'un formulari
+      description: US-FRM-06 (Q3-A). Ordenades de més recent a més antiga.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+        - $ref: '#/components/parameters/ResponseSearch'
+        - $ref: '#/components/parameters/ResponseEstat'
+        - $ref: '#/components/parameters/ResponseAssignedCoach'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 20
+      responses:
+        '200':
+          description: Llistat paginat de respostes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormResponseListResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /forms/{form_id}/responses/export:
+    get:
+      tags: [FormResponses]
+      operationId: exportFormResponsesCSV
+      summary: Exporta les respostes filtrades d'un formulari a CSV
+      description: |
+        US-FRM-07. Genera CSV UTF-8 (amb BOM) respectant els filtres actius,
+        amb escapat RFC 4180 i protecció contra *CSV Formula Injection*.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+        - $ref: '#/components/parameters/ResponseSearch'
+        - $ref: '#/components/parameters/ResponseEstat'
+        - $ref: '#/components/parameters/ResponseAssignedCoach'
+      responses:
+        '200':
+          description: Fitxer CSV descarregable
+          headers:
+            Content-Disposition:
+              description: Nom del fitxer CSV adjunt
+              schema:
+                type: string
+          content:
+            text/csv; charset=utf-8:
+              schema:
+                type: string
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /forms/{form_id}/responses/{response_id}:
+    get:
+      tags: [FormResponses]
+      operationId: getFormResponse
+      summary: Obté el detall complet d'una resposta
+      description: US-FRM-06. Inclou totes les respostes a les preguntes del formulari.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+        - $ref: '#/components/parameters/ResponseId'
+      responses:
+        '200':
+          description: Detall de la resposta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormResponseDetail'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    patch:
+      tags: [FormResponses]
+      operationId: updateFormResponse
+      summary: Actualitza estat, entrenador assignat o notes internes d'una resposta
+      description: |
+        US-FRM-06. `assigned_coach_id` (si no és `null`) es valida contra entrenadors actius
+        del mateix tenant. `notes_internes` mai s'exposa públicament ni a l'atleta.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+        - $ref: '#/components/parameters/ResponseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFormResponseRequest'
+      responses:
+        '200':
+          description: Resposta actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormResponseDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /forms/{form_id}/responses/{response_id}/create-athlete:
+    post:
+      tags: [FormResponses]
+      operationId: createAthleteFromFormResponse
+      summary: Crea un nou atleta a partir d'una resposta i la vincula
+      description: |
+        US-FRM-08 (Q6-A, Q3-A). Consumeix `athlete.Service` per crear atòmicament `users` + `athletes`
+        dins del tenant del JWT i registrar l'entrada inicial a `athlete_status_history`.
+        Vincula `response.athlete_id` i passa automàticament `response.estat` a `acceptat`.
+        - Si ja està vinculada → `409 RESPONSE_ALREADY_LINKED`.
+        - Si l'email ja existeix globalment → `409 EMAIL_TAKEN`.
+        - Si qui crea és `coach` estàndard, `coach_id` s'assigna obligatòriament a si mateix.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FormId'
+        - $ref: '#/components/parameters/ResponseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAthleteFromResponseRequest'
+      responses:
+        '201':
+          description: Atleta creat i resposta vinculada (`estat = 'acceptat'`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateAthleteFromResponseResult'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    NomWeb:
+      name: nom_web
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/NomWeb'
+    FormSlug:
+      name: slug
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/FormSlug'
+    FormId:
+      name: form_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ResponseId:
+      name: response_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ResponseSearch:
+      name: search
+      in: query
+      required: false
+      description: Cerca per nom, cognoms o email del respondent
+      schema:
+        type: string
+        maxLength: 100
+    ResponseEstat:
+      name: estat
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/FormResponseStatus'
+    ResponseAssignedCoach:
+      name: assigned_coach_id
+      in: query
+      required: false
+      description: UUID d'un entrenador del tenant o el literal `unassigned` per a respostes sense assignar
+      schema:
+        type: string
+        maxLength: 36
+
+  responses:
+    BadRequest:
+      description: Dades d'entrada invàlides
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Sessió no iniciada o token invàlid/caducat
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Permisos insuficients
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Recurs no trobat (incloent accés cross-tenant o formulari inactiu en ruta pública)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Conflicte de negoci (`FORM_SLUG_TAKEN`, `FORM_HAS_RESPONSES`, `FORM_ALREADY_SUBMITTED`, `RESPONSE_ALREADY_LINKED`, `EMAIL_TAKEN`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge:
+      description: Fitxer massa gran (màxim 5 MB)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: Límit d'enviaments superat (`RATE_LIMIT_EXCEEDED`, màx. 10/hora per IP i formulari)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+
+    NomWeb:
+      type: string
+      pattern: '^[a-z0-9-]+$'
+      minLength: 2
+      maxLength: 60
+
+    FormSlug:
+      type: string
+      pattern: '^[a-z0-9-]+$'
+      minLength: 2
+      maxLength: 100
+
+    Language:
+      type: string
+      enum: [ca, es, en]
+
+    FormQuestionType:
+      type: string
+      enum: [text, textarea, number, select, multiselect, boolean]
+
+    FormResponseStatus:
+      type: string
+      enum: [pendent, contactat, acceptat, descartat]
+
+    FormAnswerValue:
+      oneOf:
+        - type: string
+        - type: number
+        - type: boolean
+        - type: array
+          items:
+            type: string
+        - type: 'null'
+
+    PublicTenantBranding:
+      type: object
+      required: [nom_comercial, nom_web, logo_url, color_primari, color_secundari, idioma_defecte]
+      properties:
+        nom_comercial:
+          type: string
+        nom_web:
+          $ref: '#/components/schemas/NomWeb'
+        logo_url:
+          type: [string, 'null']
+        color_primari:
+          type: string
+        color_secundari:
+          type: string
+        idioma_defecte:
+          $ref: '#/components/schemas/Language'
+
+    FormQuestion:
+      type: object
+      required: [id, ordre, pregunta, tipus, opcions, obligatori]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ordre:
+          type: integer
+          minimum: 0
+        pregunta:
+          type: string
+          minLength: 1
+          maxLength: 500
+        tipus:
+          $ref: '#/components/schemas/FormQuestionType'
+        opcions:
+          type: [array, 'null']
+          items:
+            type: string
+        obligatori:
+          type: boolean
+
+    FormQuestionInput:
+      type: object
+      required: [pregunta, tipus, obligatori]
+      description: |
+        `opcions` és obligatòria i no buida quan `tipus` és `select` o `multiselect`.
+        Per a la resta de tipus ha de ser buida o `null`.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Opcional en editar per preservar l'identificador d'una pregunta existent
+        ordre:
+          type: integer
+          minimum: 0
+          description: Si s'omet, s'assigna la posició de l'array
+        pregunta:
+          type: string
+          minLength: 1
+          maxLength: 500
+        tipus:
+          $ref: '#/components/schemas/FormQuestionType'
+        opcions:
+          type: [array, 'null']
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        obligatori:
+          type: boolean
+
+    PublicFormDetail:
+      type: object
+      required: [id, slug, titol, descripcio, imatge_portada_url, questions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          $ref: '#/components/schemas/FormSlug'
+        titol:
+          type: string
+        descripcio:
+          type: string
+        imatge_portada_url:
+          type: [string, 'null']
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormQuestion'
+
+    PublicFormResponse:
+      type: object
+      required: [tenant, form]
+      properties:
+        tenant:
+          $ref: '#/components/schemas/PublicTenantBranding'
+        form:
+          $ref: '#/components/schemas/PublicFormDetail'
+
+    FormAnswerInput:
+      type: object
+      required: [question_id, value]
+      properties:
+        question_id:
+          type: string
+          format: uuid
+        value:
+          $ref: '#/components/schemas/FormAnswerValue'
+
+    SubmitPublicFormRequest:
+      type: object
+      required: [nom, email, answers]
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 100
+        cognoms:
+          type: string
+          maxLength: 150
+          default: ''
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormAnswerInput'
+        website:
+          type: string
+          maxLength: 200
+          description: Camp honeypot ocult anti-spam (ha d'anar buit)
+
+    SubmitPublicFormResponse:
+      type: object
+      required: [submitted, response_id]
+      properties:
+        submitted:
+          type: boolean
+        response_id:
+          type: [string, 'null']
+          format: uuid
+
+    FormCoachOption:
+      type: object
+      required: [id, nom, cognoms]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        cognoms:
+          type: string
+
+    FormCoachListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormCoachOption'
+
+    FormSummary:
+      type: object
+      required:
+        - id
+        - tenant_id
+        - nom_web
+        - slug
+        - titol
+        - descripcio
+        - imatge_portada_url
+        - actiu
+        - notificar_entrenadors
+        - questions_count
+        - responses_count
+        - pending_responses_count
+        - structure_locked
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenant_id:
+          type: string
+          format: uuid
+        nom_web:
+          $ref: '#/components/schemas/NomWeb'
+        slug:
+          $ref: '#/components/schemas/FormSlug'
+        titol:
+          type: string
+        descripcio:
+          type: string
+        imatge_portada_url:
+          type: [string, 'null']
+        actiu:
+          type: boolean
+        notificar_entrenadors:
+          type: boolean
+        questions_count:
+          type: integer
+          minimum: 0
+        responses_count:
+          type: integer
+          minimum: 0
+        pending_responses_count:
+          type: integer
+          minimum: 0
+        structure_locked:
+          type: boolean
+          description: "Cert quan `responses_count > 0` (Q4-B)"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    FormDetail:
+      allOf:
+        - $ref: '#/components/schemas/FormSummary'
+        - type: object
+          required: [questions]
+          properties:
+            questions:
+              type: array
+              items:
+                $ref: '#/components/schemas/FormQuestion'
+
+    FormListResponse:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormSummary'
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          enum: [10, 20, 50]
+
+    CreateFormRequest:
+      type: object
+      required: [titol, questions]
+      properties:
+        titol:
+          type: string
+          minLength: 2
+          maxLength: 150
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+          minLength: 2
+          maxLength: 100
+          description: Opcional; si s'omet o està buit s'auto-genera de `titol`
+        descripcio:
+          type: string
+          maxLength: 2000
+          default: ''
+        actiu:
+          type: boolean
+          default: true
+        notificar_entrenadors:
+          type: boolean
+          default: true
+        questions:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/FormQuestionInput'
+
+    UpdateFormRequest:
+      type: object
+      required: [titol, slug, actiu, notificar_entrenadors]
+      properties:
+        titol:
+          type: string
+          minLength: 2
+          maxLength: 150
+        slug:
+          $ref: '#/components/schemas/FormSlug'
+        descripcio:
+          type: string
+          maxLength: 2000
+          default: ''
+        actiu:
+          type: boolean
+        notificar_entrenadors:
+          type: boolean
+        questions:
+          type: array
+          description: |
+            Obligatori quan `responses_count == 0` (mín. 1 pregunta).
+            Quan `responses_count > 0`, es pot ometre; si s'envia amb canvis estructurals, retorna `409 FORM_HAS_RESPONSES`.
+          items:
+            $ref: '#/components/schemas/FormQuestionInput'
+
+    UpdateFormStatusRequest:
+      type: object
+      required: [actiu]
+      properties:
+        actiu:
+          type: boolean
+
+    UploadFormCoverResponse:
+      type: object
+      required: [imatge_portada_url]
+      properties:
+        imatge_portada_url:
+          type: string
+
+    FormResponseSummary:
+      type: object
+      required:
+        - id
+        - form_id
+        - tenant_id
+        - nom
+        - cognoms
+        - email
+        - estat
+        - assigned_coach_id
+        - assigned_coach_name
+        - athlete_id
+        - can_view_athlete
+        - notes_internes
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        form_id:
+          type: string
+          format: uuid
+        tenant_id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        cognoms:
+          type: string
+        email:
+          type: string
+          format: email
+        estat:
+          $ref: '#/components/schemas/FormResponseStatus'
+        assigned_coach_id:
+          type: [string, 'null']
+          format: uuid
+        assigned_coach_name:
+          type: [string, 'null']
+        athlete_id:
+          type: [string, 'null']
+          format: uuid
+        can_view_athlete:
+          type: boolean
+          description: "Indica si l'entrenador autenticat pot obrir la fitxa d'aquest atleta"
+        notes_internes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    FormResponseAnswer:
+      type: object
+      required: [question_id, ordre, pregunta, tipus, value]
+      properties:
+        question_id:
+          type: string
+          format: uuid
+        ordre:
+          type: integer
+          minimum: 0
+        pregunta:
+          type: string
+        tipus:
+          $ref: '#/components/schemas/FormQuestionType'
+        value:
+          $ref: '#/components/schemas/FormAnswerValue'
+
+    FormResponseDetail:
+      allOf:
+        - $ref: '#/components/schemas/FormResponseSummary'
+        - type: object
+          required: [answers]
+          properties:
+            answers:
+              type: array
+              items:
+                $ref: '#/components/schemas/FormResponseAnswer'
+
+    FormResponseListResponse:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormResponseSummary'
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          enum: [10, 20, 50]
+
+    UpdateFormResponseRequest:
+      type: object
+      properties:
+        estat:
+          $ref: '#/components/schemas/FormResponseStatus'
+        assigned_coach_id:
+          type: [string, 'null']
+          format: uuid
+          description: "Passa `null` per desassignar; un UUID ha de correspondre a un entrenador actiu del tenant"
+        notes_internes:
+          type: string
+          maxLength: 4000
+
+    CreateAthleteFromResponseRequest:
+      type: object
+      required: [nom, email, temporary_password]
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 100
+        cognoms:
+          type: string
+          maxLength: 150
+          default: ''
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        temporary_password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        coach_id:
+          type: [string, 'null']
+          format: uuid
+          description: "Editable només per `is_tenant_admin = true`; forçat al propi coach per a `coach` estàndard"
+        idioma:
+          $ref: '#/components/schemas/Language'
+        data_naixement:
+          type: [string, 'null']
+          format: date
+        notes_entrenador:
+          type: string
+          maxLength: 2000
+          default: ''
+        send_welcome_email:
+          type: boolean
+          default: true
+
+    CreateAthleteFromResponseResult:
+      type: object
+      required: [athlete_id, response]
+      properties:
+        athlete_id:
+          type: string
+          format: uuid
+        response:
+          $ref: '#/components/schemas/FormResponseDetail'

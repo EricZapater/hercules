@@ -1,0 +1,1336 @@
+openapi: 3.1.0
+info:
+  title: Hercules — Club API
+  version: 0.1.0
+  description: |
+    Contracte OpenAPI del mòdul `club` d'Hercules (sortides, curses i esdeveniments interns
+    del club, modalitats/distàncies, tracks GPX a R2 amb mapa Leaflet i perfil altimètric,
+    i inscripcions internes).
+    Font de veritat compartida entre backend i frontend web (**Checkpoint 3**).
+    Basat en `specs/club.md` (aprovat) i els mockups aprovats de `mockups/club/`.
+
+    Regles transversals:
+    - En totes les rutes autenticades, `tenant_id` es resol sempre des del JWT; recurs d'un altre tenant → `404`.
+    - RBAC:
+      - `coach` (amb o sense `is_tenant_admin`): gestió completa d'esdeveniments, modalitats, portada i tracks GPX
+        del tenant (tots els estats, inclòs `esborrany`), consulta de participants, inscripció pròpia i retirada
+        o canvi de modalitat de qualsevol participant (**Q1-A**).
+      - `athlete`: lectura d'esdeveniments `oberta`, `tancada` i `realitzada` (`esborrany` → `404`),
+        visualització/descàrrega GPX, llista de participants i autoinscripció/canvi de modalitat/cancel·lació
+        mentre `estat = oberta`. Sense accés a gestió (`403`).
+      - `platform_admin`: `403` a tots els endpoints del mòdul.
+    - Transicions d'estat i esborrat (**Q2-A**):
+      - Transicions d'estat lliures per `coach`, exigint com a mínim 1 modalitat per passar a `oberta`
+        (`400 EVENT_REQUIRES_MODALITY`).
+      - Esborrat físic d'un esdeveniment requereix `confirm=true` i `0` inscripcions; si té inscripcions →
+        `409 EVENT_HAS_REGISTRATIONS`.
+      - Esborrar una modalitat amb inscripcions → `409 MODALITY_HAS_REGISTRATIONS`; esborrar l'última
+        modalitat d'un esdeveniment `oberta` → `409 EVENT_REQUIRES_MODALITY`.
+    - Fitxers i GPX (**Q3-A**):
+      - Portada: `JPEG`/`PNG`/`WebP`, màx. `5 MB`.
+      - Track `.gpx`: màx. `10 MB`, validació real XML/GPX anti-XXE; el backend extreu geometria i perfil
+        altimètric i preomple automàticament `distancia_km` i `desnivell_positiu` si venen `null` (editables).
+    - Privacitat i inscripcions (**Q4-A**):
+      - La llista de participants exposa únicament `id`, `user_id`, `nom`, `cognoms`, `role`, `modality_id`,
+        `modality_nom`, `modality_color_hex` i `created_at` (mai email ni dades personals sensibles).
+      - Inscripció neta només amb `modality_id` (sense comentari).
+servers:
+  - url: /api
+    description: Base path de l'API HTTP
+
+tags:
+  - name: ClubEvents
+    description: Llistat, CRUD, gestió d'estat i portada R2 d'esdeveniments del Club
+  - name: ClubModalities
+    description: Modalitats/distàncies, reordenació, pujada/descàrrega i geometria GPX
+  - name: ClubRegistrations
+    description: Llista de participants, autoinscripció/canvi/cancel·lació i gestió per `coach`
+
+security:
+  - BearerAuth: []
+
+paths:
+  /club/events:
+    get:
+      tags: [ClubEvents]
+      operationId: listClubEvents
+      summary: Llistat paginat d'esdeveniments del Club
+      description: |
+        US-CLB-01. Ordenat per `data_hora ASC` quan `scope=propers`, `data_hora DESC` quan `scope=passats` o `tots`.
+        `coach` veu tots els estats (`esborrany`, `oberta`, `tancada`, `realitzada`).
+        `athlete` exclou sempre `esborrany` (encara que es demani `estat=esborrany`, retorna llista buida).
+        `403` per a `platform_admin`.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Cerca per títol o punt de trobada
+          schema:
+            type: string
+            maxLength: 100
+        - name: tipus
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ClubEventType'
+        - name: estat
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ClubEventStatus'
+        - name: esport
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ClubSport'
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ClubEventTimeScope'
+            default: propers
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 20
+      responses:
+        '200':
+          description: Llistat paginat d'esdeveniments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubEventListResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    post:
+      tags: [ClubEvents]
+      operationId: createClubEvent
+      summary: Crea un nou esdeveniment del Club (`coach`)
+      description: |
+        US-CLB-02. Per defecte `estat = esborrany`. Si es demana `estat = oberta` sense almenys
+        1 modalitat, retorna `400 EVENT_REQUIRES_MODALITY`. Només `coach`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClubEventRequest'
+      responses:
+        '201':
+          description: Esdeveniment creat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubEventDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /club/events/{event_id}:
+    get:
+      tags: [ClubEvents]
+      operationId: getClubEvent
+      summary: Obté el detall d'un esdeveniment del Club
+      description: |
+        US-CLB-04. Accessible per a `coach` (qualsevol estat) i `athlete` (`oberta`, `tancada`, `realitzada`).
+        Per a `athlete`, un esdeveniment en `esborrany` retorna `404`. Cross-tenant → `404`.
+        `platform_admin` → `403`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Detall de l'esdeveniment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubEventDetail'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    put:
+      tags: [ClubEvents]
+      operationId: updateClubEvent
+      summary: Actualitza un esdeveniment del Club (`coach`)
+      description: |
+        US-CLB-02 (Q2-A). Transicions d'estat lliures per `coach`.
+        Si `estat = oberta` amb `0` modalitats → `400 EVENT_REQUIRES_MODALITY`.
+        Si `limit_places` és inferior al nombre actual d'inscrits → `400 LIMIT_BELOW_REGISTRATIONS`.
+        Cross-tenant → `404`. Només `coach`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClubEventRequest'
+      responses:
+        '200':
+          description: Esdeveniment actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubEventDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    delete:
+      tags: [ClubEvents]
+      operationId: deleteClubEvent
+      summary: Esborra físicament un esdeveniment sense inscripcions (`coach`)
+      description: |
+        US-CLB-02 (Q2-A). Requereix `confirm=true`. Només permès amb `0` inscripcions;
+        si té inscripcions actives retorna `409 EVENT_HAS_REGISTRATIONS`.
+        Neteja best-effort de la portada i fitxers `.gpx` a R2/local.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - name: confirm
+          in: query
+          required: true
+          schema:
+            type: boolean
+            const: true
+      responses:
+        '204':
+          description: Esdeveniment eliminat
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /club/events/{event_id}/status:
+    patch:
+      tags: [ClubEvents]
+      operationId: updateClubEventStatus
+      summary: Canvia l'estat d'un esdeveniment (`coach`)
+      description: |
+        US-CLB-02 (Q2-A). Transicions lliures entre `esborrany`, `oberta`, `tancada` i `realitzada`.
+        Exigeix mínim 1 modalitat per passar a `oberta` (`400 EVENT_REQUIRES_MODALITY`).
+        Només `coach`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClubEventStatusRequest'
+      responses:
+        '200':
+          description: Estat actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubEventDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /club/events/{event_id}/cover:
+    post:
+      tags: [ClubEvents]
+      operationId: uploadClubEventCover
+      summary: Puja o substitueix la portada de l'esdeveniment (`coach`)
+      description: |
+        US-CLB-02. Emmagatzematge a Cloudflare R2 (`tenants/<tenant_id>/club/...`, fallback local en dev).
+        Validació real de MIME (`JPEG`/`PNG`/`WebP`) i mida màxima `5 MB` (`413`). Només `coach`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Portada actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadClubEventCoverResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge5MB' }
+
+    delete:
+      tags: [ClubEvents]
+      operationId: deleteClubEventCover
+      summary: Elimina la portada de l'esdeveniment (`coach`)
+      description: US-CLB-02. Neteja best-effort de l'objecte anterior a R2/local. Només `coach`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '204':
+          description: Portada eliminada
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /club/events/{event_id}/modalities:
+    post:
+      tags: [ClubModalities]
+      operationId: createClubModality
+      summary: Afegeix una modalitat/distància a un esdeveniment (`coach`)
+      description: US-CLB-03. Valida `color_hex`, `nivell` i `enllac_extern` (`http`/`https`). Només `coach`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClubModalityRequest'
+      responses:
+        '201':
+          description: Modalitat creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubEventModality'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /club/events/{event_id}/modalities/reorder:
+    patch:
+      tags: [ClubModalities]
+      operationId: reorderClubModalities
+      summary: Reordena de forma atòmica les modalitats d'un esdeveniment (`coach`)
+      description: US-CLB-03. Assigna `ordre = 0..n-1` segons la llista rebuda. Només `coach`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderClubModalitiesRequest'
+      responses:
+        '200':
+          description: Modalitats reordenades
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubModalityListResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /club/events/{event_id}/modalities/{modality_id}:
+    put:
+      tags: [ClubModalities]
+      operationId: updateClubModality
+      summary: Actualitza una modalitat d'un esdeveniment (`coach`)
+      description: US-CLB-03. Cross-tenant o modalitat d'un altre esdeveniment → `404`. Només `coach`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ModalityId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClubModalityRequest'
+      responses:
+        '200':
+          description: Modalitat actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubEventModality'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    delete:
+      tags: [ClubModalities]
+      operationId: deleteClubModality
+      summary: Elimina una modalitat d'un esdeveniment (`coach`)
+      description: |
+        US-CLB-03. Bloquejat amb `409 MODALITY_HAS_REGISTRATIONS` si té participants inscrits,
+        o amb `409 EVENT_REQUIRES_MODALITY` si és l'última modalitat d'un esdeveniment en estat `oberta`.
+        Neteja best-effort del fitxer `.gpx` associat a R2/local. Només `coach`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ModalityId'
+      responses:
+        '204':
+          description: Modalitat eliminada
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /club/events/{event_id}/modalities/{modality_id}/gpx:
+    post:
+      tags: [ClubModalities]
+      operationId: uploadModalityGpx
+      summary: Puja o substitueix el fitxer `.gpx` d'una modalitat (`coach`)
+      description: |
+        US-CLB-03 (Q3-A). Màxim `10 MB` (`413`). Valida XML GPX real amb protecció anti-XXE (`400` si invàlid),
+        desa el fitxer a R2/local (`tenants/<tenant_id>/club/...`), extreu resum altimètric i preomple
+        automàticament `distancia_km` i `desnivell_positiu` si eren `null` (mantenint-los editables).
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ModalityId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Fitxer GPX validat, desat i processat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadModalityGpxResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge10MB' }
+
+    get:
+      tags: [ClubModalities]
+      operationId: downloadModalityGpx
+      summary: Descarrega el fitxer `.gpx` d'una modalitat
+      description: |
+        US-CLB-04. Acotat al tenant i a la visibilitat d'estat (`esborrany` → `404` per a `athlete`).
+        Si la modalitat no té fitxer `.gpx`, retorna `404`. `platform_admin` → `403`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ModalityId'
+      responses:
+        '200':
+          description: Fitxer GPX per a descàrrega directa
+          headers:
+            Content-Disposition:
+              description: Attachment amb nom de fitxer sanejat
+              schema:
+                type: string
+          content:
+            application/gpx+xml:
+              schema:
+                type: string
+                format: binary
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    delete:
+      tags: [ClubModalities]
+      operationId: deleteModalityGpx
+      summary: Elimina el fitxer `.gpx` d'una modalitat (`coach`)
+      description: US-CLB-03. Neteja best-effort de l'objecte anterior a R2/local. Només `coach`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ModalityId'
+      responses:
+        '204':
+          description: Fitxer GPX eliminat
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /club/events/{event_id}/modalities/{modality_id}/gpx/track:
+    get:
+      tags: [ClubModalities]
+      operationId: getModalityGpxTrack
+      summary: Obté la geometria i perfil altimètric del track GPX per a Leaflet
+      description: |
+        US-CLB-04 (Q3-A). Retorna els punts simplificats del track (amb `dist_km` acumulada i `ele` opcional),
+        els límits `bounds` per a `fitBounds` i el resum d'estadístiques.
+        Acotat al tenant i visibilitat (`esborrany` o sense GPX → `404` per a `athlete`).
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ModalityId'
+      responses:
+        '200':
+          description: Track GPX processat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubModalityGpxTrackResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /club/events/{event_id}/registrations:
+    get:
+      tags: [ClubRegistrations]
+      operationId: listClubEventRegistrations
+      summary: Llista els participants inscrits a un esdeveniment
+      description: |
+        US-CLB-06 (Q4-A). Exposa únicament `id`, `user_id`, `nom`, `cognoms`, `role`, `modality_id`,
+        `modality_nom`, `modality_color_hex` i `created_at` (mai email ni dades personals sensibles).
+        Acotat al tenant i visibilitat (`esborrany` → `404` per a `athlete`).
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - name: modality_id
+          in: query
+          required: false
+          description: Filtra la llista `items` per una modalitat concreta (els recomptes totals i `by_modality` sempre reflecteixen el global de l'esdeveniment)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Llista de participants i recomptes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubRegistrationListResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /club/events/{event_id}/registrations/me:
+    post:
+      tags: [ClubRegistrations]
+      operationId: registerCurrentUser
+      summary: Inscriu l'usuari autenticat a una modalitat de l'esdeveniment
+      description: |
+        US-CLB-05 (Q1-A, Q4-A). Accessible per a `athlete` i `coach`.
+        Només permès si `estat = oberta` (`409 EVENT_NOT_OPEN`).
+        Control atòmic de `limit_places` a BD (`409 EVENT_FULL`).
+        Màxim 1 inscripció activa per usuari i esdeveniment (`409 ALREADY_REGISTERED`).
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterClubEventRequest'
+      responses:
+        '201':
+          description: Inscripció creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubParticipant'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+    put:
+      tags: [ClubRegistrations]
+      operationId: updateCurrentUserRegistration
+      summary: Canvia la modalitat de la inscripció de l'usuari autenticat
+      description: |
+        US-CLB-05 (Q1-A). Accessible per a `athlete` i `coach`.
+        Només permès si `estat = oberta` (`409 EVENT_NOT_OPEN`). No allibera plaça en canviar de modalitat.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterClubEventRequest'
+      responses:
+        '200':
+          description: Inscripció actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubParticipant'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+    delete:
+      tags: [ClubRegistrations]
+      operationId: cancelCurrentUserRegistration
+      summary: Cancel·la la inscripció de l'usuari autenticat
+      description: |
+        US-CLB-05 (Q1-A). Accessible per a `athlete` i `coach`.
+        Només permès si `estat = oberta` (`409 EVENT_NOT_OPEN`).
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '204':
+          description: Inscripció cancel·lada
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /club/events/{event_id}/registrations/{registration_id}:
+    patch:
+      tags: [ClubRegistrations]
+      operationId: coachUpdateRegistrationModality
+      summary: Canvia la modalitat d'un participant inscrit (`coach`)
+      description: |
+        US-CLB-05, US-CLB-06 (Q1-A). Permès a `coach` sobre qualsevol participant del mateix esdeveniment i tenant.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/RegistrationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClubRegistrationRequest'
+      responses:
+        '200':
+          description: Modalitat del participant actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubParticipant'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    delete:
+      tags: [ClubRegistrations]
+      operationId: coachRemoveRegistration
+      summary: Retira la inscripció d'un participant (`coach`)
+      description: |
+        US-CLB-05, US-CLB-06 (Q1-A). Només `coach`. Cross-tenant → `404`.
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/RegistrationId'
+      responses:
+        '204':
+          description: Participant retirat de l'esdeveniment
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    EventId:
+      name: event_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ModalityId:
+      name: modality_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RegistrationId:
+      name: registration_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Dades invàlides o regla de validació incomplerta
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: No autenticat o token invàlid/expirat
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Permisos insuficients per a aquesta operació
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Recurs no trobat o fora de l'abast del tenant/rol
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Conflicte de negoci (EVENT_HAS_REGISTRATIONS, MODALITY_HAS_REGISTRATIONS, EVENT_REQUIRES_MODALITY, EVENT_NOT_OPEN, EVENT_FULL, ALREADY_REGISTERED)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge5MB:
+      description: Fitxer massa gran (màxim 5 MB)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge10MB:
+      description: Fitxer massa gran (màxim 10 MB)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+
+    ClubEventType:
+      type: string
+      enum: [sortida, cursa, esdeveniment]
+
+    ClubEventStatus:
+      type: string
+      enum: [esborrany, oberta, tancada, realitzada]
+
+    ClubSport:
+      type: string
+      enum:
+        - running
+        - trail
+        - ciclisme
+        - btt
+        - gravel
+        - natacio
+        - triatlo
+        - senderisme
+        - altres
+
+    ClubModalityLevel:
+      type: string
+      enum: [iniciacio, intermedi, avancat, obert]
+
+    ClubEventTimeScope:
+      type: string
+      enum: [propers, passats, tots]
+
+    ClubParticipantRole:
+      type: string
+      enum: [coach, athlete]
+
+    ClubModalitySummary:
+      type: object
+      required: [id, nom, color_hex, nivell, has_gpx, ordre]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        color_hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        distancia_km:
+          type: [number, 'null']
+          minimum: 0
+        desnivell_positiu:
+          type: [integer, 'null']
+          minimum: 0
+        nivell:
+          $ref: '#/components/schemas/ClubModalityLevel'
+        has_gpx:
+          type: boolean
+        ordre:
+          type: integer
+          minimum: 0
+
+    ClubEventModality:
+      type: object
+      required:
+        - id
+        - event_id
+        - nom
+        - color_hex
+        - nivell
+        - has_gpx
+        - has_elevation
+        - ordre
+        - registrations_count
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        event_id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        color_hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        distancia_km:
+          type: [number, 'null']
+          minimum: 0
+        desnivell_positiu:
+          type: [integer, 'null']
+          minimum: 0
+        nivell:
+          $ref: '#/components/schemas/ClubModalityLevel'
+        enllac_extern:
+          type: [string, 'null']
+        gpx_filename:
+          type: [string, 'null']
+        gpx_size_bytes:
+          type: [integer, 'null']
+          minimum: 0
+        gpx_url:
+          type: [string, 'null']
+        has_gpx:
+          type: boolean
+        has_elevation:
+          type: boolean
+        ordre:
+          type: integer
+          minimum: 0
+        registrations_count:
+          type: integer
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ClubModalityListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClubEventModality'
+
+    MyClubRegistration:
+      type: object
+      required: [id, modality_id, modality_nom, modality_color_hex, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        modality_id:
+          type: string
+          format: uuid
+        modality_nom:
+          type: string
+        modality_color_hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        created_at:
+          type: string
+          format: date-time
+
+    ClubEventSummary:
+      type: object
+      required:
+        - id
+        - tipus
+        - titol
+        - esport
+        - data_hora
+        - estat
+        - has_gpx
+        - modalities
+        - registrations_count
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipus:
+          $ref: '#/components/schemas/ClubEventType'
+        titol:
+          type: string
+        esport:
+          $ref: '#/components/schemas/ClubSport'
+        data_hora:
+          type: string
+          format: date-time
+        punt_trobada:
+          type: [string, 'null']
+        limit_places:
+          type: [integer, 'null']
+          minimum: 1
+        portada_url:
+          type: [string, 'null']
+        estat:
+          $ref: '#/components/schemas/ClubEventStatus'
+        has_gpx:
+          type: boolean
+        modalities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClubModalitySummary'
+        registrations_count:
+          type: integer
+          minimum: 0
+        spots_remaining:
+          type: [integer, 'null']
+          minimum: 0
+        my_registration:
+          oneOf:
+            - $ref: '#/components/schemas/MyClubRegistration'
+            - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ClubEventListResponse:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClubEventSummary'
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          enum: [10, 20, 50]
+
+    ClubEventDetail:
+      type: object
+      required:
+        - id
+        - tipus
+        - titol
+        - descripcio
+        - esport
+        - data_hora
+        - estat
+        - modalities
+        - registrations_count
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipus:
+          $ref: '#/components/schemas/ClubEventType'
+        titol:
+          type: string
+        descripcio:
+          type: string
+        esport:
+          $ref: '#/components/schemas/ClubSport'
+        data_hora:
+          type: string
+          format: date-time
+        punt_trobada:
+          type: [string, 'null']
+        google_maps_url:
+          type: [string, 'null']
+        limit_places:
+          type: [integer, 'null']
+          minimum: 1
+        portada_url:
+          type: [string, 'null']
+        estat:
+          $ref: '#/components/schemas/ClubEventStatus'
+        modalities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClubEventModality'
+        registrations_count:
+          type: integer
+          minimum: 0
+        spots_remaining:
+          type: [integer, 'null']
+          minimum: 0
+        my_registration:
+          oneOf:
+            - $ref: '#/components/schemas/MyClubRegistration'
+            - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateClubModalityRequest:
+      type: object
+      required: [nom, color_hex, nivell]
+      properties:
+        nom:
+          type: string
+          minLength: 2
+          maxLength: 120
+        color_hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        distancia_km:
+          type: [number, 'null']
+          minimum: 0
+        desnivell_positiu:
+          type: [integer, 'null']
+          minimum: 0
+        nivell:
+          $ref: '#/components/schemas/ClubModalityLevel'
+        enllac_extern:
+          type: [string, 'null']
+          format: uri
+          maxLength: 1000
+        ordre:
+          type: integer
+          minimum: 0
+
+    UpdateClubModalityRequest:
+      type: object
+      required: [nom, color_hex, nivell]
+      properties:
+        nom:
+          type: string
+          minLength: 2
+          maxLength: 120
+        color_hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        distancia_km:
+          type: [number, 'null']
+          minimum: 0
+        desnivell_positiu:
+          type: [integer, 'null']
+          minimum: 0
+        nivell:
+          $ref: '#/components/schemas/ClubModalityLevel'
+        enllac_extern:
+          type: [string, 'null']
+          format: uri
+          maxLength: 1000
+        ordre:
+          type: integer
+          minimum: 0
+
+    ReorderClubModalitiesRequest:
+      type: object
+      required: [modality_ids]
+      properties:
+        modality_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+
+    CreateClubEventRequest:
+      type: object
+      required: [tipus, titol, esport, data_hora]
+      properties:
+        tipus:
+          $ref: '#/components/schemas/ClubEventType'
+        titol:
+          type: string
+          minLength: 2
+          maxLength: 200
+        descripcio:
+          type: string
+          maxLength: 10000
+          default: ''
+        esport:
+          $ref: '#/components/schemas/ClubSport'
+        data_hora:
+          type: string
+          format: date-time
+        punt_trobada:
+          type: [string, 'null']
+          maxLength: 250
+        google_maps_url:
+          type: [string, 'null']
+          format: uri
+          maxLength: 1000
+        limit_places:
+          type: [integer, 'null']
+          minimum: 1
+        estat:
+          $ref: '#/components/schemas/ClubEventStatus'
+          default: esborrany
+        modalities:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/CreateClubModalityRequest'
+
+    UpdateClubEventRequest:
+      type: object
+      required: [tipus, titol, esport, data_hora, estat]
+      properties:
+        tipus:
+          $ref: '#/components/schemas/ClubEventType'
+        titol:
+          type: string
+          minLength: 2
+          maxLength: 200
+        descripcio:
+          type: string
+          maxLength: 10000
+          default: ''
+        esport:
+          $ref: '#/components/schemas/ClubSport'
+        data_hora:
+          type: string
+          format: date-time
+        punt_trobada:
+          type: [string, 'null']
+          maxLength: 250
+        google_maps_url:
+          type: [string, 'null']
+          format: uri
+          maxLength: 1000
+        limit_places:
+          type: [integer, 'null']
+          minimum: 1
+        estat:
+          $ref: '#/components/schemas/ClubEventStatus'
+
+    UpdateClubEventStatusRequest:
+      type: object
+      required: [estat]
+      properties:
+        estat:
+          $ref: '#/components/schemas/ClubEventStatus'
+
+    UploadClubEventCoverResponse:
+      type: object
+      required: [portada_url]
+      properties:
+        portada_url:
+          type: string
+
+    UploadModalityGpxResponse:
+      type: object
+      required: [modality, auto_filled_distance, auto_filled_elevation_gain]
+      properties:
+        modality:
+          $ref: '#/components/schemas/ClubEventModality'
+        auto_filled_distance:
+          type: boolean
+        auto_filled_elevation_gain:
+          type: boolean
+
+    GpxTrackPoint:
+      type: object
+      required: [lat, lon, dist_km]
+      properties:
+        lat:
+          type: number
+        lon:
+          type: number
+        ele:
+          type: [number, 'null']
+        dist_km:
+          type: number
+          minimum: 0
+
+    GpxBounds:
+      type: object
+      required: [min_lat, min_lon, max_lat, max_lon]
+      properties:
+        min_lat:
+          type: number
+        min_lon:
+          type: number
+        max_lat:
+          type: number
+        max_lon:
+          type: number
+
+    GpxTrackSummary:
+      type: object
+      required: [distance_km, has_elevation, points_count]
+      properties:
+        distance_km:
+          type: number
+          minimum: 0
+        elevation_gain_m:
+          type: [integer, 'null']
+          minimum: 0
+        min_elevation_m:
+          type: [number, 'null']
+        max_elevation_m:
+          type: [number, 'null']
+        has_elevation:
+          type: boolean
+        points_count:
+          type: integer
+          minimum: 1
+
+    ClubModalityGpxTrackResponse:
+      type: object
+      required: [modality_id, nom, color_hex, summary, bounds, points]
+      properties:
+        modality_id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        color_hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        summary:
+          $ref: '#/components/schemas/GpxTrackSummary'
+        bounds:
+          $ref: '#/components/schemas/GpxBounds'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/GpxTrackPoint'
+
+    ClubModalityRegistrationCount:
+      type: object
+      required: [modality_id, modality_nom, modality_color_hex, count]
+      properties:
+        modality_id:
+          type: string
+          format: uuid
+        modality_nom:
+          type: string
+        modality_color_hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        count:
+          type: integer
+          minimum: 0
+
+    ClubParticipant:
+      type: object
+      required:
+        - id
+        - user_id
+        - nom
+        - cognoms
+        - role
+        - modality_id
+        - modality_nom
+        - modality_color_hex
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        cognoms:
+          type: string
+        role:
+          $ref: '#/components/schemas/ClubParticipantRole'
+        modality_id:
+          type: string
+          format: uuid
+        modality_nom:
+          type: string
+        modality_color_hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        created_at:
+          type: string
+          format: date-time
+
+    ClubRegistrationListResponse:
+      type: object
+      required: [total, by_modality, items]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        limit_places:
+          type: [integer, 'null']
+          minimum: 1
+        spots_remaining:
+          type: [integer, 'null']
+          minimum: 0
+        by_modality:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClubModalityRegistrationCount'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClubParticipant'
+
+    RegisterClubEventRequest:
+      type: object
+      required: [modality_id]
+      properties:
+        modality_id:
+          type: string
+          format: uuid
+
+    UpdateClubRegistrationRequest:
+      type: object
+      required: [modality_id]
+      properties:
+        modality_id:
+          type: string
+          format: uuid

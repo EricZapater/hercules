@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Editor de lliçó (Web) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand { font-weight: 800; font-size: 15px; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px; background: var(--primary); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+  }
+  .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .nav-links .active { color: var(--primary); font-weight: 700; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 24px 24px 64px; }
+  .breadcrumb { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 0 0 4px; font-size: 23px; font-weight: 700; }
+  h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+  h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+  .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-danger-outline { color: var(--error-fg); border-color: var(--error-bd); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-icon { padding: 4px 7px; font-size: 12px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .helper { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+  label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155; }
+  .input {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .input.error { border-color: var(--error-fg); background: var(--error-bg); }
+  .error-text { font-size: 11px; color: var(--error-fg); margin-top: 4px; font-weight: 600; }
+  .grid-meta { display: grid; grid-template-columns: 2fr 1.2fr 0.6fr; gap: 14px; margin-bottom: 14px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--success-bd);
+    background: var(--success-bg);
+    color: var(--success-fg);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .toggle-dot { width: 12px; height: 12px; border-radius: 999px; background: var(--success-fg); display: inline-block; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+  }
+  .chip-tag { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+  .chip-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .chip-success { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .chip-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .md-editor {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .md-toolbar {
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .md-pane {
+    padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: #fff;
+    min-height: 170px;
+    white-space: pre-wrap;
+    color: #1e293b;
+  }
+  .md-preview {
+    padding: 12px 14px;
+    background: #f8fafc;
+    min-height: 170px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .md-preview h4 { margin: 0 0 8px; font-size: 15px; }
+  .md-preview ul { margin: 6px 0 0 18px; padding: 0; }
+  .cover-box {
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    background: #f8fafc;
+    flex-wrap: wrap;
+  }
+  .cover-preview {
+    width: 190px;
+    height: 110px;
+    border-radius: 8px;
+    background: #ccfbf1;
+    border: 1px solid #99f6e4;
+    color: #115e59;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .media-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .media-item:last-child { margin-bottom: 0; }
+  .media-meta { flex: 1; min-width: 240px; }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill { height: 100%; background: var(--secondary); width: 64%; }
+  .gallery-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .gallery-img {
+    height: 92px;
+    background: #dbeafe;
+    color: #1e3a8a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .gallery-body { padding: 10px; }
+  .checklist-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: #fff;
+  }
+  .alert {
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .alert-success { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); }
+  .alert-error { background: var(--error-bg); border-color: var(--error-bd); color: var(--error-fg); }
+  .alert-info { background: var(--info-bg); border-color: var(--info-bd); color: var(--info-fg); }
+  .section-label {
+    margin: 34px 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 20px;
+  }
+  .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  @media (max-width: 900px) {
+    .grid-meta, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC — Checkpoint 2</strong> · Mòdul <code>academy</code> · <code>academy-lesson-editor-web.html</code> (Web · Coach / Admin)</span>
+  <span>Estil provisional neutre proper a MUI · Sense lògica ni interactivitat real</span>
+</div>
+
+<header class="app-bar">
+  <div class="brand">
+    <span class="brand-mark">CE</span>
+    <span>Club Esportiu Vallès</span>
+  </div>
+  <nav class="nav-links">
+    <span>Atletes</span>
+    <span>Disponibilitat</span>
+    <span>Formularis</span>
+    <span class="active">Acadèmia</span>
+    <span>Facturació</span>
+  </nav>
+  <div style="font-size:12px;color:var(--muted);">Marc Soler · Coach</div>
+</header>
+
+<main class="container">
+  <div class="breadcrumb">Acadèmia / Lliçons / Editar lliçó</div>
+  <div class="page-header">
+    <div>
+      <h1>Tècnica de respiració en cursa de muntanya</h1>
+      <p class="subtitle">Prepara el contingut Markdown, els recursos multimèdia (R2 / YouTube / Vimeo) i el checklist opcional.</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <span class="toggle-pill"><span class="toggle-dot"></span> Publicada</span>
+      <span class="btn">Seguiment</span>
+      <span class="btn">Tornar</span>
+      <span class="btn btn-primary">Desar canvis</span>
+    </div>
+  </div>
+
+  <!-- 1. Metadades -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>1. Metadades de la lliçó</h2>
+        <p class="helper">La categoria és obligatòria (Q2-C). Els tags es normalitzen automàticament en minúscules.</p>
+      </div>
+    </div>
+    <div class="grid-meta">
+      <div>
+        <label>Títol de la lliçó *</label>
+        <div class="input">Tècnica de respiració en cursa de muntanya</div>
+      </div>
+      <div>
+        <label>Categoria * (obligatòria)</label>
+        <div class="input"><span>Tècnica i biomecànica</span><span>▾</span></div>
+      </div>
+      <div>
+        <label>Ordre</label>
+        <div class="input">1</div>
+      </div>
+    </div>
+    <div>
+      <label>Tags</label>
+      <div class="input" style="justify-content:flex-start;gap:6px;flex-wrap:wrap;">
+        <span class="chip chip-tag">#trail ×</span>
+        <span class="chip chip-tag">#tècnica ×</span>
+        <span class="chip chip-tag">#respiració ×</span>
+        <span style="color:var(--muted);font-size:12px;">Afegeix un tag i prem Enter...</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Contingut Markdown -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>2. Contingut (Markdown)</h2>
+        <p class="helper">Previsualització segura: l'HTML cru queda deshabilitat i només s'admeten enllaços <code>http</code> / <code>https</code>.</p>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <span class="btn btn-sm btn-primary">Vista dividida</span>
+        <span class="btn btn-sm">Només editor</span>
+        <span class="btn btn-sm">Només vista prèvia</span>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="md-editor">
+        <div class="md-toolbar">
+          <span><strong>B</strong> &nbsp; <em>I</em> &nbsp; H2 &nbsp; • Llista &nbsp; Enllaç &nbsp; Cita</span>
+          <span>Markdown</span>
+        </div>
+        <div class="md-pane">## Objectiu principal
+Mantenir un ritme respiratori coordinat amb la cadència en pujades sostingudes.
+
+- **Pujada suau:** patró 3:2
+- **Pujada tècnica:** patró 2:2 amb expiració activa
+- Evita bloquejar les espatlles
+
+[Estudi de referència](https://example.org/respiracio)</div>
+      </div>
+      <div class="md-preview">
+        <h4>Objectiu principal</h4>
+        <p style="margin:0 0 8px;">Mantenir un ritme respiratori coordinat amb la cadència en pujades sostingudes.</p>
+        <ul>
+          <li><strong>Pujada suau:</strong> patró 3:2</li>
+          <li><strong>Pujada tècnica:</strong> patró 2:2 amb expiració activa</li>
+          <li>Evita bloquejar les espatlles</li>
+        </ul>
+        <p style="margin:10px 0 0;color:var(--info-fg);text-decoration:underline;">Estudi de referència</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Portada -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>3. Imatge de portada</h2>
+        <p class="helper">Cloudflare R2 (<code>tenants/&lt;tenant_id&gt;/academy/</code>) · Formats: JPEG, PNG o WebP · Màx. <strong>5 MB</strong>.</p>
+      </div>
+    </div>
+    <div class="cover-box">
+      <div class="cover-preview">
+        <span>PORTADA ACTUAL</span>
+        <span style="font-weight:400;font-size:11px;margin-top:4px;">1280 × 720 · 420 KB</span>
+      </div>
+      <div style="flex:1;min-width:220px;">
+        <div style="font-weight:700;">portada-respiracio.webp</div>
+        <div class="helper">image/webp · Pujada a R2 el 22/12/2026</div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <span class="btn btn-sm">Substituir portada</span>
+          <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Vídeos múltiples (Q3-A) -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>4. Vídeos de la lliçó (múltiples i ordenables)</h2>
+        <p class="helper">URL externa (<strong>YouTube / Vimeo</strong>) o pujada a Cloudflare R2 via URL pre-signada de <strong>15 min</strong> (MP4, WebM, MOV · màx. <strong>500 MB</strong>) — <strong>Q3-A</strong>.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <span class="btn btn-sm">+ Enllaç YouTube / Vimeo</span>
+        <span class="btn btn-sm btn-primary">+ Pujar vídeo a R2</span>
+      </div>
+    </div>
+
+    <div class="media-item">
+      <div style="display:flex;gap:4px;">
+        <span class="btn btn-icon">↑</span>
+        <span class="btn btn-icon">↓</span>
+      </div>
+      <div class="media-meta">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <strong>Exercici pràctic en cinta inclinada</strong>
+          <span class="chip chip-info">YouTube embed</span>
+        </div>
+        <div class="helper code">https://www.youtube.com/watch?v=dQw4w9WgXcQ</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <span class="btn btn-sm">Editar</span>
+        <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+      </div>
+    </div>
+
+    <div class="media-item">
+      <div style="display:flex;gap:4px;">
+        <span class="btn btn-icon">↑</span>
+        <span class="btn btn-icon">↓</span>
+      </div>
+      <div class="media-meta">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <strong>Explicació respiració diafragmàtica</strong>
+          <span class="chip chip-success">R2 · MP4</span>
+          <span class="helper">84 MB</span>
+        </div>
+        <div class="helper">Llest per reproduir · URL pre-signada confirmada</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <span class="btn btn-sm">Editar</span>
+        <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+      </div>
+    </div>
+
+    <div class="media-item" style="background:#f8fafc;">
+      <div class="media-meta">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong>Pujant «demo-pujada-roc.mp4» a Cloudflare R2…</strong>
+          <span class="chip chip-warn">64% · 128 MB / 200 MB</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+        <div class="helper">URL pre-signada vàlida 15 min · En acabar es confirmarà el registre a la lliçó.</div>
+      </div>
+      <span class="btn btn-sm">Cancel·lar</span>
+    </div>
+  </section>
+
+  <!-- 5. Galeria i Documents -->
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>5. Galeria d'imatges</h2>
+          <p class="helper">JPEG, PNG, WebP · màx. <strong>5 MB</strong> cadascuna · peu opcional.</p>
+        </div>
+        <span class="btn btn-sm">+ Afegir imatges</span>
+      </div>
+      <div class="grid-3">
+        <div class="gallery-card">
+          <div class="gallery-img">IMG 1</div>
+          <div class="gallery-body">
+            <div style="font-size:12px;font-weight:600;">Postura correcta</div>
+            <div style="display:flex;gap:4px;margin-top:8px;">
+              <span class="btn btn-icon">←</span>
+              <span class="btn btn-icon">→</span>
+              <span class="btn btn-icon btn-danger-outline">×</span>
+            </div>
+          </div>
+        </div>
+        <div class="gallery-card">
+          <div class="gallery-img" style="background:#ccfbf1;color:#115e59;">IMG 2</div>
+          <div class="gallery-body">
+            <div style="font-size:12px;font-weight:600;">Posició espatlles</div>
+            <div style="display:flex;gap:4px;margin-top:8px;">
+              <span class="btn btn-icon">←</span>
+              <span class="btn btn-icon">→</span>
+              <span class="btn btn-icon btn-danger-outline">×</span>
+            </div>
+          </div>
+        </div>
+        <div class="gallery-card" style="border-style:dashed;display:flex;align-items:center;justify-content:center;min-height:142px;background:#f8fafc;color:var(--muted);font-size:12px;text-align:center;padding:8px;">
+          + Pujar nova imatge
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>6. Documents adjunts</h2>
+          <p class="helper">PDF, DOCX, XLSX, PPTX, TXT, CSV · màx. <strong>20 MB</strong>.</p>
+        </div>
+        <span class="btn btn-sm">+ Pujar document</span>
+      </div>
+      <div class="media-item">
+        <div class="media-meta">
+          <strong>fitxa-exercicis-respiracio.pdf</strong>
+          <div class="helper">application/pdf · 1,4 MB</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <span class="btn btn-sm">Descarregar</span>
+          <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+        </div>
+      </div>
+      <div class="media-item">
+        <div class="media-meta">
+          <strong>taula-cadencia-pendents.xlsx</strong>
+          <div class="helper">XLSX · 320 KB</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <span class="btn btn-sm">Descarregar</span>
+          <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 7. Checklist -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>7. Checklist accionable (opcional)</h2>
+        <p class="helper">Els atletes poden marcar cada ítem. El marcatge de la lliçó com a <strong>completada</strong> és sempre manual i independent d'aquest checklist (<strong>Q4-A</strong>).</p>
+      </div>
+      <span class="btn btn-sm">+ Afegir ítem</span>
+    </div>
+    <div class="checklist-row">
+      <span class="btn btn-icon">↑</span><span class="btn btn-icon">↓</span>
+      <span class="code">1.</span>
+      <div class="input" style="flex:1;">Practicar 10 min de respiració diafragmàtica en repòs</div>
+      <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+    </div>
+    <div class="checklist-row">
+      <span class="btn btn-icon">↑</span><span class="btn btn-icon">↓</span>
+      <span class="code">2.</span>
+      <div class="input" style="flex:1;">Provar el patró 3:2 durant l'escalfament</div>
+      <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+    </div>
+    <div class="checklist-row">
+      <span class="btn btn-icon">↑</span><span class="btn btn-icon">↓</span>
+      <span class="code">3.</span>
+      <div class="input" style="flex:1;">Anotar sensacions a la disponibilitat setmanal</div>
+      <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+    </div>
+  </section>
+
+  <!-- Estats secundaris -->
+  <div class="section-label">Estats secundaris — Notificació d'èxit i errors de validació (400)</div>
+
+  <div class="alert alert-success">
+    <strong>Lliçó desada correctament.</strong> Els canvis ja estan publicats i disponibles per als atletes del club.
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:10px;">Errors de validació abans de desar / pujar fitxers</h3>
+    <div class="grid-2">
+      <div>
+        <label>Categoria * (Q2-C)</label>
+        <div class="input error"><span>Selecciona una categoria...</span><span>▾</span></div>
+        <div class="error-text">400: la categoria és obligatòria per crear o desar una lliçó.</div>
+      </div>
+      <div>
+        <label>URL de vídeo extern</label>
+        <div class="input error">https://servidor-desconegut.example/video.html</div>
+        <div class="error-text">400: només s'admeten URLs vàlides de YouTube o Vimeo.</div>
+      </div>
+    </div>
+    <div class="alert alert-error" style="margin-top:14px;margin-bottom:0;">
+      <strong>Fitxer rebutjat:</strong> <code>animacio.svg</code> no és un format permès per a imatges (només JPEG, PNG o WebP fins a 5 MB). Per a vídeos R2 només s'admeten MP4, WebM o MOV fins a 500 MB.
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,9 @@
+DROP TABLE IF EXISTS academy_athlete_checklist_progress;
+DROP TABLE IF EXISTS academy_athlete_progress;
+DROP TABLE IF EXISTS academy_lesson_checklist_items;
+DROP TABLE IF EXISTS academy_video_upload_tokens;
+DROP TABLE IF EXISTS academy_lesson_videos;
+DROP TABLE IF EXISTS academy_lesson_documents;
+DROP TABLE IF EXISTS academy_lesson_images;
+DROP TABLE IF EXISTS academy_lessons;
+DROP TABLE IF EXISTS academy_categories;

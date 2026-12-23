@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mockup — Athlete Detail (Web) · Hercules</title>
+    <style>
+      :root {
+        --primary: #1e3a5f;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --success-bg: #ecfdf5;
+        --success-fg: #047857;
+        --success-bd: #a7f3d0;
+        --warn-bg: #fffbeb;
+        --warn-fg: #b45309;
+        --warn-bd: #fde68a;
+        --error-bg: #fef2f2;
+        --error-fg: #b91c1c;
+        --error-bd: #fecaca;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .mockup-banner {
+        background: #f1f5f9;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+        padding: 8px 24px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .app-bar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 0 24px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .container { max-width: 1080px; margin: 0 auto; padding: 28px 24px 64px; }
+      .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      h1 { margin: 0 0 6px; font-size: 24px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+      .chip {
+        display: inline-flex;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid var(--border);
+      }
+      .chip-active { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+      .chip-inactive { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+      .chip-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+      .chip-info { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+      }
+      .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+      .btn-danger-outline { color: var(--error-fg); border-color: var(--error-bd); }
+      .tabs {
+        display: flex;
+        gap: 20px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 20px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .tab { padding: 10px 4px; color: var(--muted); }
+      .tab-active { color: var(--primary); border-bottom: 2px solid var(--primary); margin-bottom: -1px; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 22px;
+        margin-bottom: 18px;
+      }
+      .card h2 { margin: 0 0 4px; font-size: 16px; }
+      .card-desc { margin: 0 0 16px; font-size: 12px; color: var(--muted); }
+      .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+      .input {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 9px 12px;
+        font-size: 13px;
+        background: var(--surface);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .input-disabled { background: #f8fafc; color: var(--muted); }
+      .textarea { min-height: 70px; align-items: flex-start; }
+      .helper { font-size: 11px; color: var(--muted); margin-top: 4px; }
+      .alert { padding: 10px 12px; border-radius: 8px; border: 1px solid; font-size: 12px; margin-top: 12px; }
+      .alert-success { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+      .alert-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+      th { font-size: 11px; text-transform: uppercase; color: var(--muted); background: #f8fafc; }
+      tr:last-child td { border-bottom: none; }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-banner">
+      <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>athlete</code> · Pantalla: <code>athlete-detail-web</code> (US-ATH-03..06, US-ATH-08)</span>
+      <span>Estil neutre provisional · Es mostren les 3 pestanyes desplegades per facilitar la revisió del Checkpoint 2</span>
+    </div>
+
+    <header class="app-bar">
+      <strong style="color:var(--primary);">‹ Tornar a Atletes</strong>
+      <span style="font-size:12px;color:var(--muted);">coach · Admin del club</span>
+    </header>
+
+    <main class="container">
+      <div class="header-row">
+        <div>
+          <h1>Laia Pujol Ferrer <span class="chip chip-active">Actiu</span></h1>
+          <p class="subtitle">laia.pujol@exemple.cat · Entrenador assignat: <strong>Marta Soler</strong></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="btn">Enviar reset contrasenya</span>
+          <span class="btn btn-danger-outline">Desactivar atleta</span>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <span class="tab tab-active">1. Dades personals</span>
+        <span class="tab">2. Historial d'estats</span>
+        <span class="tab">3. Dades econòmiques i fiscals (Admin del club)</span>
+      </div>
+
+      <!-- PESTANYA 1: DADES PERSONALS -->
+      <section class="card">
+        <h2>Pestanya 1 · Dades personals i notes internes</h2>
+        <p class="card-desc">L'email és només lectura (l'atleta el pot canviar amb verificació des del seu perfil).</p>
+
+        <div class="row-2">
+          <div class="field"><label>Nom *</label><div class="input">Laia</div></div>
+          <div class="field"><label>Cognoms</label><div class="input">Pujol Ferrer</div></div>
+        </div>
+        <div class="row-3">
+          <div class="field"><label>Email (només lectura)</label><div class="input input-disabled">laia.pujol@exemple.cat</div></div>
+          <div class="field"><label>Data de naixement</label><div class="input"><span>1994-05-14</span><span>📅</span></div></div>
+          <div class="field"><label>Idioma</label><div class="input"><span>Català (ca)</span><span>▾</span></div></div>
+        </div>
+        <div class="field">
+          <label>Notes internes de l'entrenador <span class="chip chip-warn" style="margin-left:6px;padding:1px 7px;font-size:10px;">Privat · invisible per a l'atleta</span></label>
+          <div class="input textarea">Historial de tendinitis rotuliana lleu. Prioritzar treball de força excèntrica.</div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;">
+          <span class="btn btn-primary">Desar dades personals</span>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;" />
+
+        <h2>Reassignar entrenador (exclusiu Admin del club)</h2>
+        <p class="card-desc">Només entrenadors actius del mateix club. Quedarà registrat a l'historial.</p>
+        <div class="row-2">
+          <div class="field"><label>Nou entrenador *</label><div class="input"><span>Pau Ribas</span><span>▾</span></div></div>
+          <div class="field"><label>Observacions (opcional)</label><div class="input">Canvi de grup per horaris</div></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <span class="btn">Reassignar entrenador</span>
+        </div>
+
+        <div class="alert alert-success">
+          S'ha enviat un enllaç de restabliment de contrasenya a <strong>laia.pujol@exemple.cat</strong> (no pots veure ni establir la seva contrasenya).
+        </div>
+      </section>
+
+      <!-- PESTANYA 2: HISTORIAL D'ESTATS -->
+      <section class="card">
+        <h2>Pestanya 2 · Historial d'estats</h2>
+        <p class="card-desc">Registre cronològic invers de canvis d'estat i reassignacions (soft-delete).</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Acció</th>
+              <th>Motiu</th>
+              <th>Observacions</th>
+              <th>Fet per</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>20/12/2026 09:15</td>
+              <td><span class="chip chip-active">activated</span></td>
+              <td>—</td>
+              <td>Alta mèdica confirmada</td>
+              <td>Marta Soler</td>
+            </tr>
+            <tr>
+              <td>10/11/2026 18:40</td>
+              <td><span class="chip chip-inactive">deactivated</span></td>
+              <td><span class="chip chip-warn">Lesió</span></td>
+              <td>Esquinç de turmell grau II</td>
+              <td>Marta Soler</td>
+            </tr>
+            <tr>
+              <td>01/10/2026 11:05</td>
+              <td><span class="chip chip-info">coach_reassigned</span></td>
+              <td>—</td>
+              <td>Assignat a Marta Soler</td>
+              <td>Marta Soler</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- PESTANYA 3: DADES ECONÒMIQUES I FISCALS -->
+      <section class="card">
+        <h2>Pestanya 3 · Dades econòmiques i fiscals (exclusiu Admin del club)</h2>
+        <p class="card-desc">Dades utilitzades per emetre factures de venda (Èpica 4).</p>
+
+        <div class="row-3">
+          <div class="field"><label>Nom fiscal</label><div class="input">Laia Pujol Ferrer</div></div>
+          <div class="field"><label>Tipus ID fiscal</label><div class="input"><span>NIF</span><span>▾</span></div></div>
+          <div class="field"><label>NIF / CIF</label><div class="input">12345678Z</div></div>
+        </div>
+        <div class="row-3">
+          <div class="field"><label>Adreça</label><div class="input">C/ Major 12, 2n 1a</div></div>
+          <div class="field"><label>CP / Població</label><div class="input">08470 · Sant Celoni</div></div>
+          <div class="field"><label>Província / País / Telèfon</label><div class="input">Barcelona · ES · 600111222</div></div>
+        </div>
+        <div class="row-3">
+          <div class="field"><label>Forma de pagament</label><div class="input"><span>Transferència</span><span>▾</span></div></div>
+          <div class="field"><label>IBAN (opcional)</label><div class="input">ES91 2100 0418 4502 0005 1332</div></div>
+          <div class="field">
+            <label>Article / Quota assignat</label>
+            <div class="input input-disabled"><span>Sense assignar (Èpica 4)</span><span>▾</span></div>
+          </div>
+        </div>
+
+        <div class="alert alert-warn" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <span><strong>☑ Facturació pausada</strong> — Pausat per <strong>Marta Soler</strong> el 15/12/2026</span>
+          <span class="btn btn-sm">Reprendre</span>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+          <span class="btn btn-primary">Desar dades econòmiques</span>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

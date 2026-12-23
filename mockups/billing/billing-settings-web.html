@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Configuració de facturació (Web) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .nav-links .active { color: var(--primary); font-weight: 700; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+  .subtitle { margin: 0; color: var(--muted); }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+  }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-danger-outline { color: var(--error-fg); border-color: var(--error-bd); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .card-pad { padding: 20px; }
+  .card-head {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .card-head h2 { margin: 0; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th {
+    background: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  tr:last-child td { border-bottom: none; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .chip-active { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .chip-inactive { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .chip-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .chip-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+  .chip-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #334155; }
+  .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .section-label {
+    margin: 28px 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .states-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .state-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .state-card h3 { margin: 0 0 10px; font-size: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .field label { display: block; font-size: 11px; font-weight: 600; color: #334155; margin-bottom: 3px; }
+  .input {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .input-disabled { background: #f8fafc; color: var(--muted); }
+  .textarea { min-height: 58px; align-items: flex-start; color: #334155; }
+  .helper { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .alert {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .alert-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+  .alert-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .alert-ok { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .alert-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+  .meta-item { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .meta-item span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .meta-item strong { font-size: 13px; word-break: break-all; }
+  .dropzone {
+    border: 2px dashed #cbd5e1;
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    background: #f8fafc;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  @media (max-width: 820px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>billing</code> · Pantalla: <code>billing-settings-web</code> (US-BIL-01, US-BIL-02, US-BIL-03, US-BIL-11)</span>
+  <span>Estil neutre provisional (referència Material / MUI) · Checkpoint 2</span>
+</div>
+<header class="app-bar">
+  <strong style="color:var(--primary);">Club Trail Montseny</strong>
+  <nav class="nav-links">
+    <span>Atletes</span>
+    <span>Disponibilitat</span>
+    <span>Articles</span>
+    <span class="active">Facturació</span>
+    <span>Entrenadors</span>
+    <span>Branding</span>
+    <span>Perfil</span>
+  </nav>
+  <span style="font-size:12px;color:var(--muted);">coach · Admin del club</span>
+</header>
+
+<main class="container">
+  <div class="page-header">
+    <div>
+      <h1>Configuració de facturació</h1>
+      <p class="subtitle">Dades fiscals del club, catàleg d'impostos (IVA), sèries de numeració i certificat digital Veri*factu. Exclusiu Admin del club.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="btn">Factures</span>
+      <span class="btn">Clients</span>
+      <span class="btn">Facturació mensual</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active">Dades fiscals</div>
+    <div class="tab">Impostos (IVA)</div>
+    <div class="tab">Sèries de facturació</div>
+    <div class="tab">Certificat digital</div>
+  </div>
+
+  <!-- Secció 1: Dades fiscals -->
+  <section class="card">
+    <div class="card-head">
+      <h2>1. Dades fiscals del tenant (US-BIL-01)</h2>
+      <span class="chip chip-active">Configuració completa</span>
+    </div>
+    <div class="card-pad">
+      <div class="alert alert-warn">
+        <span><strong>Exemple d'avís si incompleta:</strong> Falten els camps mínims obligatoris (<code>rao_social</code>, <code>nif_cif</code>, <code>adreca</code>, <code>cp</code>, <code>poblacio</code>, <code>pais</code>). No es podran emetre factures (<code>409 BILLING_CONFIG_INCOMPLETE</code>).</span>
+      </div>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div class="field"><label>Raó social *</label><div class="input">Club Trail Montseny AE</div></div>
+        <div class="field"><label>Nom comercial fiscal</label><div class="input">Club Trail Montseny</div></div>
+        <div class="field"><label>NIF / CIF *</label><div class="input">G65432109</div></div>
+      </div>
+      <div class="grid-4" style="margin-bottom:12px;">
+        <div class="field" style="grid-column: span 2;"><label>Adreça *</label><div class="input">C/ del Montseny, 14</div></div>
+        <div class="field"><label>CP *</label><div class="input">08470</div></div>
+        <div class="field"><label>Població *</label><div class="input">Sant Celoni</div></div>
+      </div>
+      <div class="grid-4" style="margin-bottom:12px;">
+        <div class="field"><label>Província</label><div class="input">Barcelona</div></div>
+        <div class="field"><label>País *</label><div class="input"><span>ES</span><span>▾</span></div></div>
+        <div class="field"><label>Email administració</label><div class="input">admin@trailmontseny.cat</div></div>
+        <div class="field"><label>Telèfon</label><div class="input">938 670 123</div></div>
+      </div>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div class="field"><label>IBAN principal</label><div class="input code">ES91 2100 0418 4502 0005 1332</div></div>
+        <div class="field"><label>IVA per defecte</label><div class="input"><span>IVA General (21,00 %)</span><span>▾</span></div></div>
+        <div class="field"><label>Dia límit de pagament (1–31)</label><div class="input">5</div></div>
+      </div>
+      <div class="field">
+        <label>Peu legal de factura</label>
+        <div class="input textarea">Inscrit al Registre d'Entitats Esportives de la Generalitat de Catalunya núm. 18421. Pagament per transferència indicant el número de factura.</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <span class="btn btn-primary">Desar dades fiscals</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Secció 2: Impostos -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>2. Catàleg d'impostos — IVA (US-BIL-02)</h2>
+        <span class="helper">Seed inicial automàtic editable i desactivable per l'Admin del club. Màxim 1 impost per defecte.</span>
+      </div>
+      <span class="btn btn-primary btn-sm">+ Nou impost</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Percentatge</th>
+          <th>Causa d'exempció</th>
+          <th>Per defecte</th>
+          <th>Estat</th>
+          <th style="text-align:right">Accions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>IVA General</strong></td>
+          <td>21,00 %</td>
+          <td>—</td>
+          <td><span class="chip chip-info">Per defecte</span></td>
+          <td><span class="chip chip-active">Actiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline" style="opacity:.5;">Desactivar</span></div></td>
+        </tr>
+        <tr>
+          <td><strong>IVA Reduït</strong></td>
+          <td>10,00 %</td>
+          <td>—</td>
+          <td>—</td>
+          <td><span class="chip chip-active">Actiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Fer per defecte</span><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+        <tr>
+          <td><strong>IVA Superreduït</strong></td>
+          <td>4,00 %</td>
+          <td>—</td>
+          <td>—</td>
+          <td><span class="chip chip-active">Actiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Fer per defecte</span><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+        <tr>
+          <td><strong>Exempt</strong></td>
+          <td>0,00 %</td>
+          <td>Art. 20.Uno.13º LIVA (Serveis esportius)</td>
+          <td>—</td>
+          <td><span class="chip chip-active">Actiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Fer per defecte</span><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="card-pad" style="padding-top:12px;padding-bottom:12px;border-top:1px solid var(--border);">
+      <div class="alert alert-error" style="margin-bottom:0;">No es pot desactivar l'impost marcat per defecte. Marca prèviament un altre impost actiu com a «Per defecte» (409).</div>
+    </div>
+  </section>
+
+  <!-- Secció 3: Sèries de facturació -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>3. Sèries de facturació (US-BIL-03)</h2>
+        <span class="helper">Format de número: <code>&lt;prefix&gt;&lt;00001&gt;</code> (5 dígits amb zeros a l'esquerra).</span>
+      </div>
+      <span class="btn btn-primary btn-sm">+ Nova sèrie</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Codi</th>
+          <th>Descripció</th>
+          <th>Tipus</th>
+          <th>Any fiscal</th>
+          <th>Prefix</th>
+          <th>Últim núm.</th>
+          <th>Següent factura</th>
+          <th>Estat</th>
+          <th style="text-align:right">Accions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="code">F2026</span></td>
+          <td>Facturació ordinària 2026</td>
+          <td><span class="chip chip-info">Ordinària</span></td>
+          <td>2026</td>
+          <td><span class="code">F2026-</span></td>
+          <td><span class="code">00042</span></td>
+          <td><strong class="code">F2026-00043</strong></td>
+          <td><span class="chip chip-active">Activa</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+        <tr>
+          <td><span class="code">R2026</span></td>
+          <td>Rectificatives 2026</td>
+          <td><span class="chip chip-warn">Rectificativa</span></td>
+          <td>2026</td>
+          <td><span class="code">R2026-</span></td>
+          <td><span class="code">00002</span></td>
+          <td><strong class="code">R2026-00003</strong></td>
+          <td><span class="chip chip-active">Activa</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="card-pad" style="padding-top:12px;padding-bottom:12px;border-top:1px solid var(--border);">
+      <div class="alert alert-info" style="margin-bottom:0;">Les sèries amb factures emeses bloquegen la modificació de <code>tipus</code>, <code>any_fiscal</code>, <code>prefix</code> i <code>ultim_numero</code> (<code>409 SERIES_IN_USE</code>).</div>
+    </div>
+  </section>
+
+  <!-- Secció 4: Certificat digital -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>4. Certificat digital — Veri*factu (US-BIL-11 · nivell crític)</h2>
+        <span class="helper">Només accessible per Admin del club (403 per a <code>platform_admin</code>, <code>coach</code> estàndard i <code>athlete</code>).</span>
+      </div>
+      <span class="chip chip-warn">Proper a caducar (18 dies)</span>
+    </div>
+    <div class="card-pad">
+      <div class="alert alert-info">
+        <span><strong>Seguretat:</strong> El fitxer <code>.p12/.pfx</code> i la seva contrasenya es xifren amb <strong>AES-256-GCM</strong> (clau mestra <code>CERT_ENCRYPTION_KEY</code>) i es desen com a <code>BYTEA</code> a PostgreSQL. Cap endpoint exposa mai el binari, la clau privada ni la contrasenya.</span>
+      </div>
+      <div class="alert alert-warn">
+        <span>Aquest certificat caduca el <strong>10/01/2027</strong> (menys de 30 dies). Puja un certificat renovat abans de la data de venciment.</span>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item"><span>Titular (Subject)</span><strong>CN=CLUB TRAIL MONTSENY AE</strong></div>
+        <div class="meta-item"><span>NIF</span><strong class="code">G65432109</strong></div>
+        <div class="meta-item"><span>Emissor (Issuer)</span><strong>AC FNMT Usuarios</strong></div>
+        <div class="meta-item"><span>Núm. de sèrie</span><strong class="code">4A:91:7C:E2:0B:11:9F:34</strong></div>
+        <div class="meta-item"><span>Vàlid des de</span><strong>10/01/2025</strong></div>
+        <div class="meta-item"><span>Vàlid fins a</span><strong>10/01/2027</strong></div>
+      </div>
+      <div class="meta-item" style="margin-bottom:14px;">
+        <span>Empremta SHA-256</span>
+        <strong class="code">9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08</strong>
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:20px;">
+        <span class="btn btn-primary">Substituir certificat</span>
+        <span class="btn btn-danger-outline">Desactivar certificat</span>
+      </div>
+
+      <div class="section-label" style="margin-top:8px;">Pujar / Substituir certificat (.p12 / .pfx)</div>
+      <div class="grid-2" style="align-items:start;">
+        <div>
+          <div class="dropzone">Arrossega el fitxer <strong>.p12</strong> o <strong>.pfx</strong> (màx. 5 MB) o fes clic per seleccionar</div>
+          <div class="field"><label>Contrasenya del certificat *</label><div class="input"><span>••••••••••••</span><span style="font-size:11px;color:var(--muted);">mai es retorna per API</span></div></div>
+          <span class="btn btn-primary btn-sm">Validar i desar certificat</span>
+        </div>
+        <div>
+          <div class="alert alert-error">Fitxer o contrasenya incorrectes: no s'ha pogut obrir el contenidor PKCS#12 (<code>400 INVALID_CERTIFICATE</code>).</div>
+          <div class="alert alert-error">El certificat pujat ja està caducat i no s'admet (<code>400 CERTIFICATE_EXPIRED</code>).</div>
+          <div class="alert alert-error" style="margin-bottom:0;">El servei de xifratge no està disponible (<code>CERT_ENCRYPTION_KEY</code> no configurada, <code>503</code>).</div>
+        </div>
+      </div>
+
+      <div class="section-label">Històric de certificats anteriors</div>
+      <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+        <table>
+          <thead>
+            <tr>
+              <th>Titular</th>
+              <th>Emissor</th>
+              <th>Validesa</th>
+              <th>Empremta (curta)</th>
+              <th>Estat</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>CN=CLUB TRAIL MONTSENY AE</td>
+              <td>AC FNMT Usuarios</td>
+              <td>10/01/2023 – 10/01/2025</td>
+              <td><span class="code">3c21a9…e710</span></td>
+              <td><span class="chip chip-inactive">Inactiu (substituït)</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-label">Estats rellevants addicionals</div>
+  <div class="states-grid">
+    <div class="state-card">
+      <h3>Confirmació de desactivació de certificat</h3>
+      <div class="alert alert-warn">Vols desactivar el certificat actiu <strong>CN=CLUB TRAIL MONTSENY AE</strong>? L'històric es conserva per traçabilitat.</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;"><span class="btn btn-sm">Cancel·lar</span><span class="btn btn-sm btn-danger-outline" style="background:var(--error-bg);font-weight:700">Confirmar (confirm: true)</span></div>
+    </div>
+    <div class="state-card">
+      <h3>Error de càrrega / estat desat</h3>
+      <div class="alert alert-error"><span>No s'ha pogut carregar la configuració fiscal.</span><span class="btn btn-sm">Reintentar</span></div>
+      <div class="alert alert-ok" style="margin-bottom:0;">Configuració de facturació desada correctament.</div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

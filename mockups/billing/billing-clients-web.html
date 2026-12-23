@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Clients de facturació (Web) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .nav-links .active { color: var(--primary); font-weight: 700; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+  .subtitle { margin: 0; color: var(--muted); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-danger-outline { color: var(--error-fg); border-color: var(--error-bd); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .toolbar {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .field-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; font-size: 13px; background: var(--surface); min-width: 240px; color: var(--muted); }
+  .field-select { min-width: 150px; color: var(--text); display: flex; justify-content: space-between; gap: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { background: #f8fafc; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  tr:last-child td { border-bottom: none; }
+  .chip { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); white-space: nowrap; }
+  .chip-active { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .chip-inactive { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .chip-athlete { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .chip-extern { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+  .chip-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #334155; }
+  .helper { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .pagination { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+  .section-label { margin: 32px 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .states-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .state-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .state-card h3 { margin: 0 0 10px; font-size: 14px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11px; font-weight: 600; color: #334155; margin-bottom: 3px; }
+  .input { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 12px; background: var(--surface); display: flex; justify-content: space-between; align-items: center; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .alert { padding: 10px 12px; border-radius: 8px; border: 1px solid; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .alert-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+  .alert-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .alert-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .empty-box { border: 1px dashed #cbd5e1; border-radius: 8px; padding: 22px 16px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>billing</code> · Pantalla: <code>billing-clients-web</code> (US-BIL-04)</span>
+  <span>Estil neutre provisional (referència Material / MUI) · Checkpoint 2</span>
+</div>
+<header class="app-bar">
+  <strong style="color:var(--primary);">Club Trail Montseny</strong>
+  <nav class="nav-links">
+    <span>Atletes</span>
+    <span>Disponibilitat</span>
+    <span>Articles</span>
+    <span class="active">Facturació</span>
+    <span>Entrenadors</span>
+    <span>Branding</span>
+    <span>Perfil</span>
+  </nav>
+  <span style="font-size:12px;color:var(--muted);">coach · Admin del club</span>
+</header>
+
+<main class="container">
+  <div class="page-header">
+    <div>
+      <h1>Clients de facturació</h1>
+      <p class="subtitle">Font única de dades fiscals (<code>billing_clients</code>): inclou atletes vinculats (1:1) i clients externs puntuals sense duplicar dades.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="btn">Factures</span>
+      <span class="btn btn-primary">+ Nou client extern</span>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="filters">
+        <div class="field-box">Cercar per nom fiscal, NIF/CIF o email…</div>
+        <div class="field-box field-select"><span>Tipus: Tots</span><span>▾</span></div>
+        <div class="field-box field-select"><span>Estat: Actius</span><span>▾</span></div>
+      </div>
+      <span style="font-size:12px;color:var(--muted);">4 clients</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Nom fiscal</th>
+          <th>Tipus</th>
+          <th>NIF / CIF</th>
+          <th>Població</th>
+          <th>Forma pagament</th>
+          <th>Estat</th>
+          <th style="text-align:right">Accions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Laia Serra Puig</strong><div class="helper">laia.serra@example.com · <span style="color:var(--primary);">Veure fitxa d'atleta →</span></div></td>
+          <td><span class="chip chip-athlete">Atleta</span></td>
+          <td><span class="code">47851234K</span></td>
+          <td>Sant Celoni</td>
+          <td>SEPA</td>
+          <td><span class="chip chip-active">Actiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+        <tr>
+          <td><strong>Marc Rovira Vidal</strong><div class="helper">marc.rovira@example.com · <span style="color:var(--primary);">Veure fitxa d'atleta →</span></div></td>
+          <td><span class="chip chip-athlete">Atleta</span></td>
+          <td><span class="chip chip-warn">Falta NIF/CIF</span></td>
+          <td>Granollers</td>
+          <td>Transferència</td>
+          <td><span class="chip chip-active">Actiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+        <tr>
+          <td><strong>Ajuntament de Sant Celoni</strong><div class="helper">esports@santceloni.example</div></td>
+          <td><span class="chip chip-extern">Extern</span></td>
+          <td><span class="code">P0820200D</span></td>
+          <td>Sant Celoni</td>
+          <td>Transferència</td>
+          <td><span class="chip chip-active">Actiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+        <tr>
+          <td><strong>Muntanya Sport SL</strong><div class="helper">comptabilitat@muntanyasport.example</div></td>
+          <td><span class="chip chip-extern">Extern</span></td>
+          <td><span class="code">B64009876</span></td>
+          <td>Barcelona</td>
+          <td>Targeta</td>
+          <td><span class="chip chip-inactive">Inactiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm">Reactivar</span></div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pagination">
+      <span>Mostrant 1–4 de 4 clients</span>
+      <div class="filters"><span>Files: 20 ▾</span><span class="btn btn-sm">← Anterior</span><span>Pàg. 1 / 1</span><span class="btn btn-sm">Següent →</span></div>
+    </div>
+  </section>
+
+  <div class="section-label">Estats rellevants</div>
+  <div class="states-grid">
+    <div class="state-card">
+      <h3>Modal crear / editar client extern</h3>
+      <div class="field"><label>Nom fiscal *</label><div class="input">Fisioteràpia Montseny SL</div></div>
+      <div class="row-2">
+        <div class="field"><label>Tipus ID fiscal *</label><div class="input"><span>CIF</span><span>▾</span></div></div>
+        <div class="field"><label>NIF / CIF *</label><div class="input code">B66123456</div></div>
+      </div>
+      <div class="field"><label>Adreça</label><div class="input">Av. de la Pau, 22</div></div>
+      <div class="row-3">
+        <div class="field"><label>CP</label><div class="input">08470</div></div>
+        <div class="field"><label>Població</label><div class="input">Sant Celoni</div></div>
+        <div class="field"><label>País</label><div class="input">ES</div></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label>Forma de pagament</label><div class="input"><span>Transferència</span><span>▾</span></div></div>
+        <div class="field"><label>IBAN (opcional)</label><div class="input code">ES…</div></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;"><span class="btn btn-sm">Cancel·lar</span><span class="btn btn-sm btn-primary">Desar client</span></div>
+    </div>
+
+    <div class="state-card">
+      <h3>Confirmació de desactivació (soft-delete)</h3>
+      <div class="alert alert-warn">Vols desactivar el client <strong>«Muntanya Sport SL»</strong>? Les factures emeses conserven el seu snapshot fiscal congelat.</div>
+      <div class="alert alert-info">Mai s'executa <code>DELETE</code> físic sobre <code>billing_clients</code> (requereix <code>confirm: true</code>).</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;"><span class="btn btn-sm">Cancel·lar</span><span class="btn btn-sm btn-danger-outline" style="background:var(--error-bg);font-weight:700">Confirmar desactivació</span></div>
+    </div>
+
+    <div class="state-card">
+      <h3>Estats buit i error</h3>
+      <div class="empty-box" style="margin-bottom:12px;">
+        <strong style="color:var(--text);display:block;">Cap client trobat</strong>
+        Prova amb altres filtres o afegeix un client extern.
+      </div>
+      <div class="alert alert-error" style="margin-bottom:0;"><span>No s'han pogut carregar els clients de facturació.</span><span class="btn btn-sm">Reintentar</span></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

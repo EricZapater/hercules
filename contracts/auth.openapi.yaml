@@ -1,0 +1,577 @@
+openapi: 3.1.0
+info:
+  title: Hercules — Auth API
+  version: 0.1.0
+  description: |
+    Contracte OpenAPI del mòdul `auth` d'Hercules: login, refresh token revocable
+    (cookie HttpOnly 7 dies amb rotació), logout, perfil/idioma, canvi de contrasenya
+    (voluntari i obligatori), recuperació per SMTP (anti-enumeració i assistida)
+    i canvi d'email propi amb verificació.
+    Font de veritat compartida entre backend i frontend web (**Checkpoint 3**).
+servers:
+  - url: /api
+    description: Base path de l'API HTTP
+
+tags:
+  - name: AuthSession
+    description: Inici, renovació, consulta i tancament de sessió
+  - name: AuthProfile
+    description: Perfil propi i preferència d'idioma
+  - name: AuthPasswords
+    description: Canvi, recuperació i restabliment assistit de contrasenyes
+  - name: AuthEmailChange
+    description: Canvi d'email propi amb verificació per token SMTP
+
+paths:
+  /auth/login:
+    post:
+      tags: [AuthSession]
+      operationId: login
+      summary: Inici de sessió amb email i contrasenya
+      description: |
+        US-AUTH-01. Retorna `access_token` JWT (15 minuts, claims: `sub`, `role`,
+        `is_tenant_admin`, `tenant_id`) i estableix la cookie `HttpOnly`
+        `hercules_refresh_token` (7 dies, `SameSite=Lax`, `Secure` en producció).
+        Retorna sempre 401 genèric si credencials incorrectes, usuari inactiu o tenant inactiu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Sessió iniciada correctament
+          headers:
+            Set-Cookie:
+              description: Cookie `hercules_refresh_token` HttpOnly (7 dies)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/refresh:
+    post:
+      tags: [AuthSession]
+      operationId: refreshSession
+      summary: Renova la sessió mitjançant la cookie de refresh token
+      description: |
+        US-AUTH-02. Aplica rotació de refresh token (invalida l'anterior i n'emet un de nou).
+        Comprova que l'usuari i el seu tenant continuïn actius.
+      security:
+        - RefreshCookie: []
+      responses:
+        '200':
+          description: Sessió renovada
+          headers:
+            Set-Cookie:
+              description: Nova cookie `hercules_refresh_token` rotada
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/logout:
+    post:
+      tags: [AuthSession]
+      operationId: logout
+      summary: Tanca la sessió i revoca el refresh token
+      description: |
+        US-AUTH-03. Revoca el refresh token actual a PostgreSQL (si existeix cookie)
+        i neteja la cookie al client.
+      responses:
+        '204':
+          description: Sessió tancada i cookie eliminada
+          headers:
+            Set-Cookie:
+              description: Cookie `hercules_refresh_token` expirada
+              schema:
+                type: string
+
+  /auth/me:
+    get:
+      tags: [AuthSession]
+      operationId: getAuthMe
+      summary: Obté la informació de l'usuari autenticat
+      description: US-AUTH-04. Permès fins i tot quan `must_change_password = true`.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Dades de l'usuari i branding del tenant (null si `platform_admin`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    put:
+      tags: [AuthProfile]
+      operationId: updateAuthMe
+      summary: Actualitza nom, cognoms i idioma preferit propi
+      description: |
+        US-AUTH-07. No permet modificar `role`, `is_tenant_admin`, `tenant_id`, `email` ni `actiu`.
+        Bloquejat amb 403 (`PASSWORD_CHANGE_REQUIRED`) si `must_change_password = true`.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Perfil actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /auth/change-password:
+    post:
+      tags: [AuthPasswords]
+      operationId: changePassword
+      summary: Canvia la contrasenya pròpia (voluntari o obligatori)
+      description: |
+        US-AUTH-05. Permès quan `must_change_password = true`.
+        Posa `must_change_password = false` i revoca altres refresh tokens actius de l'usuari.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Contrasenya actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/forgot-password:
+    post:
+      tags: [AuthPasswords]
+      operationId: forgotPassword
+      summary: Sol·licita un enllaç de recuperació de contrasenya
+      description: |
+        US-AUTH-06. Retorna sempre la mateixa resposta 200 tant si l'email existeix com si no
+        (protecció estricta contra enumeració d'usuaris).
+        Respecta `DISABLE_MAIL=true`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '200':
+          description: Resposta genèrica confirmant la recepció
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /auth/reset-password:
+    post:
+      tags: [AuthPasswords]
+      operationId: resetPassword
+      summary: Restableix la contrasenya amb un token d'un sol ús
+      description: |
+        US-AUTH-06. Valida el token (no caducat i no usat), actualitza la contrasenya,
+        posa `must_change_password = false` i revoca tots els refresh tokens existents.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Contrasenya restablerta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /auth/assisted-password-reset:
+    post:
+      tags: [AuthPasswords]
+      operationId: assistedPasswordReset
+      summary: Envia un enllaç de recuperació a un usuari gestionat
+      description: |
+        US-AUTH-09. Un `coach` amb `is_tenant_admin = true` pot enviar-lo a entrenadors i atletes
+        del seu tenant. Un `coach` estàndard només als seus atletes assignats (en v1, fins que
+        existeixi el mòdul `athlete`, retorna 403 per a entrenadors).
+        Retorna 404 si l'usuari no existeix o pertany a un altre tenant. Mai retorna el token.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistedPasswordResetRequest'
+      responses:
+        '200':
+          description: Enllaç de recuperació enviat (o registrat si `DISABLE_MAIL=true`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /auth/me/email-change:
+    post:
+      tags: [AuthEmailChange]
+      operationId: requestEmailChange
+      summary: Sol·licita un canvi d'email propi amb verificació SMTP
+      description: |
+        US-AUTH-08. Valida la contrasenya actual i que `new_email` no estigui en ús (409).
+        Envia token d'un sol ús a `new_email` (60 min). L'email actual no canvia fins verificar-lo.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestEmailChangeRequest'
+      responses:
+        '202':
+          description: Sol·licitud registrada i email de verificació enviat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestEmailChangeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /auth/verify-email-change:
+    post:
+      tags: [AuthEmailChange]
+      operationId: verifyEmailChange
+      summary: Confirma el canvi d'email mitjançant el token rebut
+      description: |
+        US-AUTH-08. Torna a validar unicitat global de `new_email` (409 si algú l'ha pres).
+        Actualitza `users.email` i invalida el token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailChangeRequest'
+      responses:
+        '200':
+          description: Email verificat i actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyEmailChangeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    RefreshCookie:
+      type: apiKey
+      in: cookie
+      name: hercules_refresh_token
+
+  responses:
+    BadRequest:
+      description: Error de validació o token invàlid/caducat (`VALIDATION_ERROR`, `INVALID_TOKEN`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Credencials invàlides o sessió caducada/revocada
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Sense permisos o `PASSWORD_CHANGE_REQUIRED`
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Recurs no trobat (o pertany a un altre tenant)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Conflicte (`EMAIL_TAKEN`, `USER_INACTIVE`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    Role:
+      type: string
+      enum: [platform_admin, coach, athlete]
+
+    Language:
+      type: string
+      enum: [ca, es, en]
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    TenantPublicBranding:
+      type: object
+      required:
+        - nom_web
+        - nom_comercial
+        - color_primari
+        - color_secundari
+        - idioma_defecte
+      properties:
+        nom_web:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+        nom_comercial:
+          type: string
+        logo_url:
+          type: [string, 'null']
+        color_primari:
+          type: string
+          pattern: '^#[0-9a-fA-F]{6}$'
+        color_secundari:
+          type: string
+          pattern: '^#[0-9a-fA-F]{6}$'
+        idioma_defecte:
+          $ref: '#/components/schemas/Language'
+
+    AuthUser:
+      type: object
+      required:
+        - id
+        - nom
+        - email
+        - role
+        - is_tenant_admin
+        - idioma
+        - must_change_password
+        - tenant
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        cognoms:
+          type: string
+        email:
+          type: string
+          format: email
+        pending_email:
+          type: [string, 'null']
+          format: email
+        role:
+          $ref: '#/components/schemas/Role'
+        is_tenant_admin:
+          type: boolean
+        idioma:
+          $ref: '#/components/schemas/Language'
+        must_change_password:
+          type: boolean
+        tenant:
+          oneOf:
+            - $ref: '#/components/schemas/TenantPublicBranding'
+            - type: 'null'
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+
+    AuthSessionResponse:
+      type: object
+      required: [access_token, expires_in, user]
+      properties:
+        access_token:
+          type: string
+        expires_in:
+          type: integer
+          description: Durada de l'access token en segons (900 = 15 min)
+          example: 900
+        user:
+          $ref: '#/components/schemas/AuthUser'
+
+    UpdateProfileRequest:
+      type: object
+      required: [nom, idioma]
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 100
+        cognoms:
+          type: string
+          maxLength: 150
+        idioma:
+          $ref: '#/components/schemas/Language'
+
+    ChangePasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+        new_password:
+          type: string
+          minLength: 8
+          maxLength: 128
+
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    ResetPasswordRequest:
+      type: object
+      required: [token, new_password]
+      properties:
+        token:
+          type: string
+          minLength: 16
+        new_password:
+          type: string
+          minLength: 8
+          maxLength: 128
+
+    AssistedPasswordResetRequest:
+      type: object
+      required: [user_id]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+
+    RequestEmailChangeRequest:
+      type: object
+      required: [current_password, new_email]
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+        new_email:
+          type: string
+          format: email
+          maxLength: 255
+
+    RequestEmailChangeResponse:
+      type: object
+      required: [pending_email, expires_in_minutes, message]
+      properties:
+        pending_email:
+          type: string
+          format: email
+        expires_in_minutes:
+          type: integer
+          example: 60
+        message:
+          type: string
+
+    VerifyEmailChangeRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 16
+
+    VerifyEmailChangeResponse:
+      type: object
+      required: [email, message]
+      properties:
+        email:
+          type: string
+          format: email
+        message:
+          type: string

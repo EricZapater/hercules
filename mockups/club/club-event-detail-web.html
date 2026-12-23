@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Detall d'esdeveniment del Club (Web) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand { font-weight: 800; font-size: 15px; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px; background: var(--primary); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+  }
+  .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .nav-links .active { color: var(--primary); font-weight: 700; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 24px 24px 64px; }
+  .breadcrumb { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .hero-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .hero-cover {
+    height: 170px;
+    background: #ccfbf1;
+    color: #115e59;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-body {
+    padding: 20px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 8px 0 6px; font-size: 24px; font-weight: 700; }
+  h2 { margin: 0 0 10px; font-size: 16px; font-weight: 700; }
+  h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+  .meta-line { font-size: 13px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .meta-line strong { color: var(--text); }
+  .safe-link { color: var(--primary); font-weight: 600; text-decoration: underline; }
+  .hero-side { min-width: 240px; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+  .occ-box { width: 100%; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .occ-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+  .bar { width: 100%; height: 7px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--secondary); }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .chip-open { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .chip-closed { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+  .chip-done { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .chip-draft { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .chip-type { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+  .chip-sport { background: #ccfbf1; color: #115e59; border-color: #99f6e4; }
+  .chip-coach { background: #e0e7ff; color: #3730a3; border-color: #c7d2fe; font-size: 10px; padding: 2px 7px; }
+  .chip-athlete { background: #f1f5f9; color: #475569; border-color: #cbd5e1; font-size: 10px; padding: 2px 7px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-danger-outline { color: var(--error-fg); border-color: var(--error-bd); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-xs { padding: 3px 7px; font-size: 11px; }
+  .btn-disabled { background: #f1f5f9; color: #94a3b8; border-color: var(--border); }
+  .layout { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 18px;
+  }
+  .mod-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .mod-tab {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 12px;
+    background: var(--surface);
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .mod-tab.active { border-color: #1d4ed8; background: #eff6ff; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex: 0 0 auto; }
+  .toggle-pill {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 10px;
+    background: #f8fafc;
+  }
+  .map-wrap {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #eef2f6;
+    margin-bottom: 14px;
+  }
+  .map-controls {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .map-controls span {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .map-controls span:last-child { border-bottom: 0; }
+  .map-badge {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    background: rgba(255,255,255,0.92);
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .map-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    font-size: 12px;
+  }
+  .elev-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #fcfdff;
+  }
+  .elev-stats {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .elev-stats strong { color: var(--text); }
+  .select-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13px;
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .enroll-status {
+    background: var(--success-bg);
+    border: 1px solid var(--success-bd);
+    color: var(--success-fg);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    margin-bottom: 12px;
+  }
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pill {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--surface);
+    color: var(--muted);
+  }
+  .pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .participant-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .participant-row:last-child { border-bottom: 0; }
+  .privacy-note { font-size: 11px; color: var(--muted); margin-top: 10px; }
+  .section-label {
+    margin: 36px 0 14px;
+    padding-top: 18px;
+    border-top: 1px dashed #cbd5e1;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .state-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .alert {
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .alert-warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-fg); }
+  .alert-error { background: var(--error-bg); border-color: var(--error-bd); color: var(--error-fg); }
+  .alert-info { background: var(--info-bg); border-color: var(--info-bd); color: var(--info-fg); }
+  @media (max-width: 980px) {
+    .layout, .grid-4, .grid-3 { grid-template-columns: 1fr; }
+    .hero-side { align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC — NO FUNCIONAL</strong> · Estil provisional neutre proper a Material UI (brand kit pendent)</span>
+  <span>Mòdul: <code>club</code> · Pantalla: <code>club-event-detail-web.html</code> · US-CLB-04, US-CLB-05, US-CLB-06</span>
+</div>
+
+<header class="app-bar">
+  <div class="brand">
+    <span class="brand-mark">H</span>
+    <span>Club Atlètic Solsona</span>
+  </div>
+  <nav class="nav-links">
+    <span>Atletes</span>
+    <span>Disponibilitat</span>
+    <span>Facturació</span>
+    <span>Formularis</span>
+    <span>Acadèmia</span>
+    <span class="active">Club</span>
+  </nav>
+  <span style="font-size:12px;color:var(--muted);">Atleta · Arnau Serra</span>
+</header>
+
+<main class="container">
+  <div class="breadcrumb">Club / Esdeveniments / Sortida matinal Serra de Busa</div>
+
+  <!-- Hero -->
+  <section class="hero-card">
+    <div class="hero-cover">PORTADA DEL ESDEVENIMENT (serra-de-busa.webp)</div>
+    <div class="hero-body">
+      <div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="chip chip-type">Sortida</span>
+          <span class="chip chip-open">Oberta</span>
+          <span class="chip chip-sport">Trail</span>
+        </div>
+        <h1>Sortida matinal Serra de Busa</h1>
+        <div class="meta-line">
+          <span><strong>Diumenge 10 gen 2027 · 08:00</strong></span>
+          <span>Aparcament de la Llosa</span>
+          <span class="safe-link">Obrir a Google Maps ↗</span>
+        </div>
+      </div>
+      <div class="hero-side">
+        <div class="occ-box">
+          <div class="occ-head">
+            <span style="color:var(--muted);">Ocupació global</span>
+            <strong>14 / 20 places</strong>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width:70%;"></div></div>
+        </div>
+        <span class="btn btn-sm">Editar esdeveniment (només Coach)</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <!-- Columna esquerra: modalitats + mapa + perfil + descripció -->
+    <div>
+      <section class="card">
+        <h2>Recorregut i modalitats</h2>
+        <div class="mod-tabs">
+          <div class="mod-tab">
+            <strong><span class="dot" style="background:#0d9488;"></span> Curta 14K</strong>
+            <span style="color:var(--muted);">14,2 km · +650 m · Intermedi</span>
+          </div>
+          <div class="mod-tab active">
+            <strong><span class="dot" style="background:#1d4ed8;"></span> Llarga 24K</strong>
+            <span style="color:var(--muted);">24,1 km · +1.280 m · Avançat</span>
+          </div>
+          <span class="toggle-pill">☑ Comparar totes al mapa</span>
+        </div>
+
+        <!-- Mapa estil Leaflet (SVG inline) -->
+        <div class="map-wrap">
+          <svg viewBox="0 0 680 270" width="100%" height="270" style="display:block;" role="img" aria-label="Mapa GPX estilitzat de dues modalitats">
+            <rect width="680" height="270" fill="#eef2f6" />
+            <!-- Corbes de nivell i quadrícula -->
+            <g stroke="#d8e0e8" stroke-width="1" fill="none">
+              <path d="M0 55 H680 M0 110 H680 M0 165 H680 M0 220 H680" />
+              <path d="M110 0 V270 M220 0 V270 M330 0 V270 M440 0 V270 M550 0 V270" />
+              <ellipse cx="430" cy="115" rx="140" ry="70" stroke="#cbd5e1" stroke-dasharray="4 4" />
+              <ellipse cx="430" cy="115" rx="85" ry="42" stroke="#cbd5e1" stroke-dasharray="4 4" />
+            </g>
+            <!-- Track secundari (Curta 14K) -->
+            <path d="M110 205 C160 170, 200 185, 250 140 C295 100, 355 125, 395 155 C340 190, 225 225, 110 205"
+              fill="none" stroke="#0d9488" stroke-width="3.5" stroke-dasharray="6 4" opacity="0.85" />
+            <!-- Track principal (Llarga 24K) -->
+            <path d="M110 205 C155 155, 210 125, 265 95 C325 65, 395 45, 455 75 C515 105, 560 90, 585 130 C545 175, 480 185, 415 190 C320 200, 225 220, 110 205"
+              fill="none" stroke="#1d4ed8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+            <!-- Marcadors Inici / Final -->
+            <circle cx="110" cy="205" r="8" fill="#047857" stroke="#fff" stroke-width="2.5" />
+            <text x="122" y="222" font-size="11" font-weight="700" fill="#0f172a">Inici / Final</text>
+            <circle cx="455" cy="75" r="6" fill="#1d4ed8" stroke="#fff" stroke-width="2" />
+            <text x="466" y="69" font-size="11" font-weight="700" fill="#1e3a8a">Cim (1.526 m)</text>
+          </svg>
+          <div class="map-controls">
+            <span>+</span>
+            <span>−</span>
+          </div>
+          <div class="map-badge">Leaflet · Mapa interactiu (auto-fit)</div>
+        </div>
+
+        <div class="map-toolbar">
+          <div style="display:flex;gap:14px;flex-wrap:wrap;">
+            <span><strong>Llarga 24K:</strong> 24,1 km · +1.280 m · Avançat</span>
+            <span class="safe-link">Veure enllaç extern ↗</span>
+          </div>
+          <span class="btn btn-sm">⬇ Descarregar .gpx</span>
+        </div>
+
+        <!-- Perfil altimètric (SVG inline) -->
+        <div class="elev-box">
+          <div class="elev-stats">
+            <span><strong>Perfil altimètric</strong> · Llarga 24K</span>
+            <span>Mín.: <strong>890 m</strong> · Màx.: <strong>1.526 m</strong> · Desnivell +: <strong>+1.280 m</strong></span>
+          </div>
+          <svg viewBox="0 0 640 120" width="100%" height="120" style="display:block;" role="img" aria-label="Perfil altimètric de la modalitat Llarga 24K">
+            <line x1="40" y1="15" x2="620" y2="15" stroke="#e2e8f0" stroke-dasharray="3 3" />
+            <line x1="40" y1="55" x2="620" y2="55" stroke="#e2e8f0" stroke-dasharray="3 3" />
+            <line x1="40" y1="95" x2="620" y2="95" stroke="#cbd5e1" />
+            <text x="4" y="19" font-size="10" fill="#64748b">1500m</text>
+            <text x="4" y="59" font-size="10" fill="#64748b">1200m</text>
+            <text x="8" y="99" font-size="10" fill="#64748b">900m</text>
+            <path d="M40 90 L95 72 L150 78 L210 48 L265 24 L315 38 L370 18 L430 46 L485 68 L545 62 L620 90 L620 95 L40 95 Z"
+              fill="#dbeafe" opacity="0.85" />
+            <path d="M40 90 L95 72 L150 78 L210 48 L265 24 L315 38 L370 18 L430 46 L485 68 L545 62 L620 90"
+              fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linejoin="round" />
+            <text x="40" y="112" font-size="10" fill="#64748b">0 km</text>
+            <text x="180" y="112" font-size="10" fill="#64748b">6 km</text>
+            <text x="320" y="112" font-size="10" fill="#64748b">12 km</text>
+            <text x="465" y="112" font-size="10" fill="#64748b">18 km</text>
+            <text x="595" y="112" font-size="10" fill="#64748b">24 km</text>
+          </svg>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Descripció</h2>
+        <p style="margin:0;color:#334155;">
+          Sortida guiada per la Serra de Busa amb dos recorreguts adaptats. Reagrupament al mirador del Capolatell i tornada conjunta a l'aparcament de la Llosa. Cal portar manta tèrmica, tallavents, mòbil carregat i 1 L d'aigua com a mínim.
+        </p>
+      </section>
+    </div>
+
+    <!-- Columna dreta: inscripció + participants -->
+    <div>
+      <!-- Caixa d'inscripció (usuari ja inscrit) -->
+      <section class="card">
+        <h2>La meva inscripció</h2>
+        <div class="enroll-status">
+          <strong>✓ Estàs inscrit a aquesta sortida</strong><br />
+          Modalitat actual: <strong>Llarga 24K</strong>. Pots canviar-la o cancel·lar mentre l'estat sigui <code>oberta</code>.
+        </div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:5px;color:#334155;">Modalitat</div>
+        <div class="select-box">
+          <span>Llarga 24K · 24,1 km · +1.280 m</span>
+          <span>▾</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="btn btn-primary" style="flex:1;">Canviar modalitat</span>
+          <span class="btn btn-danger-outline">Cancel·lar inscripció</span>
+        </div>
+      </section>
+
+      <!-- Variant visual usuari no inscrit -->
+      <section class="card" style="background:#fcfdff;">
+        <h3 style="font-size:13px;color:var(--muted);margin-bottom:8px;">Variant: usuari encara no inscrit</h3>
+        <div class="select-box">
+          <span>Tria modalitat: Curta 14K</span>
+          <span>▾</span>
+        </div>
+        <span class="btn btn-primary" style="width:100%;">Inscriure'm</span>
+      </section>
+
+      <!-- Llista de participants -->
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;">Participants (14)</h2>
+          <span style="font-size:12px;color:var(--muted);">6 places lliures</span>
+        </div>
+
+        <div class="filter-pills">
+          <span class="pill active">Totes (14)</span>
+          <span class="pill"><span class="dot" style="background:#0d9488;"></span> Curta 14K (6)</span>
+          <span class="pill"><span class="dot" style="background:#1d4ed8;"></span> Llarga 24K (8)</span>
+        </div>
+
+        <div>
+          <div class="participant-row">
+            <div>
+              <strong>Marta Puig</strong> <span class="chip chip-coach">Entrenador</span>
+              <div style="font-size:11px;color:var(--muted);"><span class="dot" style="background:#1d4ed8;"></span> Llarga 24K</div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <span class="btn btn-xs">Canviar</span>
+              <span class="btn btn-xs btn-danger-outline">Retirar</span>
+            </div>
+          </div>
+
+          <div class="participant-row">
+            <div>
+              <strong>Arnau Serra</strong> <span class="chip chip-athlete">Atleta</span>
+              <div style="font-size:11px;color:var(--muted);"><span class="dot" style="background:#1d4ed8;"></span> Llarga 24K</div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <span class="btn btn-xs">Canviar</span>
+              <span class="btn btn-xs btn-danger-outline">Retirar</span>
+            </div>
+          </div>
+
+          <div class="participant-row">
+            <div>
+              <strong>Laia Vilà</strong> <span class="chip chip-athlete">Atleta</span>
+              <div style="font-size:11px;color:var(--muted);"><span class="dot" style="background:#0d9488;"></span> Curta 14K</div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <span class="btn btn-xs">Canviar</span>
+              <span class="btn btn-xs btn-danger-outline">Retirar</span>
+            </div>
+          </div>
+
+          <div class="participant-row">
+            <div>
+              <strong>Pol Mas</strong> <span class="chip chip-athlete">Atleta</span>
+              <div style="font-size:11px;color:var(--muted);"><span class="dot" style="background:#0d9488;"></span> Curta 14K</div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <span class="btn btn-xs">Canviar</span>
+              <span class="btn btn-xs btn-danger-outline">Retirar</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="privacy-note">
+          Per privacitat, només es mostra nom, cognoms, rol i modalitat (mai email ni dades personals). Els botons <em>Canviar</em> i <em>Retirar</em> només són visibles per a entrenadors.
+        </p>
+      </section>
+    </div>
+  </div>
+
+  <!-- Estats secundaris de la caixa d'inscripció -->
+  <div class="section-label">Estats secundaris — Caixa d'inscripció (ple, tancada, realitzada, esborrany)</div>
+  <div class="grid-4">
+    <div class="state-card">
+      <h3>Places esgotades (409)</h3>
+      <div class="alert alert-warn"><strong>EVENT_FULL</strong>L'esdeveniment ha arribat al límit de 20 / 20 places.</div>
+      <span class="btn btn-disabled" style="width:100%;">Places esgotades</span>
+    </div>
+    <div class="state-card">
+      <h3>Estat: tancada</h3>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">Les inscripcions i canvis de modalitat estan tancats (<code>409 EVENT_NOT_OPEN</code>).</p>
+      <span class="chip chip-closed">Inscripcions tancades</span>
+    </div>
+    <div class="state-card">
+      <h3>Estat: realitzada</h3>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">Aquest esdeveniment ja s'ha celebrat. Pots continuar consultant i descarregant el GPX.</p>
+      <span class="chip chip-done">Finalitzada</span>
+    </div>
+    <div class="state-card">
+      <h3>Estat: esborrany (Coach)</h3>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">Encara no és visible per als atletes ni admet inscripcions.</p>
+      <span class="chip chip-draft">Només visible per a entrenadors</span>
+    </div>
+  </div>
+
+  <!-- Estats secundaris GPX i 404 -->
+  <div class="section-label">Estats secundaris — Sense GPX, sense elevació i error 404</div>
+  <div class="grid-3">
+    <div class="state-card">
+      <h3>Modalitat sense track GPX</h3>
+      <div class="alert alert-info" style="margin-bottom:0;">Aquesta modalitat encara no té cap fitxer <code>.gpx</code> carregat. Consulta la descripció o els detalls de la trobada.</div>
+    </div>
+    <div class="state-card">
+      <h3>GPX sense dades d'elevació</h3>
+      <div class="alert alert-info" style="margin-bottom:0;">El track es mostra al mapa, però el fitxer <code>.gpx</code> no inclou punts d'altitud (<code>&lt;ele&gt;</code>) per dibuixar el perfil altimètric.</div>
+    </div>
+    <div class="state-card">
+      <h3 style="color:var(--error-fg);">Esdeveniment no disponible (404)</h3>
+      <div class="alert alert-error">L'esdeveniment no existeix, pertany a un altre club o està en esborrany.</div>
+      <span class="btn btn-sm">Tornar al llistat del Club</span>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

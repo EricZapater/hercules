@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Gestió de l'Acadèmia (Web) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand { font-weight: 800; font-size: 15px; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px; background: var(--primary); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+  }
+  .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .nav-links .active { color: var(--primary); font-weight: 700; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+  h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+  .subtitle { margin: 0; color: var(--muted); }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .tab {
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-secondary { background: var(--secondary); border-color: var(--secondary); color: #fff; }
+  .btn-danger { background: var(--error-fg); border-color: var(--error-fg); color: #fff; }
+  .btn-danger-outline { color: var(--error-fg); border-color: var(--error-bd); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-icon { padding: 4px 7px; font-size: 12px; min-width: 28px; justify-content: center; }
+  .btn-disabled { opacity: 0.48; background: #f8fafc; color: var(--muted); }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .card-pad { padding: 18px; }
+  .toolbar {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .field-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    background: var(--surface);
+    min-width: 220px;
+    color: var(--muted);
+  }
+  .field-box.filled { color: var(--text); }
+  .field-box.error { border-color: var(--error-fg); background: var(--error-bg); color: var(--text); }
+  .field-select { min-width: 148px; color: var(--text); display: flex; justify-content: space-between; gap: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th {
+    background: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  tr:last-child td { border-bottom: none; }
+  .thumb {
+    width: 56px;
+    height: 38px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    flex-shrink: 0;
+  }
+  .thumb.teal { background: #ccfbf1; color: #115e59; border-color: #99f6e4; }
+  .thumb.navy { background: #dbeafe; color: #1e3a8a; border-color: #bfdbfe; }
+  .thumb.amber { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+  .lesson-cell { display: flex; align-items: center; gap: 12px; }
+  .helper { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .error-text { font-size: 11px; color: var(--error-fg); margin-top: 4px; font-weight: 600; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .chip-published { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .chip-draft { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .chip-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .chip-tag { background: #f8fafc; color: #334155; border-color: #cbd5e1; font-weight: 600; padding: 2px 7px; font-size: 11px; }
+  .chip-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+  .order-ctrl { display: flex; align-items: center; gap: 4px; }
+  .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .pagination {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .section-label {
+    margin: 34px 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 20px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cat-layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+  .alert {
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .alert-error { background: var(--error-bg); border-color: var(--error-bd); color: var(--error-fg); }
+  .alert-warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-fg); }
+  .alert-info { background: var(--info-bg); border-color: var(--info-bd); color: var(--info-fg); }
+  .modal-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background: var(--surface);
+    padding: 20px;
+    max-width: 520px;
+  }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .empty-state { padding: 40px 24px; text-align: center; }
+  .empty-state strong { display: block; font-size: 15px; margin-bottom: 6px; }
+  .empty-state p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155; }
+  .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  @media (max-width: 960px) {
+    .grid-2, .cat-layout { grid-template-columns: 1fr; }
+    table { display: block; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC — Checkpoint 2</strong> · Mòdul <code>academy</code> · <code>academy-manage-list-web.html</code> (Web · Coach / Admin)</span>
+  <span>Estil provisional neutre proper a MUI · Sense lògica ni interactivitat real</span>
+</div>
+
+<header class="app-bar">
+  <div class="brand">
+    <span class="brand-mark">CE</span>
+    <span>Club Esportiu Vallès</span>
+  </div>
+  <nav class="nav-links">
+    <span>Atletes</span>
+    <span>Disponibilitat</span>
+    <span>Formularis</span>
+    <span class="active">Acadèmia</span>
+    <span>Facturació</span>
+    <span>Branding</span>
+  </nav>
+  <div style="font-size:12px;color:var(--muted);">Marc Soler · Coach</div>
+</header>
+
+<main class="container">
+  <div class="page-header">
+    <div>
+      <h1>Acadèmia</h1>
+      <p class="subtitle">Gestiona les categories, les lliçons formatives en Markdown i el seguiment dels teus atletes.</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <span class="btn">+ Nova categoria</span>
+      <span class="btn btn-primary">+ Nova lliçó</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <span class="tab active">Lliçons <span class="chip chip-info">6</span></span>
+    <span class="tab">Categories <span class="chip chip-draft">4</span></span>
+  </div>
+
+  <div class="alert alert-info">
+    <strong>Abast del resum de seguiment (Q1-A):</strong> com a <code>coach</code> estàndard veus i edites totes les lliçons del club, però els comptadors de <em>Vistes / Completades</em> reflecteixen només els teus <strong>18 atletes actius assignats</strong>. Un <code>is_tenant_admin</code> veu tots els atletes actius del club.
+  </div>
+
+  <!-- Happy Path: Lliçons -->
+  <section class="card">
+    <div class="toolbar">
+      <div class="filters">
+        <div class="field-box">Cercar per títol o contingut...</div>
+        <div class="field-box field-select"><span>Categoria: Totes</span><span>▾</span></div>
+        <div class="field-box field-select"><span>Tag: Tots</span><span>▾</span></div>
+        <div class="field-box field-select"><span>Estat: Totes</span><span>▾</span></div>
+        <div class="field-box field-select"><span>Ordenar: Ordre</span><span>▾</span></div>
+      </div>
+      <span class="helper">6 lliçons · 4 publicades · 2 esborranys</span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:92px;">Ordre</th>
+          <th>Lliçó</th>
+          <th>Categoria</th>
+          <th>Estat</th>
+          <th>Recursos</th>
+          <th>Seguiment (18 actius)</th>
+          <th style="text-align:right;">Accions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="order-ctrl">
+              <span class="btn btn-icon btn-disabled">↑</span>
+              <span class="btn btn-icon">↓</span>
+              <span class="code">1</span>
+            </div>
+          </td>
+          <td>
+            <div class="lesson-cell">
+              <div class="thumb teal">IMG</div>
+              <div>
+                <strong>Tècnica de respiració en cursa de muntanya</strong>
+                <div class="tags">
+                  <span class="chip chip-tag">#trail</span>
+                  <span class="chip chip-tag">#tècnica</span>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td>Tècnica i biomecànica</td>
+          <td><span class="chip chip-published">Publicada</span></td>
+          <td>
+            <div>2 vídeos · 1 doc</div>
+            <div class="helper">4 ítems de checklist</div>
+          </td>
+          <td>
+            <div><strong>15</strong> vistes · <strong>11</strong> completades</div>
+            <div class="helper">83% vistes · 61% completades</div>
+          </td>
+          <td>
+            <div class="actions">
+              <span class="btn btn-sm">Seguiment</span>
+              <span class="btn btn-sm">Editar</span>
+              <span class="btn btn-sm">Despublicar</span>
+              <span class="btn btn-sm btn-danger-outline">Esborrar</span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="order-ctrl">
+              <span class="btn btn-icon">↑</span>
+              <span class="btn btn-icon">↓</span>
+              <span class="code">2</span>
+            </div>
+          </td>
+          <td>
+            <div class="lesson-cell">
+              <div class="thumb navy">IMG</div>
+              <div>
+                <strong>Estratègia d'hidratació i sals en llarga distància</strong>
+                <div class="tags">
+                  <span class="chip chip-tag">#nutrició</span>
+                  <span class="chip chip-tag">#ultra</span>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td>Nutrició esportiva</td>
+          <td><span class="chip chip-published">Publicada</span></td>
+          <td>
+            <div>1 vídeo · 2 docs</div>
+            <div class="helper">3 ítems de checklist</div>
+          </td>
+          <td>
+            <div><strong>12</strong> vistes · <strong>7</strong> completades</div>
+            <div class="helper">67% vistes · 39% completades</div>
+          </td>
+          <td>
+            <div class="actions">
+              <span class="btn btn-sm">Seguiment</span>
+              <span class="btn btn-sm">Editar</span>
+              <span class="btn btn-sm">Despublicar</span>
+              <span class="btn btn-sm btn-danger-outline">Esborrar</span>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="order-ctrl">
+              <span class="btn btn-icon">↑</span>
+              <span class="btn btn-icon">↓</span>
+              <span class="code">3</span>
+            </div>
+          </td>
+          <td>
+            <div class="lesson-cell">
+              <div class="thumb amber">PDF</div>
+              <div>
+                <strong>Guia de prevenció de lesions de turmell</strong>
+                <div class="tags">
+                  <span class="chip chip-tag">#força</span>
+                  <span class="chip chip-tag">#prevenció</span>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td>Prevenció i força</td>
+          <td><span class="chip chip-draft">Esborrany</span></td>
+          <td>
+            <div>0 vídeos · 1 doc</div>
+            <div class="helper">Sense checklist</div>
+          </td>
+          <td>
+            <div><strong>0</strong> vistes · <strong>0</strong> completades</div>
+            <div class="helper">Encara no visible per a atletes</div>
+          </td>
+          <td>
+            <div class="actions">
+              <span class="btn btn-sm">Seguiment</span>
+              <span class="btn btn-sm">Editar</span>
+              <span class="btn btn-sm btn-secondary">Publicar</span>
+              <span class="btn btn-sm btn-danger-outline">Esborrar</span>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pagination">
+      <span>Mostrant 1–3 de 6 lliçons</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span>Files per pàgina:</span>
+        <span class="btn btn-sm">10 ▾</span>
+        <span class="btn btn-sm btn-disabled">‹ Anterior</span>
+        <span class="btn btn-sm btn-primary">1</span>
+        <span class="btn btn-sm">2</span>
+        <span class="btn btn-sm">Següent ›</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pestanya Categories -->
+  <div class="section-label">Pestanya «Categories» — CRUD i reordenació (Q2-C: categoria obligatòria i bloqueig si té lliçons)</div>
+
+  <div class="cat-layout">
+    <section class="card">
+      <div class="toolbar">
+        <h2>Categories de l'Acadèmia</h2>
+        <span class="helper">4 categories · arrossega o usa ↑/↓ per reordenar</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:92px;">Ordre</th>
+            <th>Nom</th>
+            <th>Lliçons</th>
+            <th style="text-align:right;">Accions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="order-ctrl">
+                <span class="btn btn-icon btn-disabled">↑</span>
+                <span class="btn btn-icon">↓</span>
+                <span class="code">1</span>
+              </div>
+            </td>
+            <td><strong>Tècnica i biomecànica</strong></td>
+            <td><span class="chip chip-info">2 lliçons</span></td>
+            <td>
+              <div class="actions">
+                <span class="btn btn-sm">Editar</span>
+                <span class="btn btn-sm btn-disabled" title="Té lliçons assignades">Esborrar</span>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="order-ctrl">
+                <span class="btn btn-icon">↑</span>
+                <span class="btn btn-icon">↓</span>
+                <span class="code">2</span>
+              </div>
+            </td>
+            <td><strong>Nutrició esportiva</strong></td>
+            <td><span class="chip chip-info">2 lliçons</span></td>
+            <td>
+              <div class="actions">
+                <span class="btn btn-sm">Editar</span>
+                <span class="btn btn-sm btn-disabled">Esborrar</span>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="order-ctrl">
+                <span class="btn btn-icon">↑</span>
+                <span class="btn btn-icon">↓</span>
+                <span class="code">3</span>
+              </div>
+            </td>
+            <td><strong>Prevenció i força</strong></td>
+            <td><span class="chip chip-info">2 lliçons</span></td>
+            <td>
+              <div class="actions">
+                <span class="btn btn-sm">Editar</span>
+                <span class="btn btn-sm btn-disabled">Esborrar</span>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div class="order-ctrl">
+                <span class="btn btn-icon">↑</span>
+                <span class="btn btn-icon btn-disabled">↓</span>
+                <span class="code">4</span>
+              </div>
+            </td>
+            <td><strong>Material i equipament</strong></td>
+            <td><span class="chip chip-draft">0 lliçons</span></td>
+            <td>
+              <div class="actions">
+                <span class="btn btn-sm">Editar</span>
+                <span class="btn btn-sm btn-danger-outline">Esborrar</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card card-pad">
+      <h2 style="margin-bottom:4px;">Nova categoria</h2>
+      <p class="helper" style="margin-bottom:14px;">El nom ha de ser únic dins del club (2–100 caràcters).</p>
+      <div style="margin-bottom:12px;">
+        <label>Nom de la categoria *</label>
+        <div class="field-box filled">Recuperació i descans</div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <label>Ordre</label>
+        <div class="field-box filled">5</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <span class="btn">Cancel·lar</span>
+        <span class="btn btn-primary">Crear categoria</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Estats secundaris -->
+  <div class="section-label">Estats secundaris — Confirmació d'esborrat (Q4-A), errors 409 (Q2-C), estat buit i error de càrrega</div>
+
+  <div class="grid-2">
+    <div class="modal-card">
+      <h2 style="margin-bottom:8px;">Esborrar lliçó «Tècnica de respiració…»?</h2>
+      <p style="margin:0 0 10px;color:var(--muted);">
+        Aquesta acció executarà un <strong>esborrat físic permanent</strong> (<code>confirm: true</code>) i eliminarà el progrés registrat de <strong>15 atletes</strong>, els ítems del checklist i els fitxers associats a Cloudflare R2.
+      </p>
+      <div class="alert alert-warn" style="margin-bottom:12px;">
+        <strong>Recomanació:</strong> si vols conservar l'historial dels atletes, despublica la lliçó en lloc d'esborrar-la.
+      </div>
+      <div class="modal-footer">
+        <span class="btn">Cancel·lar</span>
+        <span class="btn">Despublicar</span>
+        <span class="btn btn-danger">Confirmar esborrat</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="alert alert-error">
+        <strong>Error <code>409 CATEGORY_HAS_LESSONS</code>:</strong> no es pot esborrar «Tècnica i biomecànica» perquè té <strong>2 lliçons assignades</strong>. Reubica-les a una altra categoria abans d'eliminar-la (tota lliçó ha de tenir categoria obligatòria).
+      </div>
+      <div class="card card-pad">
+        <label>Nom de la categoria *</label>
+        <div class="field-box error">Nutrició esportiva</div>
+        <div class="error-text">409 CATEGORY_NAME_TAKEN: ja existeix una categoria amb aquest nom al club.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px;">
+    <div class="card empty-state">
+      <strong>Encara no hi ha lliçons que coincideixin</strong>
+      <p>Crea la primera lliçó de l'Acadèmia o neteja els filtres actius per veure tots els continguts.</p>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <span class="btn">Netejar filtres</span>
+        <span class="btn btn-primary">+ Nova lliçó</span>
+      </div>
+    </div>
+
+    <div class="card empty-state">
+      <strong style="color:var(--error-fg);">No s'han pogut carregar les lliçons</strong>
+      <p>S'ha produït un error de comunicació amb el servidor. Torna-ho a intentar.</p>
+      <span class="btn btn-primary">Reintentar</span>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

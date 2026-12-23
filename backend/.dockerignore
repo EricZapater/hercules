@@ -1,0 +1,11 @@
+api
+bin/
+tmp/
+uploads/
+.env
+.env.*
+coverage.out
+*.p12
+*.pfx
+*.pem
+*.key

@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Catàleg de l'Acadèmia (Web · Atleta) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand { font-weight: 800; font-size: 15px; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px; background: var(--primary); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+  }
+  .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .nav-links .active { color: var(--primary); font-weight: 700; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+  .subtitle { margin: 0; color: var(--muted); }
+  .progress-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    min-width: 230px;
+  }
+  .bar { width: 100%; height: 7px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 6px; }
+  .bar-fill { height: 100%; background: var(--secondary); }
+  .toolbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .field-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    background: var(--surface);
+    min-width: 250px;
+    flex: 1;
+    color: var(--muted);
+  }
+  .field-select {
+    flex: 0 0 auto;
+    min-width: 160px;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .lesson-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .lesson-cover {
+    height: 140px;
+    padding: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    background: #ccfbf1;
+    color: #115e59;
+    font-weight: 700;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .lesson-cover.navy { background: #dbeafe; color: #1e3a8a; }
+  .lesson-cover.amber { background: #fef3c7; color: #92400e; }
+  .lesson-body { padding: 16px; display: flex; flex-direction: column; flex: 1; }
+  .cat-label { font-size: 11px; font-weight: 700; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+  .lesson-title { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+  .lesson-desc { margin: 0 0 12px; color: var(--muted); font-size: 13px; flex: 1; }
+  .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    white-space: nowrap;
+  }
+  .chip-completed { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .chip-viewed { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .chip-pending { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
+  .chip-tag { background: #f1f5f9; color: #334155; border-color: #cbd5e1; font-weight: 600; padding: 2px 7px; }
+  .lesson-footer {
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    background: #f8fafc;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-disabled { opacity: 0.48; background: #f8fafc; color: var(--muted); }
+  .pagination {
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .section-label {
+    margin: 34px 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 20px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .empty-state {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 36px 24px;
+    text-align: center;
+  }
+  .empty-state strong { display: block; font-size: 15px; margin-bottom: 6px; }
+  .empty-state p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 960px) {
+    .cards-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .cards-grid, .grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC — Checkpoint 2</strong> · Mòdul <code>academy</code> · <code>academy-catalog-web.html</code> (Web · Atleta)</span>
+  <span>Estil provisional neutre proper a MUI · Sense lògica ni interactivitat real</span>
+</div>
+
+<header class="app-bar">
+  <div class="brand">
+    <span class="brand-mark">CE</span>
+    <span>Club Esportiu Vallès</span>
+  </div>
+  <nav class="nav-links">
+    <span>Disponibilitat</span>
+    <span class="active">Acadèmia</span>
+    <span>Les meves factures</span>
+    <span>Perfil</span>
+  </nav>
+  <div style="font-size:12px;color:var(--muted);">Anna Ribas · Atleta</div>
+</header>
+
+<main class="container">
+  <div class="page-header">
+    <div>
+      <h1>Acadèmia del club</h1>
+      <p class="subtitle">Consulta les lliçons publicades pels teus entrenadors i segueix el teu progrés.</p>
+    </div>
+    <div class="progress-pill">
+      <div style="display:flex;justify-content:space-between;font-size:12px;">
+        <strong>El teu progrés</strong>
+        <span>2 / 4 completades (50%)</span>
+      </div>
+      <div class="bar"><div class="bar-fill" style="width:50%;"></div></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="field-box">Cercar lliçons...</div>
+    <div class="field-box field-select"><span>Categoria: Totes</span><span>▾</span></div>
+    <div class="field-box field-select"><span>Tag: Tots</span><span>▾</span></div>
+    <div class="field-box field-select"><span>Estat: Totes</span><span>▾</span></div>
+  </div>
+
+  <section class="cards-grid">
+    <article class="lesson-card">
+      <div class="lesson-cover">
+        <span>PORTADA</span>
+        <span class="chip chip-completed">Completada</span>
+      </div>
+      <div class="lesson-body">
+        <div class="cat-label">Tècnica i biomecànica</div>
+        <h2 class="lesson-title">Tècnica de respiració en cursa de muntanya</h2>
+        <p class="lesson-desc">Coordina la cadència amb patrons respiratoris en pujades sostingudes i tècniques.</p>
+        <div class="tags">
+          <span class="chip chip-tag">#trail</span>
+          <span class="chip chip-tag">#tècnica</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">Checklist: <strong>4 / 4</strong> ítems</div>
+      </div>
+      <div class="lesson-footer">
+        <span>2 vídeos · 1 doc</span>
+        <span class="btn btn-sm">Revisar lliçó</span>
+      </div>
+    </article>
+
+    <article class="lesson-card">
+      <div class="lesson-cover navy">
+        <span>PORTADA</span>
+        <span class="chip chip-viewed">Vista</span>
+      </div>
+      <div class="lesson-body">
+        <div class="cat-label">Nutrició esportiva</div>
+        <h2 class="lesson-title">Estratègia d'hidratació i sals en llarga distància</h2>
+        <p class="lesson-desc">Aprèn a calcular la pèrdua de líquids i planificar els avituallaments en sortides llargues.</p>
+        <div class="tags">
+          <span class="chip chip-tag">#nutrició</span>
+          <span class="chip chip-tag">#ultra</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">Checklist: <strong>2 / 3</strong> ítems</div>
+      </div>
+      <div class="lesson-footer">
+        <span>1 vídeo · 2 docs</span>
+        <span class="btn btn-sm btn-primary">Continuar</span>
+      </div>
+    </article>
+
+    <article class="lesson-card">
+      <div class="lesson-cover amber">
+        <span>PORTADA</span>
+        <span class="chip chip-pending">Pendent</span>
+      </div>
+      <div class="lesson-body">
+        <div class="cat-label">Prevenció i força</div>
+        <h2 class="lesson-title">Mobilitat bàsica abans de sortides matinals</h2>
+        <p class="lesson-desc">Rutina guiada de 10 minuts per activar malucs, turmells i tronc abans de córrer.</p>
+        <div class="tags">
+          <span class="chip chip-tag">#força</span>
+          <span class="chip chip-tag">#escalfament</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">Sense checklist</div>
+      </div>
+      <div class="lesson-footer">
+        <span>1 vídeo · 0 docs</span>
+        <span class="btn btn-sm btn-primary">Obrir lliçó</span>
+      </div>
+    </article>
+  </section>
+
+  <div class="pagination">
+    <span>Mostrant 1–3 de 4 lliçons publicades</span>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="btn btn-sm btn-disabled">‹ Anterior</span>
+      <span class="btn btn-sm btn-primary">1</span>
+      <span class="btn btn-sm">2</span>
+      <span class="btn btn-sm">Següent ›</span>
+    </div>
+  </div>
+
+  <!-- Estats secundaris -->
+  <div class="section-label">Estats secundaris — Sense resultats i error de càrrega</div>
+
+  <div class="grid-2">
+    <div class="empty-state">
+      <strong>Cap lliçó coincideix amb la cerca</strong>
+      <p>Prova de treure algun filtre o cercar per una altra paraula clau.</p>
+      <span class="btn">Netejar filtres</span>
+    </div>
+    <div class="empty-state">
+      <strong style="color:var(--error-fg);">No s'ha pogut carregar el catàleg</strong>
+      <p>Hi ha hagut un error en connectar amb el servidor. Torna-ho a intentar.</p>
+      <span class="btn btn-primary">Reintentar</span>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

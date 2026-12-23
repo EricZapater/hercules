@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Detall de lliçó (Web · Atleta) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand { font-weight: 800; font-size: 15px; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px; background: var(--primary); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+  }
+  .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .nav-links .active { color: var(--primary); font-weight: 700; }
+  .container { max-width: 1040px; margin: 0 auto; padding: 24px 24px 64px; }
+  .breadcrumb { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .hero-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .hero-cover {
+    height: 190px;
+    background: #ccfbf1;
+    color: #115e59;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-body {
+    padding: 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 4px 0 8px; font-size: 24px; font-weight: 700; }
+  h2 { margin: 0 0 12px; font-size: 17px; font-weight: 700; }
+  .cat-label { font-size: 11px; font-weight: 700; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+  }
+  .chip-tag { background: #f1f5f9; color: #334155; border-color: #cbd5e1; font-weight: 600; }
+  .chip-viewed { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .chip-completed { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 15px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-success { background: var(--success-fg); border-color: var(--success-fg); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; align-items: start; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .video-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .video-frame {
+    height: 210px;
+    background: #0f172a;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .video-caption {
+    padding: 10px 12px;
+    font-size: 12px;
+    background: #f8fafc;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+  }
+  .play-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.18);
+    border: 2px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .gallery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .gallery-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .gallery-thumb {
+    height: 110px;
+    background: #dbeafe;
+    color: #1e3a8a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .gallery-cap { padding: 8px 10px; font-size: 12px; color: var(--muted); }
+  .doc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+  .doc-row:last-child { margin-bottom: 0; }
+  .helper { font-size: 11px; color: var(--muted); }
+  .check-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .check-item:last-of-type { border-bottom: none; }
+  .checkbox {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 2px solid #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .checkbox.checked { background: var(--secondary); border-color: var(--secondary); color: #fff; }
+  .lightbox-demo {
+    border: 1px solid #334155;
+    border-radius: 10px;
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 18px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .lightbox-frame {
+    height: 140px;
+    background: #1e293b;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 10px 0;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .alert {
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .alert-success { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); }
+  .alert-error { background: var(--error-bg); border-color: var(--error-bd); color: var(--error-fg); }
+  .section-label {
+    margin: 34px 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 20px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .empty-state {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    text-align: center;
+  }
+  @media (max-width: 860px) {
+    .layout, .grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC — Checkpoint 2</strong> · Mòdul <code>academy</code> · <code>academy-lesson-detail-web.html</code> (Web · Atleta)</span>
+  <span>Estil provisional neutre proper a MUI · Sense lògica ni interactivitat real</span>
+</div>
+
+<header class="app-bar">
+  <div class="brand">
+    <span class="brand-mark">CE</span>
+    <span>Club Esportiu Vallès</span>
+  </div>
+  <nav class="nav-links">
+    <span>Disponibilitat</span>
+    <span class="active">Acadèmia</span>
+    <span>Les meves factures</span>
+    <span>Perfil</span>
+  </nav>
+  <div style="font-size:12px;color:var(--muted);">Anna Ribas · Atleta</div>
+</header>
+
+<main class="container">
+  <div class="breadcrumb">← Tornar al catàleg de l'Acadèmia</div>
+
+  <section class="hero-card">
+    <div class="hero-cover">PORTADA DE LA LLIÇÓ (R2 · WEBP)</div>
+    <div class="hero-body">
+      <div style="flex:1;min-width:260px;">
+        <div class="cat-label">Tècnica i biomecànica</div>
+        <h1>Tècnica de respiració en cursa de muntanya</h1>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="chip chip-viewed">Vista el 23/12/2026 (automàtic)</span>
+          <span class="chip chip-tag">#trail</span>
+          <span class="chip chip-tag">#tècnica</span>
+          <span class="chip chip-tag">#respiració</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+        <span class="btn btn-primary">Marcar com a completada</span>
+        <span class="helper">Acció manual i reversible (Q4-A)</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div>
+      <!-- Vídeos -->
+      <section class="card">
+        <h2>Vídeos</h2>
+        <div class="video-box">
+          <div class="video-frame">
+            <div class="play-btn">▶</div>
+            <span>Embed segur YouTube · Exercici pràctic en cinta inclinada</span>
+          </div>
+          <div class="video-caption">
+            <strong>1. Exercici pràctic en cinta inclinada</strong>
+            <span class="helper">YouTube</span>
+          </div>
+        </div>
+        <div class="video-box" style="margin-bottom:0;">
+          <div class="video-frame" style="background:#1e293b;height:170px;">
+            <div class="play-btn">▶</div>
+            <span>Reproductor HTML5 · Vídeo allotjat a Cloudflare R2</span>
+          </div>
+          <div class="video-caption">
+            <strong>2. Explicació respiració diafragmàtica</strong>
+            <span class="helper">MP4 · 84 MB</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Markdown -->
+      <section class="card">
+        <h2>Contingut</h2>
+        <p style="margin-top:0;">Mantenir un ritme respiratori coordinat amb la cadència en pujades sostingudes ajuda a retardar la fatiga i estabilitzar la postura.</p>
+        <ul style="margin:8px 0 12px 18px;padding:0;">
+          <li><strong>Pujada suau:</strong> patró 3:2 (3 passes inspirant, 2 expirant).</li>
+          <li><strong>Pujada tècnica:</strong> patró 2:2 amb expiració activa.</li>
+          <li>Evita elevar o bloquejar les espatlles.</li>
+        </ul>
+        <p style="margin:0;">
+          Recurs extern: <span style="color:var(--info-fg);text-decoration:underline;">Estudi de referència</span>
+          <span class="helper"> (Markdown segur: sense HTML cru, només enllaços http/https)</span>
+        </p>
+      </section>
+
+      <!-- Galeria -->
+      <section class="card">
+        <h2>Galeria d'imatges</h2>
+        <div class="gallery-grid">
+          <div class="gallery-item">
+            <div class="gallery-thumb">IMG 1 · Clic per ampliar</div>
+            <div class="gallery-cap">Postura correcta del tronc en pujada</div>
+          </div>
+          <div class="gallery-item">
+            <div class="gallery-thumb" style="background:#ccfbf1;color:#115e59;">IMG 2 · Clic per ampliar</div>
+            <div class="gallery-cap">Posició relaxada de les espatlles</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside>
+      <!-- Checklist -->
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 style="margin:0;">Checklist</h2>
+          <span class="chip chip-viewed">2 / 4</span>
+        </div>
+        <div class="check-item">
+          <span class="checkbox checked">✓</span>
+          <span style="text-decoration:line-through;color:var(--muted);">Practicar 10 min de respiració diafragmàtica en repòs</span>
+        </div>
+        <div class="check-item">
+          <span class="checkbox checked">✓</span>
+          <span style="text-decoration:line-through;color:var(--muted);">Provar el patró 3:2 durant l'escalfament</span>
+        </div>
+        <div class="check-item">
+          <span class="checkbox"></span>
+          <span>Aplicar el patró 2:2 en una pujada de 15 min</span>
+        </div>
+        <div class="check-item">
+          <span class="checkbox"></span>
+          <span>Anotar sensacions a la disponibilitat setmanal</span>
+        </div>
+        <p class="helper" style="margin:12px 0 0;">Marcar tots els ítems no completa automàticament la lliçó; utilitza el botó <strong>«Marcar com a completada»</strong> quan la donis per acabada (<strong>Q4-A</strong>).</p>
+      </section>
+
+      <!-- Documents -->
+      <section class="card">
+        <h2>Documents adjunts</h2>
+        <div class="doc-row">
+          <div>
+            <strong style="font-size:13px;">fitxa-exercicis.pdf</strong>
+            <div class="helper">PDF · 1,4 MB</div>
+          </div>
+          <span class="btn btn-sm">Descarregar</span>
+        </div>
+        <div class="doc-row">
+          <div>
+            <strong style="font-size:13px;">taula-cadencia.xlsx</strong>
+            <div class="helper">XLSX · 320 KB</div>
+          </div>
+          <span class="btn btn-sm">Descarregar</span>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Estats secundaris -->
+  <div class="section-label">Estats secundaris — Lightbox, lliçó completada (reversible), 404 i error d'actualització</div>
+
+  <div class="lightbox-demo">
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;">
+      <span>Vista ampliada (Lightbox) — Imatge 1 de 2</span>
+      <span>× Tancar</span>
+    </div>
+    <div class="lightbox-frame">Postura correcta del tronc en pujada (vista ampliada)</div>
+    <div style="font-size:12px;color:#cbd5e1;">‹ Anterior &nbsp; | &nbsp; Següent ›</div>
+  </div>
+
+  <div class="alert alert-success" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+    <span><strong>Lliçó completada el 23/12/2026.</strong> Pots desmarcar-la en qualsevol moment si vols repassar-la.</span>
+    <span class="btn btn-sm">Desmarcar completada</span>
+  </div>
+
+  <div class="grid-2">
+    <div class="empty-state">
+      <strong>404 — Lliçó no disponible</strong>
+      <p style="color:var(--muted);font-size:13px;margin:6px 0 14px;">Aquesta lliçó no existeix o ha estat despublicada pel teu entrenador.</p>
+      <span class="btn btn-primary">Tornar al catàleg</span>
+    </div>
+    <div class="alert alert-error" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:center;gap:10px;">
+      <span><strong>No s'ha pogut actualitzar el teu progrés.</strong> Els canvis del checklist o de l'estat completat no s'han desat.</span>
+      <div><span class="btn btn-sm">Reintentar</span></div>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

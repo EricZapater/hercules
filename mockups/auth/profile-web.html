@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mockup — Profile (Web) · Hercules</title>
+    <style>
+      :root {
+        --primary: #1e3a5f;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --success-bg: #ecfdf5;
+        --success-fg: #047857;
+        --success-bd: #a7f3d0;
+        --warn-bg: #fffbeb;
+        --warn-fg: #b45309;
+        --warn-bd: #fde68a;
+        --error-bg: #fef2f2;
+        --error-fg: #b91c1c;
+        --error-bd: #fecaca;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .mockup-banner {
+        background: #f1f5f9;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+        padding: 8px 24px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .app-bar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 0 24px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .container { max-width: 820px; margin: 0 auto; padding: 28px 24px 64px; }
+      h1 { margin: 0 0 4px; font-size: 24px; }
+      .subtitle { margin: 0 0 22px; color: var(--muted); }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        margin-bottom: 20px;
+      }
+      .card h2 { margin: 0 0 4px; font-size: 16px; }
+      .card-desc { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+      .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+      .input {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 9px 12px;
+        font-size: 13px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .input-disabled { background: #f8fafc; color: var(--muted); }
+      .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+      .btn {
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+      }
+      .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+      .alert {
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid;
+        font-size: 12px;
+        margin-top: 12px;
+      }
+      .alert-success { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+      .alert-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+      .alert-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-banner">
+      <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>auth</code> · Pantalla: <code>profile-web</code> (US-AUTH-05, US-AUTH-07, US-AUTH-08)</span>
+      <span>Estil neutre provisional (referència Material / MUI) · Checkpoint 2</span>
+    </div>
+
+    <header class="app-bar">
+      <strong style="color:var(--primary);">Club Trail Montseny</strong>
+      <span style="font-size:12px;color:var(--muted);">Perfil propi · coach · Admin del club</span>
+    </header>
+
+    <main class="container">
+      <h1>El meu perfil</h1>
+      <p class="subtitle">Actualitza les teves dades personals, l'idioma, el correu electrònic i la contrasenya.</p>
+
+      <!-- DADES PERSONALS I IDIOMA -->
+      <section class="card">
+        <h2>Dades personals i idioma</h2>
+        <p class="card-desc">L'idioma seleccionat s'aplica immediatament a la interfície i als correus que reps.</p>
+        <div class="row-2">
+          <div class="field"><label>Nom *</label><div class="input">Pau</div></div>
+          <div class="field"><label>Cognoms</label><div class="input">Ribas</div></div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Idioma preferit *</label>
+            <div class="input"><span>Català (ca)</span><span>▾</span></div>
+          </div>
+          <div class="field">
+            <label>Rol / Permisos</label>
+            <div class="input input-disabled">Entrenador (coach) · Admin del club (només lectura)</div>
+          </div>
+        </div>
+        <div class="actions">
+          <span class="btn btn-primary">Desar perfil</span>
+        </div>
+        <div class="alert alert-success">Perfil i idioma actualitzats correctament.</div>
+      </section>
+
+      <!-- CANVI D'EMAIL AMB VERIFICACIÓ -->
+      <section class="card">
+        <h2>Correu electrònic (amb verificació)</h2>
+        <p class="card-desc">El teu correu actual no canviarà fins que confirmis l'enllaç enviat a la nova adreça.</p>
+
+        <div class="field">
+          <label>Correu electrònic actual</label>
+          <div class="input input-disabled">pau@trailmontseny.cat</div>
+        </div>
+
+        <div class="alert alert-warn" style="margin-top:0;margin-bottom:14px;">
+          <strong>Verificació pendent:</strong> hem enviat un enllaç de confirmació a <strong>pau.ribas@noucorreu.cat</strong>. Caduca en 60 minuts.
+        </div>
+
+        <div class="row-2">
+          <div class="field"><label>Nou correu electrònic *</label><div class="input">pau.ribas@noucorreu.cat</div></div>
+          <div class="field"><label>Contrasenya actual *</label><div class="input">••••••••••</div></div>
+        </div>
+        <div class="actions">
+          <span class="btn btn-primary">Sol·licitar canvi d'email</span>
+        </div>
+        <div class="alert alert-error"><strong>Conflicte (409):</strong> aquesta adreça de correu ja està en ús per un altre compte.</div>
+      </section>
+
+      <!-- CANVI DE CONTRASENYA VOLUNTARI -->
+      <section class="card">
+        <h2>Canviar contrasenya</h2>
+        <p class="card-desc">En desar, es tancaran altres sessions obertes en altres dispositius.</p>
+        <div class="field"><label>Contrasenya actual *</label><div class="input">••••••••••</div></div>
+        <div class="row-2">
+          <div class="field"><label>Nova contrasenya *</label><div class="input">••••••••••••</div></div>
+          <div class="field"><label>Confirma la nova contrasenya *</label><div class="input">••••••••••••</div></div>
+        </div>
+        <div class="actions">
+          <span class="btn btn-primary">Actualitzar contrasenya</span>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

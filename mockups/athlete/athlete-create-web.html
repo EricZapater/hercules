@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mockup — Create Athlete (Web) · Hercules</title>
+    <style>
+      :root {
+        --primary: #1e3a5f;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --error-bg: #fef2f2;
+        --error-fg: #b91c1c;
+        --error-bd: #fecaca;
+        --success-bg: #ecfdf5;
+        --success-fg: #047857;
+        --success-bd: #a7f3d0;
+        --warn-bg: #fffbeb;
+        --warn-fg: #b45309;
+        --warn-bd: #fde68a;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .mockup-banner {
+        background: #f1f5f9;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+        padding: 8px 24px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .container { max-width: 1020px; margin: 0 auto; padding: 28px 24px 64px; }
+      h1 { margin: 0 0 4px; font-size: 22px; }
+      .subtitle { margin: 0 0 22px; color: var(--muted); }
+      .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+      }
+      .card h2 { margin: 0 0 4px; font-size: 17px; }
+      .card-desc { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
+      .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+      .input {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 9px 12px;
+        font-size: 13px;
+        background: var(--surface);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .input-disabled { background: #f8fafc; color: var(--muted); }
+      .input-error { border-color: #ef4444; background: #fffafa; }
+      .textarea { min-height: 76px; align-items: flex-start; color: #334155; }
+      .helper { font-size: 11px; color: var(--muted); margin-top: 4px; }
+      .helper-error { font-size: 11px; color: var(--error-fg); margin-top: 4px; }
+      .private-badge {
+        display: inline-flex;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        background: var(--warn-bg);
+        color: var(--warn-fg);
+        border: 1px solid var(--warn-bd);
+        margin-left: 6px;
+      }
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        margin: 8px 0 16px;
+      }
+      .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+      .btn {
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+      }
+      .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+      .alert {
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid;
+        font-size: 12px;
+        margin-bottom: 14px;
+      }
+      .alert-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+      .alert-success { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); margin-top: 14px; margin-bottom: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-banner">
+      <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>athlete</code> · Pantalla: <code>athlete-create-web</code> (US-ATH-02)</span>
+      <span>Estil neutre provisional (referència Material / MUI) · Checkpoint 2</span>
+    </div>
+
+    <main class="container">
+      <h1>Alta manual d'atleta</h1>
+      <p class="subtitle">Variant esquerra: alta completa (happy path). Variant dreta: vista per a <code>coach</code> estàndard i estats d'error <code>409</code> / validació.</p>
+
+      <div class="grid-2">
+        <section class="card">
+          <h2>Nou atleta (Admin del club)</h2>
+          <p class="card-desc">Crea l'usuari i la fitxa d'atleta en una sola transacció atòmica.</p>
+
+          <div class="row-2">
+            <div class="field"><label>Nom *</label><div class="input">Laia</div></div>
+            <div class="field"><label>Cognoms</label><div class="input">Pujol Ferrer</div></div>
+          </div>
+
+          <div class="field">
+            <label>Correu electrònic *</label>
+            <div class="input">laia.pujol@exemple.cat</div>
+            <div class="helper">Únic globalment a la plataforma.</div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label>Data de naixement (opcional)</label>
+              <div class="input"><span>1994-05-14</span><span>📅</span></div>
+            </div>
+            <div class="field">
+              <label>Idioma</label>
+              <div class="input"><span>Català (ca)</span><span>▾</span></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Entrenador assignat *</label>
+            <div class="input"><span>Pau Ribas (coach)</span><span>▾</span></div>
+            <div class="helper">Només entrenadors actius del teu club.</div>
+          </div>
+
+          <div class="field">
+            <label>Contrasenya temporal *</label>
+            <div class="input"><span>••••••••••••</span><span style="color:var(--muted);font-size:11px;">Generar</span></div>
+            <div class="helper">Mínim 8 caràcters. Haurà de canviar-la al primer inici de sessió.</div>
+          </div>
+
+          <div class="field">
+            <label>Notes internes de l'entrenador <span class="private-badge">Privat</span></label>
+            <div class="input textarea">Historial de molèstia al genoll esquerre. Objectiu marató tardor.</div>
+            <div class="helper">Aquestes notes mai són visibles per a l'atleta.</div>
+          </div>
+
+          <div class="checkbox-row">
+            <span>☑</span>
+            <span>Enviar correu de benvinguda via SMTP (si no està desactivat)</span>
+          </div>
+
+          <div class="actions">
+            <span class="btn">Cancel·lar</span>
+            <span class="btn btn-primary">Crear atleta</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Errors de validació / conflicte i rol <code>coach</code></h2>
+          <p class="card-desc">Quan crea un <code>coach</code> estàndard, queda autoassignat a si mateix.</p>
+
+          <div class="alert alert-error">
+            <strong>Conflicte (409 EMAIL_TAKEN):</strong> Aquesta adreça de correu electrònic ja està en ús per un altre compte.
+          </div>
+
+          <div class="field">
+            <label>Correu electrònic *</label>
+            <div class="input input-error">laia.pujol@exemple.cat</div>
+            <div class="helper-error">Introdueix un correu electrònic diferent.</div>
+          </div>
+
+          <div class="field">
+            <label>Data de naixement</label>
+            <div class="input input-error">14/99/2020</div>
+            <div class="helper-error">Format requerit: YYYY-MM-DD.</div>
+          </div>
+
+          <div class="field">
+            <label>Entrenador assignat</label>
+            <div class="input input-disabled">Pau Ribas (tu mateix — assignació automàtica)</div>
+          </div>
+
+          <div class="actions">
+            <span class="btn">Cancel·lar</span>
+            <span class="btn btn-primary">Crear atleta</span>
+          </div>
+
+          <div class="alert alert-success">
+            <strong>Èxit:</strong> Atleta creat correctament. Redirigint a la fitxa...
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

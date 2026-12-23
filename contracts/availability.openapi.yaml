@@ -1,0 +1,1179 @@
+openapi: 3.1.0
+info:
+  title: Hercules — Availability API
+  version: 0.1.0
+  description: |
+    Contracte OpenAPI del mòdul `availability` d'Hercules (catàleg d'activitats, cron
+    setmanal, setmanes, calendari setmanal de l'atleta, plantilles i matriu d'entrenador).
+    Font de veritat compartida entre backend i frontend web (**Checkpoint 3**).
+    Basat en `specs/availability.md` (aprovat) i els mockups aprovats de `mockups/availability/`.
+
+    Regles transversals:
+    - `tenant_id` sempre del JWT; recurs d'un altre tenant → `404`.
+    - `platform_admin` → `403` a tots els endpoints.
+    - `coach` estàndard només opera sobre els seus atletes assignats (`403` sobre els d'altres).
+    - `week_start` sempre dilluns (`YYYY-MM-DD`); `dia` 0 = dilluns … 6 = diumenge.
+    - `durada_hores` múltiple de 0,5 (> 0); suma per dia ≤ 24.
+    - Cron interpretat sempre a `Europe/Madrid`.
+    - Els enviaments d'email són asíncrons i respecten `DISABLE_MAIL=true`.
+
+    Integració: selectors d'entrenador reutilitzen `GET /tenant/coaches`
+    (`contracts/tenant.openapi.yaml`); resolució d'atletes via `athlete.Service`.
+servers:
+  - url: /api
+    description: Base path de l'API HTTP
+
+tags:
+  - name: Activities
+    description: Catàleg d'activitats (escriptura només `coach` amb `is_tenant_admin = true`)
+  - name: CronConfig
+    description: Configuració del cron setmanal (`coach` amb `is_tenant_admin = true`)
+  - name: Weeks
+    description: Setmanes gestionades (`coach`)
+  - name: AthleteCalendar
+    description: Calendari setmanal i plantilles de l'atleta (`role = 'athlete'`)
+  - name: CoachMatrix
+    description: Matriu de disponibilitats i accions de l'entrenador (`coach`)
+
+paths:
+  /availability/activities:
+    get:
+      tags: [Activities]
+      operationId: listActivities
+      summary: Llista el catàleg d'activitats
+      description: |
+        US-AVA-01. `coach` (amb o sense admin): totes (filtrables). `athlete`: només actives
+        (el paràmetre `activa` s'ignora i es força a `true`).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: activa
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Activitats ordenades per `ordre`
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Activity'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Activities]
+      operationId: createActivity
+      summary: Crea una activitat
+      description: "US-AVA-01. Només `is_tenant_admin = true`. `409 ACTIVITY_NAME_TAKEN` si el nom ja existeix entre les actives."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityInput'
+      responses:
+        '201':
+          description: Activitat creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /availability/activities/order:
+    put:
+      tags: [Activities]
+      operationId: reorderActivities
+      summary: Reordena activitats
+      description: "US-AVA-01. Només `is_tenant_admin = true`. Cal enviar tots els ids de les activitats del tenant (`400` si falten o sobren; `404` si n'hi ha d'un altre tenant)."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activity_ids]
+              properties:
+                activity_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '204':
+          description: Ordre desat
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /availability/activities/{activity_id}:
+    patch:
+      tags: [Activities]
+      operationId: updateActivity
+      summary: Edita una activitat
+      description: "US-AVA-01. Només `is_tenant_admin = true`. Actualització parcial."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ActivityId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityUpdate'
+      responses:
+        '200':
+          description: Activitat actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /availability/activities/{activity_id}/deactivate:
+    post:
+      tags: [Activities]
+      operationId: deactivateActivity
+      summary: Desactiva una activitat (soft-delete)
+      description: "US-AVA-01. Només `is_tenant_admin = true`. Requereix `confirm: true` (`400` si no). Les entrades existents es conserven."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ActivityId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm:
+                  type: boolean
+                  const: true
+      responses:
+        '200':
+          description: Activitat desactivada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /availability/activities/{activity_id}/reactivate:
+    post:
+      tags: [Activities]
+      operationId: reactivateActivity
+      summary: Reactiva una activitat
+      description: "US-AVA-01. Només `is_tenant_admin = true`. `409 ACTIVITY_NAME_TAKEN` si ja n'hi ha una activa amb el mateix nom."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ActivityId'
+      responses:
+        '200':
+          description: Activitat reactivada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /availability/cron-config:
+    get:
+      tags: [CronConfig]
+      operationId: getCronConfig
+      summary: Consulta la configuració del cron setmanal
+      description: "US-AVA-03. Lectura per a `coach` (amb o sense admin); escriptura només `is_tenant_admin = true`."
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Configuració actual (per defecte desactivada)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CronConfig'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [CronConfig]
+      operationId: updateCronConfig
+      summary: Desa la configuració del cron setmanal
+      description: "US-AVA-03. Només `is_tenant_admin = true`. Zona horària fixa `Europe/Madrid`. El job és idempotent."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CronConfigInput'
+      responses:
+        '200':
+          description: Configuració desada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CronConfig'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /availability/weeks:
+    get:
+      tags: [Weeks]
+      operationId: listWeeks
+      summary: Llista les setmanes del tenant
+      description: "US-AVA-02. Només `coach`. Més recents primer. Inclou recompte d'atletes que han completat (per als atletes visibles del coach)."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: estat
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/WeekStatus'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 10
+      responses:
+        '200':
+          description: Llistat paginat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, page_size]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Week'
+                  total:
+                    type: integer
+                    minimum: 0
+                  page:
+                    type: integer
+                    minimum: 1
+                  page_size:
+                    type: integer
+                    enum: [10, 20, 50]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Weeks]
+      operationId: openWeek
+      summary: Obre una setmana
+      description: |
+        US-AVA-02. Només `coach`. `week_start` ha de ser dilluns i no anterior a la setmana
+        actual (`400`); futur sense límit. `409 WEEK_EXISTS` si ja existeix per al tenant.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [week_start]
+              properties:
+                week_start:
+                  type: string
+                  format: date
+                  example: '2027-01-18'
+      responses:
+        '201':
+          description: Setmana oberta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Week'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /availability/weeks/{week_id}:
+    patch:
+      tags: [Weeks]
+      operationId: updateWeekStatus
+      summary: Tanca o reobre una setmana
+      description: "US-AVA-02. Només `coach`. El tancament és només manual."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WeekId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estat]
+              properties:
+                estat:
+                  $ref: '#/components/schemas/WeekStatus'
+      responses:
+        '200':
+          description: Setmana actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Week'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /availability/me/weeks:
+    get:
+      tags: [AthleteCalendar]
+      operationId: listMyWeeks
+      summary: Llista les setmanes visibles per a l'atleta
+      description: "US-AVA-04. Només `athlete`. Retorna setmanes del tenant (obertes i tancades) amb l'estat propi de l'atleta. Més recents primer."
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Setmanes amb estat propi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MyWeekSummary'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /availability/me/weeks/{week_id}:
+    get:
+      tags: [AthleteCalendar]
+      operationId: getMyWeek
+      summary: Consulta el calendari propi d'una setmana
+      description: "US-AVA-04. Només `athlete`. Si no hi ha dades retorna entrades buides amb `estat_atleta = esborrany`."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WeekId'
+      responses:
+        '200':
+          description: Calendari de la setmana
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteWeek'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [AthleteCalendar]
+      operationId: saveMyWeek
+      summary: Desa atòmicament les entrades i notes de la setmana
+      description: |
+        US-AVA-04. Només `athlete`. Substitueix totes les entrades. Setmana `tancada` →
+        `409 WEEK_CLOSED`. Activitat inactiva o d'un altre tenant → `400`. Si la setmana
+        estava `completada`, torna automàticament a `esborrany`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WeekId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AthleteWeekInput'
+      responses:
+        '200':
+          description: Calendari desat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteWeek'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /availability/me/weeks/{week_id}/copy-day:
+    post:
+      tags: [AthleteCalendar]
+      operationId: copyMyDay
+      summary: Copia un dia a altres dies
+      description: "US-AVA-04. Substitueix el contingut dels dies destí. `409 WEEK_CLOSED` si la setmana és tancada."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WeekId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_day, to_days]
+              properties:
+                from_day:
+                  $ref: '#/components/schemas/DayIndex'
+                to_days:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items:
+                    $ref: '#/components/schemas/DayIndex'
+      responses:
+        '200':
+          description: Calendari resultant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteWeek'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /availability/me/weeks/{week_id}/status:
+    put:
+      tags: [AthleteCalendar]
+      operationId: setMyWeekStatus
+      summary: Marca la setmana com a completada o esborrany
+      description: "US-AVA-04. `409 WEEK_CLOSED` si la setmana és tancada."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WeekId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estat_atleta]
+              properties:
+                estat_atleta:
+                  $ref: '#/components/schemas/AthleteWeekStatus'
+      responses:
+        '200':
+          description: Estat actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteWeek'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /availability/me/weeks/{week_id}/apply-template:
+    post:
+      tags: [AthleteCalendar]
+      operationId: applyMyTemplate
+      summary: Aplica una plantilla a una setmana oberta
+      description: "US-AVA-05. Substitueix les entrades. Omet les entrades amb activitats inactives i retorna el recompte. `409 WEEK_CLOSED` si és tancada."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WeekId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [template_id]
+              properties:
+                template_id:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Plantilla aplicada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [week, omitted_entries]
+                properties:
+                  week:
+                    $ref: '#/components/schemas/AthleteWeek'
+                  omitted_entries:
+                    type: integer
+                    minimum: 0
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /availability/me/templates:
+    get:
+      tags: [AthleteCalendar]
+      operationId: listMyTemplates
+      summary: Llista les plantilles pròpies
+      description: "US-AVA-05. Només `athlete`."
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Plantilles de l'atleta
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WeekTemplate'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [AthleteCalendar]
+      operationId: createMyTemplate
+      summary: Desa una setmana com a plantilla
+      description: "US-AVA-05. Crea una plantilla a partir de les entrades de `week_id`. `409 TEMPLATE_NAME_TAKEN` si el nom ja existeix per a l'atleta."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nom, week_id]
+              properties:
+                nom:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                week_id:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: Plantilla creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeekTemplate'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /availability/me/templates/{template_id}:
+    delete:
+      tags: [AthleteCalendar]
+      operationId: deleteMyTemplate
+      summary: Esborra una plantilla pròpia
+      description: "US-AVA-05. Esborrat físic permès. `404` si no és de l'atleta."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: template_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Plantilla esborrada
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /availability/weeks/{week_id}/matrix:
+    get:
+      tags: [CoachMatrix]
+      operationId: getWeekMatrix
+      summary: Matriu de disponibilitats d'una setmana
+      description: |
+        US-AVA-06. Només `coach`. `is_tenant_admin = true` veu tots els atletes del tenant
+        (filtre `coach_id`); un `coach` estàndard només els seus (el filtre `coach_id` s'ignora).
+        Per defecte només atletes actius.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WeekId'
+        - name: actiu
+          in: query
+          required: false
+          description: "Filtre d'atleta actiu (per defecte `true`)"
+          schema:
+            type: boolean
+            default: true
+        - name: estat_atleta
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [sense_omplir, esborrany, completada]
+        - name: absent
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: coach_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 10
+      responses:
+        '200':
+          description: Matriu paginada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [week, items, total, page, page_size]
+                properties:
+                  week:
+                    $ref: '#/components/schemas/Week'
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MatrixRow'
+                  total:
+                    type: integer
+                    minimum: 0
+                  page:
+                    type: integer
+                    minimum: 1
+                  page_size:
+                    type: integer
+                    enum: [10, 20, 50]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /availability/weeks/{week_id}/athletes/{athlete_id}:
+    get:
+      tags: [CoachMatrix]
+      operationId: getAthleteWeekDetail
+      summary: Detall de slots i notes d'un atleta en una setmana
+      description: "US-AVA-06. `403` si l'atleta és d'un altre coach (coach estàndard); `404` cross-tenant."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WeekId'
+        - $ref: '#/components/parameters/AthleteId'
+      responses:
+        '200':
+          description: Detall
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteWeek'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /availability/weeks/{week_id}/athletes/{athlete_id}/managed:
+    put:
+      tags: [CoachMatrix]
+      operationId: setAthleteWeekManaged
+      summary: Marca o desmarca la setmana d'un atleta com a gestionada
+      description: "US-AVA-07. Registra `gestionada_by` i data. `send_email` (per defecte `false`) avisa l'atleta només en marcar (idioma de l'atleta, asíncron)."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WeekId'
+        - $ref: '#/components/parameters/AthleteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [gestionada]
+              properties:
+                gestionada:
+                  type: boolean
+                send_email:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Fila de matriu actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatrixRow'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /availability/weeks/{week_id}/athletes/{athlete_id}/absent:
+    put:
+      tags: [CoachMatrix]
+      operationId: setAthleteWeekAbsent
+      summary: Marca o desmarca un atleta com a absent la setmana
+      description: "US-AVA-08. Un atleta absent no rep recordatoris."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WeekId'
+        - $ref: '#/components/parameters/AthleteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [absent]
+              properties:
+                absent:
+                  type: boolean
+      responses:
+        '200':
+          description: Fila de matriu actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatrixRow'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /availability/weeks/{week_id}/athletes/{athlete_id}/reminder:
+    post:
+      tags: [CoachMatrix]
+      operationId: sendAthleteReminder
+      summary: Envia un recordatori manual per email
+      description: |
+        US-AVA-09. Només atletes actius, no absents i amb setmana no `completada`
+        (`409 REMINDER_NOT_APPLICABLE`). Màxim 1 recordatori cada 24 h per atleta i
+        setmana (`429 REMINDER_RATE_LIMITED`). Enviament asíncron multilingüe.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/WeekId'
+        - $ref: '#/components/parameters/AthleteId'
+      responses:
+        '202':
+          description: Recordatori encuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [last_reminder_at]
+                properties:
+                  last_reminder_at:
+                    type: string
+                    format: date-time
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    ActivityId:
+      name: activity_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    WeekId:
+      name: week_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AthleteId:
+      name: athlete_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: "Dades d'entrada invàlides (`VALIDATION_ERROR`, `INVALID_DURATION`, `DAY_HOURS_EXCEEDED`, `WEEK_START_NOT_MONDAY`, `WEEK_IN_PAST`, `INACTIVE_ACTIVITY`)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: "No autenticat o token invàlid/caducat"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: "Sense permisos, atleta d'un altre entrenador o canvi de contrasenya obligatori pendent (`PASSWORD_CHANGE_REQUIRED`)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: "Recurs no trobat (o pertany a un altre tenant)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: "Conflicte (`ACTIVITY_NAME_TAKEN`, `WEEK_EXISTS`, `WEEK_CLOSED`, `TEMPLATE_NAME_TAKEN`, `REMINDER_NOT_APPLICABLE`)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: "Recordatori ja enviat fa menys de 24 h (`REMINDER_RATE_LIMITED`)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+
+    DayIndex:
+      type: integer
+      minimum: 0
+      maximum: 6
+      description: "0 = dilluns … 6 = diumenge"
+
+    WeekStatus:
+      type: string
+      enum: [oberta, tancada]
+
+    AthleteWeekStatus:
+      type: string
+      enum: [esborrany, completada]
+
+    Hours:
+      type: number
+      minimum: 0.5
+      maximum: 24
+      multipleOf: 0.5
+
+    Activity:
+      type: object
+      required: [id, nom, icona, color, ordre, activa]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        icona:
+          type: [string, 'null']
+        color:
+          type: string
+          pattern: '^#[0-9a-fA-F]{6}$'
+        ordre:
+          type: integer
+          minimum: 0
+        activa:
+          type: boolean
+
+    ActivityInput:
+      type: object
+      required: [nom, color]
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 60
+        icona:
+          type: [string, 'null']
+          maxLength: 16
+        color:
+          type: string
+          pattern: '^#[0-9a-fA-F]{6}$'
+
+    ActivityUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 60
+        icona:
+          type: [string, 'null']
+          maxLength: 16
+        color:
+          type: string
+          pattern: '^#[0-9a-fA-F]{6}$'
+
+    CronConfig:
+      type: object
+      required: [activat, dia_setmana, hora, timezone]
+      properties:
+        activat:
+          type: boolean
+        dia_setmana:
+          $ref: '#/components/schemas/DayIndex'
+        hora:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          example: '18:00'
+        timezone:
+          type: string
+          const: Europe/Madrid
+          readOnly: true
+
+    CronConfigInput:
+      type: object
+      required: [activat, dia_setmana, hora]
+      properties:
+        activat:
+          type: boolean
+        dia_setmana:
+          $ref: '#/components/schemas/DayIndex'
+        hora:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+
+    Week:
+      type: object
+      required: [id, week_start, estat, atletes_total, atletes_completats, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        week_start:
+          type: string
+          format: date
+        estat:
+          $ref: '#/components/schemas/WeekStatus'
+        atletes_total:
+          type: integer
+          minimum: 0
+          description: "Atletes actius visibles per al coach que fa la petició"
+        atletes_completats:
+          type: integer
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+
+    Entry:
+      type: object
+      required: [dia, ordre, activitat_id, durada_hores]
+      properties:
+        dia:
+          $ref: '#/components/schemas/DayIndex'
+        ordre:
+          type: integer
+          minimum: 0
+        activitat_id:
+          type: string
+          format: uuid
+        durada_hores:
+          $ref: '#/components/schemas/Hours'
+        notes:
+          type: [string, 'null']
+          maxLength: 500
+
+    EntryView:
+      allOf:
+        - $ref: '#/components/schemas/Entry'
+        - type: object
+          required: [activitat_nom, activitat_color, activitat_activa]
+          properties:
+            activitat_nom:
+              type: string
+            activitat_color:
+              type: string
+            activitat_icona:
+              type: [string, 'null']
+            activitat_activa:
+              type: boolean
+
+    AthleteWeek:
+      type: object
+      required: [week, estat_atleta, entries, notes_generals, gestionada, absent]
+      properties:
+        week:
+          $ref: '#/components/schemas/Week'
+        athlete_id:
+          type: string
+          format: uuid
+        estat_atleta:
+          $ref: '#/components/schemas/AthleteWeekStatus'
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntryView'
+        notes_generals:
+          type: [string, 'null']
+        gestionada:
+          type: boolean
+        absent:
+          type: boolean
+
+    AthleteWeekInput:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Entry'
+        notes_generals:
+          type: [string, 'null']
+          maxLength: 1000
+
+    MyWeekSummary:
+      type: object
+      required: [week, estat_atleta]
+      properties:
+        week:
+          $ref: '#/components/schemas/Week'
+        estat_atleta:
+          type: string
+          enum: [sense_omplir, esborrany, completada]
+
+    WeekTemplate:
+      type: object
+      required: [id, nom, entries_count, total_hores, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        entries_count:
+          type: integer
+          minimum: 0
+        total_hores:
+          type: number
+        created_at:
+          type: string
+          format: date-time
+
+    MatrixRow:
+      type: object
+      required:
+        - athlete_id
+        - nom
+        - cognoms
+        - coach_id
+        - coach_nom
+        - actiu
+        - estat_atleta
+        - total_hores
+        - gestionada
+        - absent
+      properties:
+        athlete_id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        cognoms:
+          type: string
+        coach_id:
+          type: string
+          format: uuid
+        coach_nom:
+          type: string
+        actiu:
+          type: boolean
+        estat_atleta:
+          type: string
+          enum: [sense_omplir, esborrany, completada]
+        total_hores:
+          type: number
+        gestionada:
+          type: boolean
+        gestionada_at:
+          type: [string, 'null']
+          format: date-time
+        absent:
+          type: boolean
+        last_reminder_at:
+          type: [string, 'null']
+          format: date-time

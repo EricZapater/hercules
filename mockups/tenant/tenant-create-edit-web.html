@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mockup — Create / Edit Tenant (Web) · Hercules</title>
+    <style>
+      :root {
+        --primary: #1e3a5f;
+        --secondary: #0d9488;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --error-bg: #fef2f2;
+        --error-fg: #b91c1c;
+        --error-bd: #fecaca;
+        --success-bg: #ecfdf5;
+        --success-fg: #047857;
+        --success-bd: #a7f3d0;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .mockup-banner {
+        background: #f1f5f9;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+        padding: 8px 24px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .container {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 28px 24px 64px;
+      }
+      h1 { margin: 0 0 4px; font-size: 22px; }
+      .subtitle { margin: 0 0 24px; color: var(--muted); }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+        gap: 20px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+      }
+      .card h2 {
+        margin: 0 0 4px;
+        font-size: 17px;
+      }
+      .card-desc {
+        margin: 0 0 18px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .divider {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 18px 0;
+      }
+      .section-title {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin: 0 0 12px;
+      }
+      .row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .field { margin-bottom: 14px; }
+      .field label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 4px;
+        color: #334155;
+      }
+      .input {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 9px 12px;
+        font-size: 13px;
+        background: var(--surface);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .input-error { border-color: #ef4444; background: #fffafa; }
+      .helper { font-size: 11px; color: var(--muted); margin-top: 4px; }
+      .helper-error { font-size: 11px; color: var(--error-fg); margin-top: 4px; }
+      .color-swatch {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+        border: 1px solid rgba(15, 23, 42, 0.2);
+      }
+      .alert {
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid;
+        font-size: 13px;
+        margin-bottom: 14px;
+      }
+      .alert-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+      .alert-success { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+      .actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 18px;
+      }
+      .btn {
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+      }
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+      .note-box {
+        margin-top: 20px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        border: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-banner">
+      <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>tenant</code> · Pantalla: <code>tenant-create-edit-web</code> (US-TEN-02, US-TEN-03)</span>
+      <span>Estil neutre provisional (referència Material / MUI) · Checkpoint 2</span>
+    </div>
+
+    <main class="container">
+      <h1>Crear i editar tenant</h1>
+      <p class="subtitle">Variant esquerra: alta atòmica (tenant + primer entrenador admin del club). Variant dreta: edició amb error de conflicte/validació.</p>
+
+      <div class="grid-2">
+        <!-- CREACIÓ (HAPPY PATH) -->
+        <section class="card">
+          <h2>Nou tenant</h2>
+          <p class="card-desc">Es crearà el club i el seu primer entrenador administrador en una sola operació.</p>
+
+          <p class="section-title">1. Dades del club</p>
+          <div class="field">
+            <label>Nom comercial *</label>
+            <div class="input">Club Trail Montseny</div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Nom web *</label>
+              <div class="input">trail-montseny</div>
+              <div class="helper">URL login: /t/trail-montseny/login</div>
+            </div>
+            <div class="field">
+              <label>Idioma per defecte *</label>
+              <div class="input"><span>Català (ca)</span><span>▾</span></div>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Color primari (opcional)</label>
+              <div class="input"><span>#1e3a5f</span><span class="color-swatch" style="background:#1e3a5f;"></span></div>
+            </div>
+            <div class="field">
+              <label>Color secundari (opcional)</label>
+              <div class="input"><span>#0d9488</span><span class="color-swatch" style="background:#0d9488;"></span></div>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <p class="section-title">2. Primer entrenador (Admin del club)</p>
+          <div class="helper" style="margin:-8px 0 12px;">Es crea amb rol <code>coach</code> i permís compatible <code>is_tenant_admin = true</code> (manté totes les funcions d'entrenador).</div>
+          <div class="row-2">
+            <div class="field">
+              <label>Nom *</label>
+              <div class="input">Marta</div>
+            </div>
+            <div class="field">
+              <label>Cognoms</label>
+              <div class="input">Soler</div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Email *</label>
+            <div class="input">marta@trailmontseny.cat</div>
+            <div class="helper">Únic globalment a la plataforma.</div>
+          </div>
+          <div class="field">
+            <label>Contrasenya temporal *</label>
+            <div class="input"><span>••••••••••••</span><span style="color:var(--muted);font-size:11px;">Generar</span></div>
+            <div class="helper">Mínim 8 caràcters. Haurà de canviar-la al primer inici de sessió i rebrà un email de benvinguda.</div>
+          </div>
+
+          <div class="actions">
+            <span class="btn">Cancel·lar</span>
+            <span class="btn btn-primary">Crear tenant</span>
+          </div>
+        </section>
+
+        <!-- EDICIÓ + ESTATS D'ERROR -->
+        <section class="card">
+          <h2>Editar tenant · Errors de validació / conflicte</h2>
+          <p class="card-desc">Només dades bàsiques. El branding avançat, facturació i certificats els gestiona un entrenador amb permís <strong>Admin del club</strong>.</p>
+
+          <div class="alert alert-error">
+            <strong>Conflicte (409):</strong> Ja existeix un tenant amb el nom web <code>pirineus-run</code>.
+          </div>
+
+          <div class="field">
+            <label>Nom comercial *</label>
+            <div class="input">Club Trail Montseny</div>
+          </div>
+          <div class="field">
+            <label>Nom web *</label>
+            <div class="input input-error">pirineus-run</div>
+            <div class="helper-error">Aquest nom web ja està en ús. Format permès: minúscules, números i guions.</div>
+          </div>
+          <div class="field">
+            <label>Idioma per defecte *</label>
+            <div class="input"><span>Català (ca)</span><span>▾</span></div>
+          </div>
+
+          <div class="actions">
+            <span class="btn">Cancel·lar</span>
+            <span class="btn btn-primary">Desar canvis</span>
+          </div>
+
+          <hr class="divider" />
+          <div class="alert alert-success" style="margin-bottom:0;">
+            <strong>Èxit:</strong> Tenant «Club Trail Montseny» creat. S'ha enviat el correu de benvinguda a marta@trailmontseny.cat.
+          </div>
+        </section>
+      </div>
+
+      <div class="note-box">
+        <strong>Nota de seguretat (US-TEN-03):</strong> aquesta pantalla no permet consultar ni editar dades fiscals, factures ni certificats digitals del tenant.
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Formulari públic (Web) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .public-topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 100%;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--primary); font-size: 15px; }
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .lang-switch { display: flex; gap: 6px; font-size: 12px; color: var(--muted); }
+  .lang-switch .active { color: var(--primary); font-weight: 700; text-decoration: underline; }
+  .public-wrap { max-width: 680px; margin: 28px auto 0; padding: 0 16px; }
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .cover {
+    height: 160px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    color: #fff;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .cover h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+  .cover p { margin: 0; font-size: 13px; opacity: 0.92; }
+  .form-body { padding: 24px; }
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--primary);
+    margin: 0 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .row-2 { grid-template-columns: 1fr; } }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 5px; }
+  .req { color: var(--error-fg); }
+  .input, .textarea {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .input-filled { color: var(--text); }
+  .input-readonly { background: #f8fafc; color: var(--text); }
+  .textarea { min-height: 76px; align-items: flex-start; }
+  .check-list { display: flex; flex-direction: column; gap: 8px; }
+  .check-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+  .box { width: 16px; height: 16px; border: 1px solid #94a3b8; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  .box-on { background: var(--secondary); border-color: var(--secondary); color: #fff; }
+  .radio-row { display: flex; gap: 18px; }
+  .radio { width: 16px; height: 16px; border: 1px solid #94a3b8; border-radius: 50%; display: inline-block; }
+  .radio-on { border: 5px solid var(--secondary); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; width: 100%; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; width: auto; }
+  .helper { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .footer-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 12px; }
+  .states-wrap { max-width: 1180px; margin: 0 auto; padding: 12px 24px 64px; }
+  .section-label {
+    margin: 32px 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .states-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .state-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .state-card h3 { margin: 0 0 12px; font-size: 14px; }
+  .alert {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid;
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  .alert-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+  .alert-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .alert-ok { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .alert-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .success-box { text-align: center; padding: 18px 10px; }
+  .check-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--success-bg);
+    color: var(--success-fg);
+    border: 1px solid var(--success-bd);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>form</code> · Pantalla: <code>form-public-web</code> (US-FRM-04)</span>
+  <span>Ruta pública: <code>/t/:nom_web/forms/:slug</code> · Branding dinàmic · Checkpoint 2</span>
+</div>
+
+<header class="public-topbar">
+  <div class="brand">
+    <div class="brand-logo">CM</div>
+    <span>Club Trail Montseny</span>
+  </div>
+  <div class="lang-switch">
+    <span class="active">CA</span>
+    <span>|</span>
+    <span>ES</span>
+    <span>|</span>
+    <span>EN</span>
+  </div>
+</header>
+
+<main class="public-wrap">
+  <section class="form-card">
+    <div class="cover">
+      <h1>Inscripció Temporada 2026-27</h1>
+      <p>Omple aquest formulari per sol·licitar plaça al club per a la temporada 2026-27.</p>
+    </div>
+
+    <div class="form-body">
+      <div class="section-title">Dades de contacte</div>
+      <div class="row-2">
+        <div class="field">
+          <label>Nom <span class="req">*</span></label>
+          <div class="input">El teu nom</div>
+        </div>
+        <div class="field">
+          <label>Cognoms</label>
+          <div class="input">Els teus cognoms</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Correu electrònic <span class="req">*</span></label>
+        <div class="input">nom@exemple.cat</div>
+        <div class="helper">Màxim una resposta per adreça de correu en aquest formulari.</div>
+      </div>
+
+      <div class="section-title" style="margin-top:24px;">Preguntes</div>
+
+      <div class="field">
+        <label>1. Quin és el teu objectiu principal aquesta temporada? <span class="req">*</span></label>
+        <div class="input">Ex. Acabar una marató de muntanya</div>
+      </div>
+
+      <div class="field">
+        <label>2. Lesions recents o observacions mèdiques rellevants</label>
+        <div class="textarea">Escriu aquí qualsevol detall que l'entrenador hagi de tenir en compte…</div>
+      </div>
+
+      <div class="field">
+        <label>3. Quantes hores setmanals pots entrenar? <span class="req">*</span></label>
+        <div class="input">8</div>
+      </div>
+
+      <div class="field">
+        <label>4. Experiència prèvia en trail running <span class="req">*</span></label>
+        <div class="input input-filled"><span>Intermedi</span><span>▾</span></div>
+      </div>
+
+      <div class="field">
+        <label>5. Dies preferents per entrenar <span class="req">*</span></label>
+        <div class="check-list">
+          <div class="check-item"><span class="box box-on">✓</span> Dilluns–Dimecres</div>
+          <div class="check-item"><span class="box"></span> Dimarts–Dijous</div>
+          <div class="check-item"><span class="box box-on">✓</span> Cap de setmana</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>6. Disposes de llicència federativa vigent? <span class="req">*</span></label>
+        <div class="radio-row">
+          <div class="check-item"><span class="radio radio-on"></span> Sí</div>
+          <div class="check-item"><span class="radio"></span> No</div>
+        </div>
+      </div>
+
+      <div style="margin-top:22px;">
+        <span class="btn btn-primary">Enviar resposta</span>
+      </div>
+      <div class="footer-note">Protegit amb control anti-spam (camp honeypot ocult i límit per IP). Sense registre obligatori.</div>
+    </div>
+  </section>
+</main>
+
+<section class="states-wrap">
+  <div class="section-label">Estats rellevants</div>
+  <div class="states-grid">
+    <div class="state-card">
+      <h3>Sessió iniciada del mateix club (atleta)</h3>
+      <div class="alert alert-info">
+        Sessió iniciada com a <strong>Marta Vila</strong> (<code>marta@exemple.cat</code>). Les teves dades de contacte s'han preomplert i la resposta quedarà vinculada automàticament al teu perfil d'atleta.
+      </div>
+      <div class="row-2">
+        <div class="field" style="margin-bottom:8px;"><label>Nom *</label><div class="input input-readonly">Marta</div></div>
+        <div class="field" style="margin-bottom:8px;"><label>Cognoms</label><div class="input input-readonly">Vila Serra</div></div>
+      </div>
+      <div class="field" style="margin-bottom:0;"><label>Correu electrònic *</label><div class="input input-readonly">marta@exemple.cat</div></div>
+    </div>
+
+    <div class="state-card">
+      <h3>Confirmació post-enviament (US-FRM-04)</h3>
+      <div class="success-box">
+        <div class="check-circle">✓</div>
+        <h3 style="margin:0 0 6px;font-size:17px;">Gràcies! Hem rebut la teva resposta</h3>
+        <p style="margin:0;color:var(--muted);font-size:13px;">L'equip d'entrenadors del <strong>Club Trail Montseny</strong> la revisarà i es posarà en contacte amb tu ben aviat.</p>
+      </div>
+    </div>
+
+    <div class="state-card">
+      <h3>Errors d'enviament (400, 409, 429 — Q5-B)</h3>
+      <div class="alert alert-error"><strong>Validació (400):</strong> Revisa els camps obligatoris marcats amb asterisc (*).</div>
+      <div class="alert alert-warn"><strong>Email duplicat (409 FORM_ALREADY_SUBMITTED):</strong> Ja hem rebut una resposta amb aquest correu electrònic per a aquest formulari.</div>
+      <div class="alert alert-error" style="margin-bottom:0;"><strong>Límit superat (429):</strong> Massa enviaments des de la teva adreça IP (màx. 10/hora). Torna-ho a provar més tard.</div>
+    </div>
+
+    <div class="state-card">
+      <h3>Formulari no disponible (404)</h3>
+      <div style="text-align:center;padding:18px 12px;border:1px dashed #cbd5e1;border-radius:8px;">
+        <strong style="display:block;font-size:16px;margin-bottom:6px;">Formulari no disponible</strong>
+        <p style="margin:0 0 12px;color:var(--muted);font-size:12px;">Aquest formulari no existeix, pertany a un altre club o està temporalment desactivat.</p>
+        <span class="btn btn-sm">Tornar a l'inici</span>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

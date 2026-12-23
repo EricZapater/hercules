@@ -1,0 +1,14 @@
+node_modules
+dist
+build
+coverage
+pnpm-lock.yaml
+backend
+.agent
+specs
+mockups
+contracts
+qa-reports
+ux-reports
+security-reports
+*.md

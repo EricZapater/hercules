@@ -1,0 +1,881 @@
+openapi: 3.1.0
+info:
+  title: Hercules — Athlete API
+  version: 0.1.0
+  description: |
+    Contracte OpenAPI del mòdul `athlete` d'Hercules (gestió d'atletes per tenant,
+    assignació i reassignació d'entrenador, historial d'estats/soft-delete, dades
+    econòmiques i fiscals admin, i auto-consulta/auto-edició fiscal per a l'atleta).
+    Font de veritat compartida entre backend i frontend web (**Checkpoint 3**).
+
+    Nota d'integració amb mòduls existents:
+    - `US-ATH-08` (recuperació assistida de contrasenya d'un atleta) reutilitza
+      `POST /auth/assisted-password-reset` (`{ user_id }`) definit a
+      `contracts/auth.openapi.yaml`.
+    - Els selectors d'entrenador per a `coach` amb `is_tenant_admin = true`
+      reutilitzen `GET /tenant/coaches` definit a `contracts/tenant.openapi.yaml`.
+servers:
+  - url: /api
+    description: Base path de l'API HTTP
+
+tags:
+  - name: Athletes
+    description: Gestió d'atletes del club (`coach`, amb scoping per assignació si `is_tenant_admin = false`)
+  - name: AthleteBillingAdmin
+    description: Dades econòmiques i fiscals d'atletes (`coach` amb `is_tenant_admin = true`)
+  - name: AthleteSelfBilling
+    description: Consulta i auto-edició de dades fiscals pròpies (`role = 'athlete'`)
+
+paths:
+  /athletes:
+    get:
+      tags: [Athletes]
+      operationId: listAthletes
+      summary: Llista paginada d'atletes del tenant
+      description: |
+        US-ATH-01. Accessible per a `coach` (amb o sense `is_tenant_admin = true`).
+        Un `coach` amb `is_tenant_admin = true` veu tots els atletes del tenant i pot
+        filtrar per `coach_id`. Un `coach` estàndard només veu els seus atletes assignats
+        (el filtre `coach_id` només aplica a admin del club) i rep `pausat_facturacio: null`.
+        Retorna `403` per a `athlete` i `platform_admin`; `401` sense sessió.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Cerca per nom, cognoms o correu electrònic
+          schema:
+            type: string
+            maxLength: 100
+        - name: actiu
+          in: query
+          required: false
+          description: "Filtre d'estat (`true` actius, `false` inactius; omès = tots)"
+          schema:
+            type: boolean
+        - name: coach_id
+          in: query
+          required: false
+          description: "Filtre opcional per entrenador (aplicable quan `is_tenant_admin = true`)"
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 10
+      responses:
+        '200':
+          description: Llistat paginat d'atletes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Athletes]
+      operationId: createAthlete
+      summary: Alta manual d'un nou atleta
+      description: |
+        US-ATH-02. Transacció PostgreSQL atòmica que crea `users` (`role = 'athlete'`,
+        `is_tenant_admin = false`, `must_change_password = true`, `actiu = true`),
+        `athletes` vinculat al `tenant_id` del JWT i registra `activated` a
+        `athlete_status_history`. Si qui crea és `coach` estàndard, s'assigna
+        obligatòriament a si mateix. Si és `is_tenant_admin = true`, pot indicar
+        `coach_id` d'un entrenador actiu del mateix tenant (`400`/`404` si inactiu o
+        d'un altre tenant).
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAthleteRequest'
+      responses:
+        '201':
+          description: Atleta creat correctament
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /athletes/me/billing-profile:
+    get:
+      tags: [AthleteSelfBilling]
+      operationId: getMyAthleteBillingProfile
+      summary: Consulta l'entrenador assignat i les dades fiscals pròpies (`athlete`)
+      description: |
+        US-ATH-07. Exclusiu per a `role = 'athlete'` (`403` altres rols).
+        Mai retorna `notes_entrenador`, `iban` ni camps interns del club.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Perfil esportiu i fiscal propi de l'atleta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteSelfBillingProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [AthleteSelfBilling]
+      operationId: updateMyAthleteBillingProfile
+      summary: Actualitza les dades fiscals pròpies (`athlete`)
+      description: |
+        US-ATH-07. Exclusiu per a `role = 'athlete'` (`403` altres rols).
+        Només permet editar `fiscal`. No permet modificar `pausat_facturacio`,
+        `article_quota_id`, `forma_pagament`, `iban` ni `coach_id`.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAthleteSelfFiscalRequest'
+      responses:
+        '200':
+          description: Dades fiscals actualitzades
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteSelfBillingProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /athletes/{athlete_id}:
+    parameters:
+      - $ref: '#/components/parameters/AthleteId'
+    get:
+      tags: [Athletes]
+      operationId: getAthlete
+      summary: Consulta la fitxa personal d'un atleta
+      description: |
+        US-ATH-03. Accessible per a `coach`. Retorna `404` si no existeix o pertany a
+        un altre tenant; `403` si un `coach` estàndard intenta accedir a un atleta
+        assignat a un altre entrenador.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Detall personal de l'atleta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [Athletes]
+      operationId: updateAthlete
+      summary: Edita les dades personals i notes internes d'un atleta
+      description: |
+        US-ATH-03. Accessible per a `coach`. L'email és només lectura (canvi verificat
+        per l'atleta via `US-AUTH-08`). `notes_entrenador` és privat intern i mai
+        s'exposa a endpoints d'`athlete`. Retorna `404` cross-tenant i `403` si un
+        `coach` estàndard intenta editar un atleta assignat a un altre entrenador.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAthleteRequest'
+      responses:
+        '200':
+          description: Fitxa de l'atleta actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /athletes/{athlete_id}/reassign-coach:
+    parameters:
+      - $ref: '#/components/parameters/AthleteId'
+    post:
+      tags: [Athletes]
+      operationId: reassignAthleteCoach
+      summary: Reassigna un atleta a un altre entrenador actiu (`is_tenant_admin`)
+      description: |
+        US-ATH-04. Exclusiu per a `coach` amb `is_tenant_admin = true` (`403` altres
+        rols). Valida que `new_coach_id` sigui un `coach` actiu del mateix tenant
+        (`404`/`400` en cas contrari) i registra `coach_reassigned` a
+        `athlete_status_history`.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReassignAthleteCoachRequest'
+      responses:
+        '200':
+          description: Atleta reassignat correctament
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /athletes/{athlete_id}/status:
+    parameters:
+      - $ref: '#/components/parameters/AthleteId'
+    patch:
+      tags: [Athletes]
+      operationId: updateAthleteStatus
+      summary: Activa o desactiva un atleta (soft-delete amb historial)
+      description: |
+        US-ATH-05. Accessible per a `coach` (`404` cross-tenant; `403` si un `coach`
+        estàndard intenta actuar sobre un atleta d'un altre coach). Mai executa
+        `DELETE` físic. Quan `actiu` és `false`, requereix `confirm: true` i `motiu`
+        de l'enum tancat (`baixa_voluntaria`, `lesio`, `impagament`, `altres`).
+        Actualitza `users.actiu` i `athletes.actiu` atòmicament i registra l'entrada
+        corresponent a `athlete_status_history`.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAthleteStatusRequest'
+      responses:
+        '200':
+          description: Estat de l'atleta actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /athletes/{athlete_id}/status-history:
+    parameters:
+      - $ref: '#/components/parameters/AthleteId'
+    get:
+      tags: [Athletes]
+      operationId: listAthleteStatusHistory
+      summary: Llista l'historial d'estats i reassignacions d'un atleta
+      description: |
+        US-ATH-05. Accessible per a `coach` (`404` cross-tenant; `403` si un `coach`
+        estàndard intenta consultar un atleta d'un altre coach). Retornat en ordre
+        cronològic invers.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Historial d'estats de l'atleta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteStatusHistoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /athletes/{athlete_id}/billing:
+    parameters:
+      - $ref: '#/components/parameters/AthleteId'
+    get:
+      tags: [AthleteBillingAdmin]
+      operationId: getAthleteBilling
+      summary: Consulta les dades econòmiques i fiscals d'un atleta (`is_tenant_admin`)
+      description: |
+        US-ATH-06. Exclusiu per a `coach` amb `is_tenant_admin = true` (`403` altres
+        rols; `404` cross-tenant).
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Dades econòmiques i fiscals de l'atleta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteBilling'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [AthleteBillingAdmin]
+      operationId: updateAthleteBilling
+      summary: Actualitza les dades econòmiques i fiscals d'un atleta (`is_tenant_admin`)
+      description: |
+        US-ATH-06. Exclusiu per a `coach` amb `is_tenant_admin = true` (`403` altres
+        rols; `404` cross-tenant). Quan canvia `pausat_facturacio`, registra
+        `pausat_facturacio_at` i `pausat_facturacio_by`.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAthleteBillingRequest'
+      responses:
+        '200':
+          description: Dades econòmiques i fiscals actualitzades
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteBilling'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    AthleteId:
+      name: athlete_id
+      in: path
+      required: true
+      description: Identificador UUID de l'atleta
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: "Dades d'entrada invàlides"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: "No autenticat o token invàlid/caducat"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: "Sense permisos, atleta d'un altre entrenador o canvi de contrasenya obligatori pendent (`PASSWORD_CHANGE_REQUIRED`)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: "Recurs no trobat (o pertany a un altre tenant)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: "Conflicte (`EMAIL_TAKEN`)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    Language:
+      type: string
+      enum: [ca, es, en]
+
+    DeactivationReason:
+      type: string
+      enum: [baixa_voluntaria, lesio, impagament, altres]
+
+    StatusHistoryAction:
+      type: string
+      enum: [activated, deactivated, coach_reassigned]
+
+    FiscalIdType:
+      type: string
+      enum: [NIF, NIE, CIF, Passaport, Altre]
+
+    PaymentMethod:
+      type: string
+      enum: [transferencia, sepa, targeta, efectiu]
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+
+    AthleteSummary:
+      type: object
+      required:
+        - id
+        - user_id
+        - tenant_id
+        - nom
+        - cognoms
+        - email
+        - idioma
+        - coach_id
+        - coach_nom
+        - actiu
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+          description: "ID d'usuari associat (utilitzat per `POST /auth/assisted-password-reset`)"
+        tenant_id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        cognoms:
+          type: string
+        email:
+          type: string
+          format: email
+        data_naixement:
+          type: [string, 'null']
+          format: date
+          example: '1994-05-14'
+        idioma:
+          $ref: '#/components/schemas/Language'
+        coach_id:
+          type: string
+          format: uuid
+        coach_nom:
+          type: string
+        actiu:
+          type: boolean
+        pausat_facturacio:
+          type: [boolean, 'null']
+          description: "Booleà per a `is_tenant_admin = true`; `null` per a `coach` estàndard"
+        created_at:
+          type: string
+          format: date-time
+
+    AthleteListResponse:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AthleteSummary'
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          enum: [10, 20, 50]
+
+    AthleteDetail:
+      type: object
+      required:
+        - id
+        - user_id
+        - tenant_id
+        - nom
+        - cognoms
+        - email
+        - idioma
+        - coach_id
+        - coach_nom
+        - notes_entrenador
+        - actiu
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        tenant_id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        cognoms:
+          type: string
+        email:
+          type: string
+          format: email
+        data_naixement:
+          type: [string, 'null']
+          format: date
+          example: '1994-05-14'
+        idioma:
+          $ref: '#/components/schemas/Language'
+        coach_id:
+          type: string
+          format: uuid
+        coach_nom:
+          type: string
+        notes_entrenador:
+          type: string
+          description: "Text intern privat de l'entrenador (mai exposat a `role = 'athlete'`)"
+        actiu:
+          type: boolean
+        pausat_facturacio:
+          type: [boolean, 'null']
+          description: "Booleà per a `is_tenant_admin = true`; `null` per a `coach` estàndard"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateAthleteRequest:
+      type: object
+      required: [nom, email, temporary_password]
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 100
+        cognoms:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        data_naixement:
+          type: [string, 'null']
+          format: date
+          example: '1994-05-14'
+        idioma:
+          $ref: '#/components/schemas/Language'
+        coach_id:
+          type: [string, 'null']
+          format: uuid
+          description: "Només aplicable per a `is_tenant_admin = true`; si s'omet s'assigna el creador"
+        temporary_password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        notes_entrenador:
+          type: string
+          maxLength: 4000
+        send_welcome_email:
+          type: boolean
+          default: true
+
+    UpdateAthleteRequest:
+      type: object
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 100
+        cognoms:
+          type: string
+          maxLength: 150
+        data_naixement:
+          type: [string, 'null']
+          format: date
+          example: '1994-05-14'
+        idioma:
+          $ref: '#/components/schemas/Language'
+        notes_entrenador:
+          type: string
+          maxLength: 4000
+
+    ReassignAthleteCoachRequest:
+      type: object
+      required: [new_coach_id]
+      properties:
+        new_coach_id:
+          type: string
+          format: uuid
+        observacions:
+          type: string
+          maxLength: 500
+
+    UpdateAthleteStatusRequest:
+      type: object
+      required: [actiu]
+      properties:
+        actiu:
+          type: boolean
+        confirm:
+          type: boolean
+          description: "Obligatori `true` quan `actiu` és `false`"
+        motiu:
+          oneOf:
+            - $ref: '#/components/schemas/DeactivationReason'
+            - type: 'null'
+          description: "Obligatori quan `actiu` és `false`"
+        observacions:
+          type: string
+          maxLength: 500
+
+    AthleteStatusHistoryItem:
+      type: object
+      required:
+        - id
+        - athlete_id
+        - accio
+        - observacions
+        - changed_by_user_id
+        - changed_by_nom
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        athlete_id:
+          type: string
+          format: uuid
+        accio:
+          $ref: '#/components/schemas/StatusHistoryAction'
+        motiu:
+          oneOf:
+            - $ref: '#/components/schemas/DeactivationReason'
+            - type: 'null'
+        observacions:
+          type: string
+        changed_by_user_id:
+          type: string
+          format: uuid
+        changed_by_nom:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    AthleteStatusHistoryResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AthleteStatusHistoryItem'
+
+    AthleteFiscalData:
+      type: object
+      required:
+        - nom_fiscal
+        - tipus_id_fiscal
+        - nif_cif
+        - adreca
+        - cp
+        - poblacio
+        - provincia
+        - pais
+        - telefon
+      properties:
+        nom_fiscal:
+          type: string
+          maxLength: 150
+        tipus_id_fiscal:
+          $ref: '#/components/schemas/FiscalIdType'
+        nif_cif:
+          type: string
+          maxLength: 40
+        adreca:
+          type: string
+          maxLength: 255
+        cp:
+          type: string
+          maxLength: 20
+        poblacio:
+          type: string
+          maxLength: 100
+        provincia:
+          type: string
+          maxLength: 100
+        pais:
+          type: string
+          maxLength: 10
+          default: ES
+        telefon:
+          type: string
+          maxLength: 40
+
+    AthleteBilling:
+      type: object
+      required:
+        - athlete_id
+        - fiscal
+        - forma_pagament
+        - iban
+        - article_quota_id
+        - pausat_facturacio
+        - pausat_facturacio_at
+        - pausat_facturacio_by_nom
+        - updated_at
+      properties:
+        athlete_id:
+          type: string
+          format: uuid
+        fiscal:
+          $ref: '#/components/schemas/AthleteFiscalData'
+        forma_pagament:
+          $ref: '#/components/schemas/PaymentMethod'
+        iban:
+          type: [string, 'null']
+          maxLength: 34
+        article_quota_id:
+          type: [string, 'null']
+          format: uuid
+          description: "UUID nullable preparat per enllaçar amb `article` (Èpica 4)"
+        pausat_facturacio:
+          type: boolean
+        pausat_facturacio_at:
+          type: [string, 'null']
+          format: date-time
+        pausat_facturacio_by_nom:
+          type: [string, 'null']
+        updated_at:
+          type: string
+          format: date-time
+
+    UpdateAthleteBillingRequest:
+      type: object
+      required: [fiscal, forma_pagament, pausat_facturacio]
+      properties:
+        fiscal:
+          $ref: '#/components/schemas/AthleteFiscalData'
+        forma_pagament:
+          $ref: '#/components/schemas/PaymentMethod'
+        iban:
+          type: [string, 'null']
+          maxLength: 34
+        article_quota_id:
+          type: [string, 'null']
+          format: uuid
+        pausat_facturacio:
+          type: boolean
+
+    AthleteSelfBillingProfile:
+      type: object
+      required:
+        - athlete_id
+        - coach_nom
+        - data_naixement
+        - forma_pagament
+        - pausat_facturacio
+        - fiscal
+      properties:
+        athlete_id:
+          type: string
+          format: uuid
+        coach_nom:
+          type: string
+        data_naixement:
+          type: [string, 'null']
+          format: date
+        forma_pagament:
+          $ref: '#/components/schemas/PaymentMethod'
+        pausat_facturacio:
+          type: boolean
+        fiscal:
+          $ref: '#/components/schemas/AthleteFiscalData'
+
+    UpdateAthleteSelfFiscalRequest:
+      type: object
+      required: [fiscal]
+      properties:
+        fiscal:
+          $ref: '#/components/schemas/AthleteFiscalData'

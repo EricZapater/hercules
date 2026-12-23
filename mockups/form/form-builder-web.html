@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Constructor de formularis (Web) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .nav-links .active { color: var(--primary); font-weight: 700; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 24px 24px 64px; }
+  .breadcrumb { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+  .subtitle { margin: 0; color: var(--muted); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-danger-outline { color: var(--error-fg); border-color: var(--error-bd); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-icon { padding: 4px 8px; font-size: 12px; }
+  .btn-disabled { opacity: 0.45; background: #f8fafc; color: var(--muted); }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .builder-grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 920px) { .builder-grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .card h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+  .input, .textarea {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .input-disabled { background: #f8fafc; color: var(--muted); }
+  .textarea { min-height: 68px; align-items: flex-start; }
+  .slug-group { display: flex; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; font-size: 12px; }
+  .slug-prefix { background: #f1f5f9; color: var(--muted); padding: 8px 9px; border-right: 1px solid #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+  .slug-value { padding: 8px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; flex: 1; }
+  .helper { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  .cover-preview {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    height: 118px;
+    background: linear-gradient(135deg, #1e3a5f 0%, #0d9488 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    margin-bottom: 8px;
+    gap: 4px;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+  }
+  .switch {
+    width: 38px;
+    height: 22px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .switch-on { background: var(--secondary); }
+  .switch-on::after { left: 19px; }
+  .alert {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .alert-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+  .alert-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .alert-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .questions-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .q-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+    background: var(--surface);
+  }
+  .q-card-locked { background: #f8fafc; }
+  .q-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .q-order { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--primary); }
+  .q-controls { display: flex; align-items: center; gap: 6px; }
+  .q-row { display: grid; grid-template-columns: 1fr 180px; gap: 10px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: #334155;
+  }
+  .chip-primary { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .chip-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .options-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .req-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #334155; margin-top: 8px; }
+  .section-label {
+    margin: 32px 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .states-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .state-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .state-card h3 { margin: 0 0 12px; font-size: 14px; }
+  .og-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .og-img {
+    height: 120px;
+    background: linear-gradient(135deg, #1e3a5f 0%, #0d9488 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .og-body { padding: 10px 12px; background: #f8fafc; border-top: 1px solid var(--border); }
+  .og-domain { font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+  .og-title { font-size: 13px; font-weight: 700; margin: 2px 0; color: var(--text); }
+  .og-desc { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>form</code> · Pantalla: <code>form-builder-web</code> (US-FRM-02, US-FRM-03, US-FRM-05)</span>
+  <span>Estil neutre provisional (referència Material / MUI) · Checkpoint 2</span>
+</div>
+
+<header class="app-bar">
+  <strong style="color:var(--primary);">Club Trail Montseny</strong>
+  <nav class="nav-links">
+    <span>Atletes</span>
+    <span>Disponibilitat</span>
+    <span class="active">Formularis</span>
+    <span>Articles</span>
+    <span>Facturació</span>
+    <span>Entrenadors</span>
+    <span>Branding</span>
+    <span>Perfil</span>
+  </nav>
+  <span style="font-size:12px;color:var(--muted);">coach · Marc Soler</span>
+</header>
+
+<main class="container">
+  <div class="breadcrumb">Formularis / Nou formulari</div>
+  <div class="page-header">
+    <div>
+      <h1>Constructor de formulari</h1>
+      <p class="subtitle">Defineix metadades, portada, notificacions i les preguntes dinàmiques reordenables del formulari.</p>
+    </div>
+    <div class="header-actions">
+      <span class="btn">Vista prèvia pública</span>
+      <span class="btn">Clonar</span>
+      <span class="btn btn-primary">Desar formulari</span>
+    </div>
+  </div>
+
+  <div class="builder-grid">
+    <!-- Columna esquerra: Configuració general -->
+    <aside class="card">
+      <h2>Configuració general</h2>
+
+      <div class="field">
+        <label>Títol *</label>
+        <div class="input">Inscripció Temporada 2026-27</div>
+      </div>
+
+      <div class="field">
+        <label>Slug públic *</label>
+        <div class="slug-group">
+          <span class="slug-prefix">/forms/</span>
+          <span class="slug-value">inscripcio-2026-27</span>
+        </div>
+        <div class="helper">Auto-generat del títol (<code>^[a-z0-9-]+$</code>). Únic dins del club.</div>
+      </div>
+
+      <div class="field">
+        <label>Descripció</label>
+        <div class="textarea">Omple aquest formulari per sol·licitar plaça al club per a la temporada 2026-27.</div>
+      </div>
+
+      <div class="field">
+        <label>Imatge de portada (Cloudflare R2)</label>
+        <div class="cover-preview">
+          <strong>portada-temporada-2026.webp</strong>
+          <span style="opacity:0.85;">1200 × 630 px · 184 KB</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <span class="btn btn-sm">Substituir imatge</span>
+          <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+        </div>
+        <div class="helper">JPEG, PNG o WebP (màx. 5 MB). Si no s'informa, Open Graph usa el logo del club.</div>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <strong style="font-size:13px;">Formulari actiu</strong>
+          <div class="helper" style="margin-top:0;">Visible i obert a noves respostes públiques.</div>
+        </div>
+        <div class="switch switch-on"></div>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <strong style="font-size:13px;">Notificar entrenadors</strong>
+          <div class="helper" style="margin-top:0;">Envia un email SMTP als coaches actius en rebre resposta.</div>
+        </div>
+        <div class="switch switch-on"></div>
+      </div>
+    </aside>
+
+    <!-- Columna dreta: Preguntes -->
+    <section class="card">
+      <div class="questions-header">
+        <div>
+          <h2 style="margin:0;">Preguntes del formulari (6)</h2>
+          <span class="helper">Reordena, afegeix o configura opcions per a <code>select</code> i <code>multiselect</code>.</span>
+        </div>
+        <span class="btn btn-primary btn-sm">+ Afegir pregunta</span>
+      </div>
+
+      <div class="alert alert-info">
+        <span><strong>Camps de contacte fixos (Q2-A):</strong> Tots els formularis inclouen automàticament al principi <strong>Nom *</strong>, <strong>Cognoms</strong> (opcional) i <strong>Email *</strong> (obligatori i validat). No cal crear-los aquí.</span>
+      </div>
+
+      <!-- 1. text -->
+      <div class="q-card">
+        <div class="q-top">
+          <span class="q-order">⋮⋮ #1 · Text curt</span>
+          <div class="q-controls">
+            <span class="btn btn-icon btn-disabled">↑</span>
+            <span class="btn btn-icon">↓</span>
+            <span class="btn btn-icon btn-danger-outline">Eliminar</span>
+          </div>
+        </div>
+        <div class="q-row">
+          <div class="input">Quin és el teu objectiu principal aquesta temporada?</div>
+          <div class="input"><span>text</span><span>▾</span></div>
+        </div>
+        <div class="req-inline"><span class="switch switch-on" style="transform:scale(0.8);transform-origin:left center;"></span> Obligatori</div>
+      </div>
+
+      <!-- 2. textarea -->
+      <div class="q-card">
+        <div class="q-top">
+          <span class="q-order">⋮⋮ #2 · Text llarg</span>
+          <div class="q-controls">
+            <span class="btn btn-icon">↑</span>
+            <span class="btn btn-icon">↓</span>
+            <span class="btn btn-icon btn-danger-outline">Eliminar</span>
+          </div>
+        </div>
+        <div class="q-row">
+          <div class="input">Lesions recents o observacions mèdiques rellevants</div>
+          <div class="input"><span>textarea</span><span>▾</span></div>
+        </div>
+        <div class="req-inline"><span class="switch" style="transform:scale(0.8);transform-origin:left center;"></span> Opcional</div>
+      </div>
+
+      <!-- 3. number -->
+      <div class="q-card">
+        <div class="q-top">
+          <span class="q-order">⋮⋮ #3 · Número</span>
+          <div class="q-controls">
+            <span class="btn btn-icon">↑</span>
+            <span class="btn btn-icon">↓</span>
+            <span class="btn btn-icon btn-danger-outline">Eliminar</span>
+          </div>
+        </div>
+        <div class="q-row">
+          <div class="input">Quantes hores setmanals pots entrenar?</div>
+          <div class="input"><span>number</span><span>▾</span></div>
+        </div>
+        <div class="req-inline"><span class="switch switch-on" style="transform:scale(0.8);transform-origin:left center;"></span> Obligatori</div>
+      </div>
+
+      <!-- 4. select -->
+      <div class="q-card">
+        <div class="q-top">
+          <span class="q-order">⋮⋮ #4 · Selecció única</span>
+          <div class="q-controls">
+            <span class="btn btn-icon">↑</span>
+            <span class="btn btn-icon">↓</span>
+            <span class="btn btn-icon btn-danger-outline">Eliminar</span>
+          </div>
+        </div>
+        <div class="q-row">
+          <div class="input">Experiència prèvia en trail running</div>
+          <div class="input"><span>select</span><span>▾</span></div>
+        </div>
+        <div class="options-wrap">
+          <span class="chip chip-primary">Iniciació ×</span>
+          <span class="chip chip-primary">Intermedi ×</span>
+          <span class="chip chip-primary">Avançat ×</span>
+          <span class="btn btn-sm">+ Opció</span>
+        </div>
+        <div class="req-inline"><span class="switch switch-on" style="transform:scale(0.8);transform-origin:left center;"></span> Obligatori</div>
+      </div>
+
+      <!-- 5. multiselect -->
+      <div class="q-card">
+        <div class="q-top">
+          <span class="q-order">⋮⋮ #5 · Selecció múltiple</span>
+          <div class="q-controls">
+            <span class="btn btn-icon">↑</span>
+            <span class="btn btn-icon">↓</span>
+            <span class="btn btn-icon btn-danger-outline">Eliminar</span>
+          </div>
+        </div>
+        <div class="q-row">
+          <div class="input">Dies preferents per entrenar</div>
+          <div class="input"><span>multiselect</span><span>▾</span></div>
+        </div>
+        <div class="options-wrap">
+          <span class="chip chip-primary">Dilluns–Dimecres ×</span>
+          <span class="chip chip-primary">Dimarts–Dijous ×</span>
+          <span class="chip chip-primary">Cap de setmana ×</span>
+          <span class="btn btn-sm">+ Opció</span>
+        </div>
+        <div class="req-inline"><span class="switch switch-on" style="transform:scale(0.8);transform-origin:left center;"></span> Obligatori</div>
+      </div>
+
+      <!-- 6. boolean -->
+      <div class="q-card" style="margin-bottom:0;">
+        <div class="q-top">
+          <span class="q-order">⋮⋮ #6 · Sí / No</span>
+          <div class="q-controls">
+            <span class="btn btn-icon">↑</span>
+            <span class="btn btn-icon btn-disabled">↓</span>
+            <span class="btn btn-icon btn-danger-outline">Eliminar</span>
+          </div>
+        </div>
+        <div class="q-row">
+          <div class="input">Disposes de llicència federativa vigent?</div>
+          <div class="input"><span>boolean</span><span>▾</span></div>
+        </div>
+        <div class="req-inline"><span class="switch switch-on" style="transform:scale(0.8);transform-origin:left center;"></span> Obligatori</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="section-label">Estats rellevants</div>
+  <div class="states-grid">
+    <div class="state-card">
+      <h3>Estructura bloquejada amb respostes (Q4-B)</h3>
+      <div class="alert alert-warn">
+        <span><strong>Aquest formulari ja té 28 respostes.</strong> Les preguntes estan en només lectura (<code>409 FORM_HAS_RESPONSES</code>). Pots editar títol, descripció, portada, estat actiu i notificacions.</span>
+      </div>
+      <div class="q-card q-card-locked" style="margin-bottom:10px;">
+        <div class="q-top" style="margin-bottom:6px;">
+          <span class="q-order" style="color:var(--muted);">🔒 #1 · Text curt (només lectura)</span>
+          <span class="chip chip-warn">Bloquejada</span>
+        </div>
+        <div class="input input-disabled">Quin és el teu objectiu principal aquesta temporada?</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <span class="btn btn-primary btn-sm">Clonar formulari per fer una nova versió</span>
+      </div>
+    </div>
+
+    <div class="state-card">
+      <h3>Previsualització Open Graph — WhatsApp / xarxes (US-FRM-05)</h3>
+      <p class="helper" style="margin-top:0;margin-bottom:10px;">Servida per <code class="code">/api/public/tenants/:nom_web/forms/:slug/share</code> (fallback al logo del club si no hi ha portada):</p>
+      <div class="og-card">
+        <div class="og-img">Portada R2 (og:image) · 1200×630</div>
+        <div class="og-body">
+          <div class="og-domain">hercules.ericzapater.cat · Club Trail Montseny</div>
+          <div class="og-title">Inscripció Temporada 2026-27</div>
+          <div class="og-desc">Omple aquest formulari per sol·licitar plaça al club per a la temporada 2026-27.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="state-card">
+      <h3>Errors de validació del constructor (US-FRM-02)</h3>
+      <div class="alert alert-error">Ja existeix un formulari amb l'slug <code>inscripcio-2026-27</code> en aquest club (<code>409 FORM_SLUG_TAKEN</code>).</div>
+      <div class="alert alert-error">La pregunta #4 (<code>select</code>) ha de tenir com a mínim una opció vàlida (<code>400</code>).</div>
+      <div class="alert alert-error" style="margin-bottom:0;">Format d'imatge no permès. Només s'accepten fitxers JPEG, PNG o WebP fins a 5 MB (<code>400</code>).</div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

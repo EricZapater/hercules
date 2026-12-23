@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mockup — Athlete My Billing Profile (Web) · Hercules</title>
+    <style>
+      :root {
+        --primary: #1e3a5f;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --success-bg: #ecfdf5;
+        --success-fg: #047857;
+        --success-bd: #a7f3d0;
+        --error-bg: #fef2f2;
+        --error-fg: #b91c1c;
+        --error-bd: #fecaca;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .mockup-banner {
+        background: #f1f5f9;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+        padding: 8px 24px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .app-bar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 0 24px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .container { max-width: 860px; margin: 0 auto; padding: 28px 24px 64px; }
+      h1 { margin: 0 0 4px; font-size: 24px; }
+      .subtitle { margin: 0 0 22px; color: var(--muted); }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        margin-bottom: 20px;
+      }
+      .card h2 { margin: 0 0 4px; font-size: 16px; }
+      .card-desc { margin: 0 0 16px; font-size: 12px; color: var(--muted); }
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+      }
+      .summary-item {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        background: #f8fafc;
+      }
+      .summary-item span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+      .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+      .input {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 9px 12px;
+        font-size: 13px;
+        background: var(--surface);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .input-error { border-color: #ef4444; background: #fffafa; }
+      .helper-error { font-size: 11px; color: var(--error-fg); margin-top: 4px; }
+      .btn {
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid var(--primary);
+        background: var(--primary);
+        color: #fff;
+      }
+      .alert { padding: 10px 12px; border-radius: 8px; border: 1px solid; font-size: 12px; margin-top: 12px; }
+      .alert-success { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+      .alert-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+      .note {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-banner">
+      <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>athlete</code> · Pantalla: <code>athlete-my-billing-profile-web</code> (US-ATH-07)</span>
+      <span>Estil neutre provisional (referència Material / MUI) · Checkpoint 2</span>
+    </div>
+
+    <header class="app-bar">
+      <strong style="color:var(--primary);">Club Trail Montseny</strong>
+      <span style="font-size:12px;color:var(--muted);">Atleta · Dades fiscals</span>
+    </header>
+
+    <main class="container">
+      <h1>El meu entrenador i dades fiscals</h1>
+      <p class="subtitle">Consulta el teu entrenador assignat i mantén actualitzades les dades per a les teves factures.</p>
+
+      <section class="card">
+        <h2>Resum del compte esportiu (només lectura)</h2>
+        <div class="summary-grid" style="margin-top:12px;">
+          <div class="summary-item">
+            <span>Entrenador assignat</span>
+            <strong>Marta Soler</strong>
+          </div>
+          <div class="summary-item">
+            <span>Data de naixement</span>
+            <strong>14/05/1994</strong>
+          </div>
+          <div class="summary-item">
+            <span>Forma de pagament</span>
+            <strong>Transferència</strong>
+          </div>
+          <div class="summary-item">
+            <span>Estat de facturació</span>
+            <strong style="color:#047857;">Activa</strong>
+          </div>
+        </div>
+        <div class="note">Les notes internes de l'entrenador mai es mostren ni s'exposen en aquesta vista.</div>
+      </section>
+
+      <section class="card">
+        <h2>Les meves dades fiscals</h2>
+        <p class="card-desc">Només pots editar les teves dades fiscals. La quota, la forma de pagament i l'entrenador els gestiona el club.</p>
+
+        <div class="row-3">
+          <div class="field"><label>Nom fiscal</label><div class="input">Laia Pujol Ferrer</div></div>
+          <div class="field"><label>Tipus ID fiscal</label><div class="input"><span>NIF</span><span>▾</span></div></div>
+          <div class="field">
+            <label>NIF / CIF</label>
+            <div class="input">12345678Z</div>
+          </div>
+        </div>
+        <div class="field"><label>Adreça</label><div class="input">C/ Major 12, 2n 1a</div></div>
+        <div class="row-3">
+          <div class="field"><label>CP</label><div class="input">08470</div></div>
+          <div class="field"><label>Població</label><div class="input">Sant Celoni</div></div>
+          <div class="field"><label>Província</label><div class="input">Barcelona</div></div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>País</label><div class="input">ES</div></div>
+          <div class="field">
+            <label>Telèfon</label>
+            <div class="input input-error">abc</div>
+            <div class="helper-error">Introdueix un telèfon vàlid.</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;">
+          <span class="btn">Desar dades fiscals</span>
+        </div>
+
+        <div class="alert alert-success">Dades fiscals actualitzades correctament.</div>
+        <div class="alert alert-error"><strong>Error de validació (400):</strong> revisa els camps marcats abans de desar.</div>
+      </section>
+    </main>
+  </body>
+</html>

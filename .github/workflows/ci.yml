@@ -1,0 +1,85 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, 'feat/*']
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-test:
+    name: Backend Lint, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout codi
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: backend/go.sum
+
+      - name: Format check
+        working-directory: ./backend
+        run: test -z "$(gofmt -l .)"
+
+      - name: Vet
+        working-directory: ./backend
+        run: go vet ./...
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          working-directory: ./backend
+
+      - name: Tests (race)
+        working-directory: ./backend
+        run: go test -race -count=1 ./...
+
+      - name: Compilar binari API
+        working-directory: ./backend
+        run: go build -buildvcs=false ./cmd/api
+
+  frontend-test:
+    name: Frontend Lint, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout codi
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Instal·lar dependències
+        run: pnpm install --frozen-lockfile
+
+      - name: Verificar sincronització de tipus OpenAPI
+        run: |
+          pnpm gen:types
+          git diff --exit-code frontend/src/modules/*/types.ts
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build

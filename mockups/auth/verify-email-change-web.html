@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mockup — Verify Email Change (Web) · Hercules</title>
+    <style>
+      :root {
+        --primary: #1e3a5f;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --success-bg: #ecfdf5;
+        --success-fg: #047857;
+        --success-bd: #a7f3d0;
+        --error-bg: #fef2f2;
+        --error-fg: #b91c1c;
+        --error-bd: #fecaca;
+        --radius: 12px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .mockup-banner {
+        background: #f1f5f9;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+        padding: 8px 24px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .container { max-width: 1080px; margin: 0 auto; padding: 36px 24px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+      .variant-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 8px; }
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+      h1 { margin: 0 0 10px; font-size: 17px; }
+      p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+      .alert-success { background: var(--success-bg); color: var(--success-fg); border: 1px solid var(--success-bd); border-radius: 8px; padding: 12px; font-size: 13px; margin-bottom: 12px; }
+      .alert-error { background: var(--error-bg); color: var(--error-fg); border: 1px solid var(--error-bd); border-radius: 8px; padding: 12px; font-size: 13px; margin-bottom: 12px; }
+      .btn { display: inline-block; width: 100%; text-align: center; padding: 9px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; border: 1px solid var(--primary); background: var(--primary); color: #fff; }
+      .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border); }
+      .spinner {
+        width: 28px;
+        height: 28px;
+        border: 3px solid #e2e8f0;
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        margin: 12px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mockup-banner">
+      <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>auth</code> · Pantalla: <code>verify-email-change-web</code> (US-AUTH-08)</span>
+      <span>Estil neutre provisional (referència Material / MUI) · Checkpoint 2</span>
+    </div>
+
+    <main class="container">
+      <div class="grid">
+        <div>
+          <div class="variant-label">Estat 1 · Processant</div>
+          <section class="card">
+            <h1>Verificant el nou correu...</h1>
+            <div class="spinner" aria-hidden="true"></div>
+            <p style="margin-bottom:0;">Estem confirmant l'enllaç de verificació. Espera un moment.</p>
+          </section>
+        </div>
+
+        <div>
+          <div class="variant-label">Estat 2 · Èxit</div>
+          <section class="card">
+            <h1>Correu actualitzat</h1>
+            <div class="alert-success">
+              El teu correu electrònic s'ha verificat i actualitzat a <strong>pau.ribas@noucorreu.cat</strong>.
+            </div>
+            <span class="btn">Anar al meu perfil</span>
+          </section>
+        </div>
+
+        <div>
+          <div class="variant-label">Estat 3 · Token invàlid / caducat (400)</div>
+          <section class="card">
+            <h1>Enllaç no vàlid</h1>
+            <div class="alert-error">
+              Aquest enllaç ha caducat o ja s'ha utilitzat. Pots sol·licitar un nou canvi des del teu perfil.
+            </div>
+            <span class="btn btn-outline">Tornar al perfil</span>
+          </section>
+        </div>
+
+        <div>
+          <div class="variant-label">Estat 4 · Email ja en ús (409)</div>
+          <section class="card">
+            <h1>No s'ha pogut completar</h1>
+            <div class="alert-error">
+              Aquest correu electrònic ja està registrat en un altre compte. El teu correu anterior continua actiu.
+            </div>
+            <span class="btn btn-outline">Tornar al perfil</span>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

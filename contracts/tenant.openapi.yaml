@@ -1,0 +1,824 @@
+openapi: 3.1.0
+info:
+  title: Hercules — Tenant API
+  version: 0.1.0
+  description: |
+    Contracte OpenAPI del mòdul `tenant` d'Hercules (multi-tenancy, branding públic i privat,
+    i gestió d'entrenadors del club amb permís compatible `is_tenant_admin`).
+    Font de veritat compartida entre backend i frontend web (**Checkpoint 3**).
+servers:
+  - url: /api
+    description: Base path de l'API HTTP
+
+tags:
+  - name: PublicBranding
+    description: Metadades públiques de branding per `nom_web`
+  - name: PlatformTenants
+    description: Gestió global de tenants (exclusiu `platform_admin`)
+  - name: TenantBranding
+    description: Branding del propi tenant (resolt des del JWT)
+  - name: TenantCoaches
+    description: Gestió d'entrenadors del propi tenant (`coach` amb `is_tenant_admin = true`)
+
+paths:
+  /public/tenants/{nom_web}/branding:
+    get:
+      tags: [PublicBranding]
+      operationId: getPublicTenantBranding
+      summary: Obté el branding públic d'un tenant actiu pel seu `nom_web`
+      description: US-TEN-07. Sense autenticació. Retorna 404 si el `nom_web` no existeix o el tenant està inactiu.
+      parameters:
+        - name: nom_web
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/NomWeb'
+      responses:
+        '200':
+          description: Branding públic del tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantPublicBranding'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /platform/tenants:
+    get:
+      tags: [PlatformTenants]
+      operationId: listPlatformTenants
+      summary: Llista paginada de tenants (`platform_admin`)
+      description: US-TEN-01. Sense dades operatives ni factures internes.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Cerca per `nom_comercial` o `nom_web`
+          schema:
+            type: string
+            maxLength: 100
+        - name: actiu
+          in: query
+          required: false
+          description: Filtre d'estat (`true` actius, `false` inactius; omès = tots)
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 10
+      responses:
+        '200':
+          description: Llistat paginat de tenants
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [PlatformTenants]
+      operationId: createPlatformTenant
+      summary: Crea un nou tenant i el seu primer entrenador admin (`platform_admin`)
+      description: |
+        US-TEN-02. Transacció PostgreSQL atòmica: crea el tenant i el primer usuari amb
+        `role = 'coach'`, `is_tenant_admin = true` i `must_change_password = true`.
+        Envia email de benvinguda via SMTP (respectant `DISABLE_MAIL=true`).
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTenantRequest'
+      responses:
+        '201':
+          description: Tenant i primer entrenador admin creats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateTenantResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /platform/tenants/{tenant_id}:
+    parameters:
+      - name: tenant_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags: [PlatformTenants]
+      operationId: getPlatformTenant
+      summary: Obté el detall bàsic d'un tenant (`platform_admin`)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Dades bàsiques del tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [PlatformTenants]
+      operationId: updatePlatformTenantBasic
+      summary: Edita dades bàsiques d'un tenant (`platform_admin`)
+      description: US-TEN-03. No permet modificar dades fiscals ni certificats digitals.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTenantBasicRequest'
+      responses:
+        '200':
+          description: Tenant actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /platform/tenants/{tenant_id}/status:
+    patch:
+      tags: [PlatformTenants]
+      operationId: updatePlatformTenantStatus
+      summary: Activa o desactiva (soft-delete) un tenant (`platform_admin`)
+      description: "US-TEN-04. Desactivar requereix `confirm: true`. Mai fa DELETE físic."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTenantStatusRequest'
+      responses:
+        '200':
+          description: Estat del tenant actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tenant/branding:
+    get:
+      tags: [TenantBranding]
+      operationId: getMyTenantBranding
+      summary: Obté el branding del tenant de l'usuari autenticat
+      description: Resolt sempre a partir del `tenant_id` del JWT (`coach` o `athlete`).
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Branding del tenant actual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantPublicBranding'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    put:
+      tags: [TenantBranding]
+      operationId: updateMyTenantBranding
+      summary: Actualitza el branding del propi tenant (`coach` amb `is_tenant_admin = true`)
+      description: US-TEN-05. El `tenant_id` es resol sempre des del JWT.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTenantBrandingRequest'
+      responses:
+        '200':
+          description: Branding actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantPublicBranding'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /tenant/branding/logo:
+    post:
+      tags: [TenantBranding]
+      operationId: uploadMyTenantLogo
+      summary: Puja el logo del propi tenant a Cloudflare R2 (`coach` amb `is_tenant_admin = true`)
+      description: |
+        US-TEN-06. Accepta només `image/png`, `image/jpeg` o `image/webp` fins a 2 MB.
+        Rebutja SVG i qualsevol altre format amb 400.
+        Prefix d'emmagatzematge: `tenants/<tenant_id>/branding/<uuid>.<ext>`.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Logo pujat i associat al tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadTenantLogoResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: Fitxer massa gran (màxim 2 MB)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /tenant/coaches:
+    get:
+      tags: [TenantCoaches]
+      operationId: listTenantCoaches
+      summary: Llista paginada d'entrenadors del propi tenant (`coach` amb `is_tenant_admin = true`)
+      description: US-TEN-08. Filtrat estrictament pel `tenant_id` del JWT.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: actiu
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 10
+      responses:
+        '200':
+          description: Llistat paginat d'entrenadors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantCoachListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [TenantCoaches]
+      operationId: createTenantCoach
+      summary: Dona d'alta un nou entrenador al propi tenant (`coach` amb `is_tenant_admin = true`)
+      description: |
+        US-TEN-08. Es crea sempre amb `role = 'coach'`, `must_change_password = true` i
+        permís compatible `is_tenant_admin` opcional. Envia email de benvinguda via SMTP.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTenantCoachRequest'
+      responses:
+        '201':
+          description: Entrenador creat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantCoach'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tenant/coaches/{coach_id}:
+    patch:
+      tags: [TenantCoaches]
+      operationId: updateTenantCoach
+      summary: Edita un entrenador del propi tenant (`coach` amb `is_tenant_admin = true`)
+      description: |
+        US-TEN-08. Retorna 404 si no existeix o pertany a un altre tenant.
+        Retorna 409 (`LAST_TENANT_ADMIN`) si intenta treure `is_tenant_admin` a l'últim admin actiu.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: coach_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTenantCoachRequest'
+      responses:
+        '200':
+          description: Entrenador actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantCoach'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tenant/coaches/{coach_id}/status:
+    patch:
+      tags: [TenantCoaches]
+      operationId: updateTenantCoachStatus
+      summary: Activa o desactiva (soft-delete) un entrenador del propi tenant
+      description: |
+        US-TEN-08. Desactivar requereix `confirm: true`. Mai fa DELETE físic.
+        Retorna 404 cross-tenant i 409 (`LAST_TENANT_ADMIN`) per a l'últim entrenador admin actiu.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: coach_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCoachStatusRequest'
+      responses:
+        '200':
+          description: Estat de l'entrenador actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantCoach'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    BadRequest:
+      description: Dades d'entrada invàlides
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: No autenticat o token invàlid/caducat
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Sense permisos o canvi de contrasenya obligatori pendent (`PASSWORD_CHANGE_REQUIRED`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Recurs no trobat (o pertany a un altre tenant)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Conflicte (`NOM_WEB_TAKEN`, `EMAIL_TAKEN`, `LAST_TENANT_ADMIN`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    Language:
+      type: string
+      enum: [ca, es, en]
+
+    NomWeb:
+      type: string
+      minLength: 2
+      maxLength: 60
+      pattern: '^[a-z0-9-]+$'
+      example: trail-montseny
+
+    HexColor:
+      type: string
+      pattern: '^#[0-9a-fA-F]{6}$'
+      example: '#1e3a5f'
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+
+    TenantPublicBranding:
+      type: object
+      required:
+        - nom_web
+        - nom_comercial
+        - color_primari
+        - color_secundari
+        - idioma_defecte
+      properties:
+        nom_web:
+          $ref: '#/components/schemas/NomWeb'
+        nom_comercial:
+          type: string
+        logo_url:
+          type: [string, 'null']
+        color_primari:
+          $ref: '#/components/schemas/HexColor'
+        color_secundari:
+          $ref: '#/components/schemas/HexColor'
+        idioma_defecte:
+          $ref: '#/components/schemas/Language'
+
+    TenantSummary:
+      type: object
+      required:
+        - id
+        - nom_comercial
+        - nom_web
+        - color_primari
+        - color_secundari
+        - idioma_defecte
+        - actiu
+        - coaches_count
+        - users_count
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom_comercial:
+          type: string
+        nom_web:
+          $ref: '#/components/schemas/NomWeb'
+        logo_url:
+          type: [string, 'null']
+        color_primari:
+          $ref: '#/components/schemas/HexColor'
+        color_secundari:
+          $ref: '#/components/schemas/HexColor'
+        idioma_defecte:
+          $ref: '#/components/schemas/Language'
+        actiu:
+          type: boolean
+        coaches_count:
+          type: integer
+          minimum: 0
+        users_count:
+          type: integer
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+
+    TenantListResponse:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TenantSummary'
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          enum: [10, 20, 50]
+
+    InitialTenantAdminInput:
+      type: object
+      required: [nom, email, temporary_password]
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 100
+        cognoms:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        temporary_password:
+          type: string
+          minLength: 8
+          maxLength: 128
+
+    CreateTenantRequest:
+      type: object
+      required: [nom_comercial, nom_web, initial_admin]
+      properties:
+        nom_comercial:
+          type: string
+          minLength: 2
+          maxLength: 150
+        nom_web:
+          $ref: '#/components/schemas/NomWeb'
+        idioma_defecte:
+          $ref: '#/components/schemas/Language'
+          default: ca
+        color_primari:
+          $ref: '#/components/schemas/HexColor'
+          default: '#1e3a5f'
+        color_secundari:
+          $ref: '#/components/schemas/HexColor'
+          default: '#0d9488'
+        initial_admin:
+          $ref: '#/components/schemas/InitialTenantAdminInput'
+
+    TenantCoach:
+      type: object
+      required:
+        - id
+        - nom
+        - email
+        - idioma
+        - is_tenant_admin
+        - actiu
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        cognoms:
+          type: string
+        email:
+          type: string
+          format: email
+        idioma:
+          $ref: '#/components/schemas/Language'
+        is_tenant_admin:
+          type: boolean
+        actiu:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    CreateTenantResponse:
+      type: object
+      required: [tenant, initial_admin]
+      properties:
+        tenant:
+          $ref: '#/components/schemas/TenantSummary'
+        initial_admin:
+          $ref: '#/components/schemas/TenantCoach'
+
+    UpdateTenantBasicRequest:
+      type: object
+      properties:
+        nom_comercial:
+          type: string
+          minLength: 2
+          maxLength: 150
+        nom_web:
+          $ref: '#/components/schemas/NomWeb'
+        idioma_defecte:
+          $ref: '#/components/schemas/Language'
+
+    UpdateTenantStatusRequest:
+      type: object
+      required: [actiu]
+      properties:
+        actiu:
+          type: boolean
+        confirm:
+          type: boolean
+          description: Obligatori `true` quan `actiu` és `false`
+
+    UpdateTenantBrandingRequest:
+      type: object
+      required: [nom_comercial, color_primari, color_secundari, idioma_defecte]
+      properties:
+        nom_comercial:
+          type: string
+          minLength: 2
+          maxLength: 150
+        color_primari:
+          $ref: '#/components/schemas/HexColor'
+        color_secundari:
+          $ref: '#/components/schemas/HexColor'
+        idioma_defecte:
+          $ref: '#/components/schemas/Language'
+        remove_logo:
+          type: boolean
+          default: false
+
+    UploadTenantLogoResponse:
+      type: object
+      required: [logo_url]
+      properties:
+        logo_url:
+          type: string
+
+    TenantCoachListResponse:
+      type: object
+      required: [items, total, page, page_size, active_tenant_admins_count]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TenantCoach'
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          enum: [10, 20, 50]
+        active_tenant_admins_count:
+          type: integer
+          minimum: 0
+
+    CreateTenantCoachRequest:
+      type: object
+      required: [nom, email, temporary_password]
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 100
+        cognoms:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        idioma:
+          $ref: '#/components/schemas/Language'
+          default: ca
+        is_tenant_admin:
+          type: boolean
+          default: false
+        temporary_password:
+          type: string
+          minLength: 8
+          maxLength: 128
+
+    UpdateTenantCoachRequest:
+      type: object
+      properties:
+        nom:
+          type: string
+          minLength: 1
+          maxLength: 100
+        cognoms:
+          type: string
+          maxLength: 150
+        idioma:
+          $ref: '#/components/schemas/Language'
+        is_tenant_admin:
+          type: boolean
+
+    UpdateCoachStatusRequest:
+      type: object
+      required: [actiu]
+      properties:
+        actiu:
+          type: boolean
+        confirm:
+          type: boolean
+          description: Obligatori `true` quan `actiu` és `false`

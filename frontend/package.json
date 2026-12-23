@@ -1,0 +1,43 @@
+{
+  "name": "hercules-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --noEmit",
+    "test": "vitest run",
+    "gen:types": "openapi-typescript ../contracts/tenant.openapi.yaml -o src/modules/tenants/types.ts && openapi-typescript ../contracts/auth.openapi.yaml -o src/modules/auth/types.ts && openapi-typescript ../contracts/athlete.openapi.yaml -o src/modules/athletes/types.ts && openapi-typescript ../contracts/availability.openapi.yaml -o src/modules/availability/types.ts && openapi-typescript ../contracts/article.openapi.yaml -o src/modules/articles/types.ts && openapi-typescript ../contracts/billing.openapi.yaml -o src/modules/billing/types.ts && openapi-typescript ../contracts/form.openapi.yaml -o src/modules/forms/types.ts && openapi-typescript ../contracts/academy.openapi.yaml -o src/modules/academy/types.ts && openapi-typescript ../contracts/club.openapi.yaml -o src/modules/club/types.ts",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.0",
+    "@mui/icons-material": "^6.4.7",
+    "@mui/material": "^6.4.7",
+    "axios": "^1.8.3",
+    "i18next": "^26.3.4",
+    "leaflet": "^1.9.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-i18next": "^15.4.1",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.3.0",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/leaflet": "^1.9.23",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^31.3.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.7.3",
+    "vite": "^6.2.1",
+    "vitest": "^5.1.2"
+  }
+}

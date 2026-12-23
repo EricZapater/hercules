@@ -1,0 +1,1756 @@
+openapi: 3.1.0
+info:
+  title: Hercules — Billing API
+  version: 0.1.0
+  description: |
+    Contracte OpenAPI del mòdul `billing` d'Hercules (facturació de vendes,
+    configuració fiscal, impostos IVA, sèries, clients en taula única, graella
+    mensual en bloc, factures F1/R1 Veri*factu friendly, portal de l'atleta i
+    certificats digitals xifrats AES-256-GCM).
+    Font de veritat compartida entre backend i frontend web (**Checkpoint 3**).
+    Basat en `specs/billing.md` (aprovat) i els mockups aprovats de `mockups/billing/`.
+
+    Regles transversals i decisions tancades (Q2–Q9):
+    - `tenant_id` sempre resolt des del JWT; accés cross-tenant → `404`.
+    - `coach` amb `is_tenant_admin = true`: accés complet dins el seu tenant.
+    - `athlete`: accés **únicament** a `/billing/my-invoices` i `/billing/my-invoices/{id}`
+      (només factures pròpies en estat `emesa`; `403` a la resta).
+    - `coach` estàndard i `platform_admin`: `403` a tots els endpoints de `billing`.
+    - **Q2**: seed automàtic editable d'impostos (`21%` per defecte, `10%`, `4%`, `Exempt 0%`).
+    - **Q3**: numeració seqüencial atòmica amb `SELECT ... FOR UPDATE`, format `<prefix><00001>` (5 dígits).
+    - **Q4 (Opció A)**: taula única `billing_clients` (atletes vinculats 1:1 via `athlete_id` + externs `athlete_id IS NULL`), mantenint els endpoints d'`athlete` 100% retrocompatibles.
+    - **Q5**: `DELETE` físic permès només per a esborranys amb `confirm: true`; `emesa` sempre immutable (`409 INVOICE_IMMUTABLE`).
+    - **Q6**: graella mensual mostra totes les quotes actives no pausades sense factura ordinària aquell mes, amb periodicitat i data de darrera factura emesa.
+    - **Q7**: rectificatives `R1` amb imports en negatiu; no modifiquen l'`estat_cobrament` de la factura origen.
+    - **Q8**: renderitzat imprimible HTML `@media print` al frontend (amb logo, snapshots congelats i bloc QR Veri*factu).
+    - **Q9**: certificats `.p12`/`.pfx` xifrats amb AES-256-GCM en `BYTEA` a PostgreSQL; caducats rebutjats amb `400 CERTIFICATE_EXPIRED`; zero exposició de binari, clau privada ni contrasenya.
+servers:
+  - url: /api
+    description: Base path de l'API HTTP
+
+tags:
+  - name: BillingConfig
+    description: Configuració fiscal del tenant (`is_tenant_admin = true`)
+  - name: BillingTaxes
+    description: Catàleg d'impostos IVA del tenant (`is_tenant_admin = true`)
+  - name: BillingSeries
+    description: Sèries de facturació ordinàries i rectificatives (`is_tenant_admin = true`)
+  - name: BillingClients
+    description: Clients de facturació en taula única (`is_tenant_admin = true`)
+  - name: MonthlyBillingGrid
+    description: Graella de facturació mensual en bloc (`is_tenant_admin = true`)
+  - name: Invoices
+    description: Factures de venda F1 i rectificatives R1 (`is_tenant_admin = true`)
+  - name: AthleteInvoices
+    description: Portal "Les meves factures" (`role = 'athlete'`)
+  - name: TenantCertificates
+    description: Certificats digitals Veri*factu (`is_tenant_admin = true`, nivell crític)
+
+paths:
+  /billing/config:
+    get:
+      tags: [BillingConfig]
+      operationId: getBillingConfig
+      summary: Consulta la configuració fiscal del tenant
+      description: "US-BIL-01. Exclusiu per a `coach` amb `is_tenant_admin = true`."
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Configuració fiscal del tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantBillingConfig'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    put:
+      tags: [BillingConfig]
+      operationId: updateBillingConfig
+      summary: Actualitza la configuració fiscal del tenant
+      description: "US-BIL-01. Exclusiu per a `coach` amb `is_tenant_admin = true`. Entitat sensible sense DELETE."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBillingConfigRequest'
+      responses:
+        '200':
+          description: Configuració fiscal actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantBillingConfig'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /billing/taxes:
+    get:
+      tags: [BillingTaxes]
+      operationId: listBillingTaxes
+      summary: Llista el catàleg d'impostos (IVA) del tenant
+      description: |
+        US-BIL-02. Exclusiu per a `coach` amb `is_tenant_admin = true`.
+        Si el tenant encara no té impostos, s'aplica el seed inicial editable
+        (`IVA General 21%` per defecte, `10%`, `4%`, `Exempt 0%`).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: actiu
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Llistat d'impostos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BillingTax'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    post:
+      tags: [BillingTaxes]
+      operationId: createBillingTax
+      summary: Crea un tipus d'impost (IVA)
+      description: "US-BIL-02. Si `per_defecte = true`, desmarca l'anterior de forma atòmica."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillingTaxInput'
+      responses:
+        '201':
+          description: Impost creat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingTax'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/taxes/{tax_id}:
+    put:
+      tags: [BillingTaxes]
+      operationId: updateBillingTax
+      summary: Actualitza un tipus d'impost (IVA)
+      description: "US-BIL-02. Si `per_defecte = true`, desmarca l'anterior de forma atòmica. No es pot desmarcar l'únic impost per defecte."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TaxId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillingTaxInput'
+      responses:
+        '200':
+          description: Impost actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingTax'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/taxes/{tax_id}/status:
+    patch:
+      tags: [BillingTaxes]
+      operationId: updateBillingTaxStatus
+      summary: Activa o desactiva un tipus d'impost (soft-delete)
+      description: "US-BIL-02. Requereix `confirm: true` en desactivar. Retorna `409 DEFAULT_TAX_REQUIRED` si és l'impost per defecte."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TaxId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusToggleRequest'
+      responses:
+        '200':
+          description: Estat actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingTax'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/series:
+    get:
+      tags: [BillingSeries]
+      operationId: listBillingSeries
+      summary: Llista les sèries de facturació del tenant
+      description: "US-BIL-03. Format de número: `<prefix><00001>` (5 dígits)."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: tipus
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SeriesType'
+        - name: any_fiscal
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: activa
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Llistat de sèries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BillingSeries'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    post:
+      tags: [BillingSeries]
+      operationId: createBillingSeries
+      summary: Crea una sèrie de facturació
+      description: "US-BIL-03. `codi` únic per tenant i `any_fiscal` (`409 SERIES_CODE_TAKEN`)."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillingSeriesInput'
+      responses:
+        '201':
+          description: Sèrie creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingSeries'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/series/{series_id}:
+    put:
+      tags: [BillingSeries]
+      operationId: updateBillingSeries
+      summary: Edita una sèrie de facturació
+      description: "US-BIL-03. Si la sèrie ja té factures emeses, bloqueja canvis de `tipus`, `any_fiscal`, `prefix` i `ultim_numero` (`409 SERIES_IN_USE`)."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SeriesId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillingSeriesInput'
+      responses:
+        '200':
+          description: Sèrie actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingSeries'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/series/{series_id}/status:
+    patch:
+      tags: [BillingSeries]
+      operationId: updateBillingSeriesStatus
+      summary: Activa o desactiva una sèrie (soft-delete)
+      description: "US-BIL-03. Requereix `confirm: true` en desactivar (`activa: false`)."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SeriesId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeriesStatusToggleRequest'
+      responses:
+        '200':
+          description: Estat actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingSeries'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /billing/clients:
+    get:
+      tags: [BillingClients]
+      operationId: listBillingClients
+      summary: Llista paginada de clients de facturació (atletes i externs)
+      description: "US-BIL-04. Font única de dades fiscals (`billing_clients`)."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: tipus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [atleta, extern]
+        - name: actiu
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 20
+      responses:
+        '200':
+          description: Llistat paginat de clients
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingClientListResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    post:
+      tags: [BillingClients]
+      operationId: createBillingClient
+      summary: Alta manual d'un client extern de facturació
+      description: "US-BIL-04. Crea un client extern (`athlete_id = null`). Els atletes tenen la seva fila vinculada 1:1 automàticament."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillingClientInput'
+      responses:
+        '201':
+          description: Client creat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingClient'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /billing/clients/{client_id}:
+    get:
+      tags: [BillingClients]
+      operationId: getBillingClient
+      summary: Obté un client de facturació per ID
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+      responses:
+        '200':
+          description: Detall del client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingClient'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    put:
+      tags: [BillingClients]
+      operationId: updateBillingClient
+      summary: Actualitza les dades fiscals d'un client de facturació
+      description: "US-BIL-04. Si el client està vinculat a un atleta, actualitza la mateixa fila única que consumeixen els endpoints d'`athlete`."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillingClientInput'
+      responses:
+        '200':
+          description: Client actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingClient'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /billing/clients/{client_id}/status:
+    patch:
+      tags: [BillingClients]
+      operationId: updateBillingClientStatus
+      summary: Activa o desactiva un client de facturació (soft-delete)
+      description: "US-BIL-04. Requereix `confirm: true` en desactivar (`actiu: false`). Mai `DELETE` físic."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusToggleRequest'
+      responses:
+        '200':
+          description: Estat actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingClient'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /billing/monthly-grid:
+    get:
+      tags: [MonthlyBillingGrid]
+      operationId: getMonthlyBillingGrid
+      summary: Obté la graella d'atletes elegibles per facturar en un mes
+      description: |
+        US-BIL-07. Mostra atletes actius amb quota assignada no pausada i sense
+        factura ordinària ja creada per a `periode`. Inclou quotes plurimensuals
+        amb la data de la darrera factura emesa (Q6).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: periode
+          in: query
+          required: true
+          description: "Mes en format `YYYY-MM`"
+          schema:
+            type: string
+            pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      responses:
+        '200':
+          description: Graella mensual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonthlyBillingGridResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /billing/monthly-grid/generate:
+    post:
+      tags: [MonthlyBillingGrid]
+      operationId: generateMonthlyInvoices
+      summary: Genera o emet en bloc factures per als atletes seleccionats
+      description: |
+        US-BIL-07. Protecció contra duplicats per `(tenant_id, athlete_id, periode)`
+        (només factures ordinàries). Retorna resultat parcial amb `created` i `errors`.
+        En mode `emesa`, si la configuració fiscal del club és incompleta retorna
+        `409 BILLING_CONFIG_INCOMPLETE`.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MonthlyBillingGenerateRequest'
+      responses:
+        '200':
+          description: Resum d'execució en bloc
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonthlyBillingGenerateResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/invoices:
+    get:
+      tags: [Invoices]
+      operationId: listInvoices
+      summary: Llista paginada de factures del club
+      description: "US-BIL-08. Exclusiu per a `coach` amb `is_tenant_admin = true`."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: "Cerca per número de factura, nom fiscal del client o NIF/CIF"
+          schema:
+            type: string
+            maxLength: 100
+        - name: estat
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/InvoiceStatus'
+        - name: tipus_factura
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/InvoiceType'
+        - name: estat_cobrament
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PaymentStatus'
+        - name: serie_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: client_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 20
+      responses:
+        '200':
+          description: Llistat paginat de factures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceListResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    post:
+      tags: [Invoices]
+      operationId: createInvoice
+      summary: Crea una factura manual (esborrany o emesa directament)
+      description: "US-BIL-05 i US-BIL-06. Sèrie ha de ser `ordinaria`. Tots els totals es calculen al backend."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreateRequest'
+      responses:
+        '201':
+          description: Factura creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/invoices/{invoice_id}:
+    get:
+      tags: [Invoices]
+      operationId: getInvoice
+      summary: Obté el detall complet d'una factura
+      description: "US-BIL-08. Inclou línies, desglossament d'IVA, snapshots congelats, bloc Veri*factu i rectificatives vinculades."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvoiceId'
+      responses:
+        '200':
+          description: Detall de la factura
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    put:
+      tags: [Invoices]
+      operationId: updateInvoice
+      summary: Actualitza una factura en estat esborrany
+      description: "US-BIL-05. Només permès si `estat = 'esborrany'`. Altrament retorna `409 INVOICE_IMMUTABLE`."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvoiceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceUpdateRequest'
+      responses:
+        '200':
+          description: Esborrany actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+    delete:
+      tags: [Invoices]
+      operationId: deleteDraftInvoice
+      summary: Esborra un esborrany de factura
+      description: "US-BIL-05 (Q5). `DELETE` físic permès únicament si `estat = 'esborrany'` i `confirm=true`. Retorna `409 INVOICE_IMMUTABLE` si és `emesa`."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvoiceId'
+        - name: confirm
+          in: query
+          required: true
+          schema:
+            type: boolean
+            const: true
+      responses:
+        '204':
+          description: Esborrany eliminat
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/invoices/{invoice_id}/issue:
+    post:
+      tags: [Invoices]
+      operationId: issueInvoice
+      summary: Emet una factura en esborrany (immutable)
+      description: |
+        US-BIL-06. Transacció PostgreSQL atòmica: bloqueja la sèrie (`SELECT ... FOR UPDATE`),
+        assigna `numero_factura` de 5 dígits sense salts, congela `emissor_snapshot` i
+        `client_snapshot`, desa `emesa_at` (UTC) i inicialitza `verifactu_estat = 'no_aplicable'`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvoiceId'
+      responses:
+        '200':
+          description: Factura emesa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/invoices/{invoice_id}/payment:
+    patch:
+      tags: [Invoices]
+      operationId: updateInvoicePayment
+      summary: Actualitza l'estat de cobrament d'una factura emesa
+      description: "US-BIL-08. Només sobre factures `emesa` (`409 INVOICE_NOT_ISSUED`). Mai altera camps fiscals ni snapshots."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvoiceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateInvoicePaymentRequest'
+      responses:
+        '200':
+          description: Estat de cobrament actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/invoices/{invoice_id}/rectify:
+    post:
+      tags: [Invoices]
+      operationId: rectifyInvoice
+      summary: Crea una factura rectificativa (R1) vinculada a una factura emesa F1
+      description: |
+        US-BIL-09 (Q7). Imports en negatiu (abonament per diferències). No canvia
+        automàticament l'`estat_cobrament` de la factura origen. Valida que no es
+        superi l'import pendent de rectificar.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvoiceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRectificativeRequest'
+      responses:
+        '201':
+          description: Factura rectificativa creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /billing/my-invoices:
+    get:
+      tags: [AthleteInvoices]
+      operationId: listMyInvoices
+      summary: Llista les factures emeses pròpies de l'atleta autenticat
+      description: "US-BIL-10. Exclusiu per a `role = 'athlete'`. Retorna només factures en estat `emesa` de l'atleta actual."
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: year
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 2000
+            maximum: 2100
+        - name: estat_cobrament
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PaymentStatus'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 20
+      responses:
+        '200':
+          description: Llistat paginat de factures pròpies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceListResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /billing/my-invoices/{invoice_id}:
+    get:
+      tags: [AthleteInvoices]
+      operationId: getMyInvoice
+      summary: Detall d'una factura emesa pròpia de l'atleta
+      description: "US-BIL-10. Exclusiu per a `role = 'athlete'`. Retorna `404` si és esborrany o pertany a un altre atleta/tenant."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvoiceId'
+      responses:
+        '200':
+          description: Detall de la factura pròpia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /billing/certificates:
+    get:
+      tags: [TenantCertificates]
+      operationId: listCertificates
+      summary: Consulta metadades del certificat digital actiu i l'històric
+      description: |
+        US-BIL-11 (nivell crític). Exclusiu per a `coach` amb `is_tenant_admin = true`.
+        **Mai** retorna el binari `.p12`/`.pfx`, la clau privada ni la contrasenya.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Metadades de certificats digitals del tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CertificateListResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    post:
+      tags: [TenantCertificates]
+      operationId: uploadCertificate
+      summary: Puja i substitueix el certificat digital (.p12/.pfx) del tenant
+      description: |
+        US-BIL-11 (nivell crític, Q9). Exclusiu per a `coach` amb `is_tenant_admin = true`.
+        Valida PKCS#12 + contrasenya, rebutja certificats caducats (`400 CERTIFICATE_EXPIRED`),
+        xifra binari i contrasenya amb AES-256-GCM usant `CERT_ENCRYPTION_KEY`, desa com a
+        `BYTEA` a PostgreSQL i desactiva atòmicament el certificat anterior.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, password]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: "Fitxer `.p12` o `.pfx` (màx. 5 MB)"
+                password:
+                  type: string
+                  format: password
+      responses:
+        '201':
+          description: Metadades del certificat pujat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantCertificateMetadata'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /billing/certificates/{certificate_id}/deactivate:
+    post:
+      tags: [TenantCertificates]
+      operationId: deactivateCertificate
+      summary: Desactiva manualment el certificat digital actiu
+      description: "US-BIL-11. Requereix `confirm: true`. Conserva l'entrada a l'històric."
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CertificateId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm:
+                  type: boolean
+                  const: true
+      responses:
+        '200':
+          description: Certificat desactivat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantCertificateMetadata'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    TaxId:
+      name: tax_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SeriesId:
+      name: series_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ClientId:
+      name: client_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvoiceId:
+      name: invoice_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CertificateId:
+      name: certificate_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: "Dades invàlides (`INVALID_CERTIFICATE`, `CERTIFICATE_EXPIRED`, etc.)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: "No autenticat o token invàlid/caducat"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: "Sense permisos o `PASSWORD_CHANGE_REQUIRED`"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: "Recurs no trobat (o pertany a un altre tenant)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: "Conflicte (`DEFAULT_TAX_REQUIRED`, `SERIES_CODE_TAKEN`, `SERIES_IN_USE`, `BILLING_CONFIG_INCOMPLETE`, `CLIENT_FISCAL_DATA_INCOMPLETE`, `INVOICE_IMMUTABLE`, `INVOICE_NOT_ISSUED`, etc.)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ServiceUnavailable:
+      description: "Servei de xifratge no disponible (`ENCRYPTION_NOT_CONFIGURED`)"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+
+    FiscalIdType:
+      type: string
+      enum: [NIF, NIE, CIF, Passaport, Altre]
+
+    PaymentMethod:
+      type: string
+      enum: [transferencia, sepa, targeta, efectiu]
+
+    SeriesType:
+      type: string
+      enum: [ordinaria, rectificativa]
+
+    InvoiceStatus:
+      type: string
+      enum: [esborrany, emesa]
+
+    InvoiceType:
+      type: string
+      enum: [F1, R1]
+
+    PaymentStatus:
+      type: string
+      enum: [pendent, pagada, impagada]
+
+    VerifactuStatus:
+      type: string
+      enum: [no_aplicable, pendent, enviada, acceptada, rebutjada]
+
+    CertificateExpiryStatus:
+      type: string
+      enum: [vigent, proper_a_caducar, caducat]
+
+    StatusToggleRequest:
+      type: object
+      required: [actiu]
+      properties:
+        actiu:
+          type: boolean
+        confirm:
+          type: boolean
+
+    SeriesStatusToggleRequest:
+      type: object
+      required: [activa]
+      properties:
+        activa:
+          type: boolean
+        confirm:
+          type: boolean
+
+    TenantBillingConfig:
+      type: object
+      required:
+        - rao_social
+        - nom_comercial_fiscal
+        - nif_cif
+        - adreca
+        - cp
+        - poblacio
+        - provincia
+        - pais
+        - email_administracio
+        - telefon
+        - iban_principal
+        - peu_legal
+        - iva_defecte
+        - dia_limit_pagament
+        - is_complete
+        - missing_fields
+        - updated_at
+      properties:
+        rao_social: { type: string }
+        nom_comercial_fiscal: { type: string }
+        nif_cif: { type: string }
+        adreca: { type: string }
+        cp: { type: string }
+        poblacio: { type: string }
+        provincia: { type: string }
+        pais: { type: string }
+        email_administracio: { type: string }
+        telefon: { type: string }
+        iban_principal: { type: [string, 'null'] }
+        peu_legal: { type: string }
+        iva_defecte: { type: number, format: double, minimum: 0, maximum: 100 }
+        dia_limit_pagament: { type: integer, minimum: 1, maximum: 31 }
+        is_complete: { type: boolean }
+        missing_fields:
+          type: array
+          items: { type: string }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    UpdateBillingConfigRequest:
+      type: object
+      properties:
+        rao_social: { type: string, maxLength: 200 }
+        nom_comercial_fiscal: { type: string, maxLength: 200 }
+        nif_cif: { type: string, maxLength: 40 }
+        adreca: { type: string, maxLength: 255 }
+        cp: { type: string, maxLength: 20 }
+        poblacio: { type: string, maxLength: 100 }
+        provincia: { type: string, maxLength: 100 }
+        pais: { type: string, maxLength: 10 }
+        email_administracio: { type: string, maxLength: 255 }
+        telefon: { type: string, maxLength: 40 }
+        iban_principal: { type: [string, 'null'], maxLength: 34 }
+        peu_legal: { type: string, maxLength: 2000 }
+        iva_defecte: { type: number, format: double, minimum: 0, maximum: 100 }
+        dia_limit_pagament: { type: integer, minimum: 1, maximum: 31 }
+
+    BillingTax:
+      type: object
+      required: [id, tenant_id, nom, percentatge, causa_exempcio, per_defecte, actiu, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        nom: { type: string }
+        percentatge: { type: number, format: double, minimum: 0, maximum: 100 }
+        causa_exempcio: { type: string }
+        per_defecte: { type: boolean }
+        actiu: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    BillingTaxInput:
+      type: object
+      required: [nom, percentatge]
+      properties:
+        nom: { type: string, minLength: 1, maxLength: 100 }
+        percentatge: { type: number, format: double, minimum: 0, maximum: 100 }
+        causa_exempcio: { type: string, maxLength: 255, default: '' }
+        per_defecte: { type: boolean, default: false }
+
+    BillingSeries:
+      type: object
+      required:
+        - id
+        - tenant_id
+        - codi
+        - descripcio
+        - tipus
+        - any_fiscal
+        - prefix
+        - ultim_numero
+        - activa
+        - has_issued_invoices
+        - next_number_preview
+        - created_at
+        - updated_at
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        codi: { type: string }
+        descripcio: { type: string }
+        tipus: { $ref: '#/components/schemas/SeriesType' }
+        any_fiscal: { type: integer }
+        prefix: { type: string }
+        ultim_numero: { type: integer, minimum: 0 }
+        activa: { type: boolean }
+        has_issued_invoices: { type: boolean }
+        next_number_preview: { type: string, example: 'F2026-00001' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    BillingSeriesInput:
+      type: object
+      required: [codi, tipus, any_fiscal, prefix]
+      properties:
+        codi: { type: string, minLength: 1, maxLength: 30 }
+        descripcio: { type: string, maxLength: 200, default: '' }
+        tipus: { $ref: '#/components/schemas/SeriesType' }
+        any_fiscal: { type: integer, minimum: 2000, maximum: 2100 }
+        prefix: { type: string, minLength: 1, maxLength: 30 }
+        ultim_numero: { type: integer, minimum: 0 }
+
+    BillingClient:
+      type: object
+      required:
+        - id
+        - tenant_id
+        - athlete_id
+        - nom_fiscal
+        - tipus_id_fiscal
+        - nif_cif
+        - adreca
+        - cp
+        - poblacio
+        - provincia
+        - pais
+        - email
+        - telefon
+        - forma_pagament
+        - iban
+        - actiu
+        - fiscal_complete
+        - created_at
+        - updated_at
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        athlete_id: { type: [string, 'null'], format: uuid }
+        nom_fiscal: { type: string }
+        tipus_id_fiscal: { $ref: '#/components/schemas/FiscalIdType' }
+        nif_cif: { type: string }
+        adreca: { type: string }
+        cp: { type: string }
+        poblacio: { type: string }
+        provincia: { type: string }
+        pais: { type: string }
+        email: { type: string }
+        telefon: { type: string }
+        forma_pagament: { $ref: '#/components/schemas/PaymentMethod' }
+        iban: { type: [string, 'null'] }
+        actiu: { type: boolean }
+        fiscal_complete: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    BillingClientInput:
+      type: object
+      required: [nom_fiscal, tipus_id_fiscal, nif_cif, forma_pagament]
+      properties:
+        nom_fiscal: { type: string, minLength: 1, maxLength: 200 }
+        tipus_id_fiscal: { $ref: '#/components/schemas/FiscalIdType' }
+        nif_cif: { type: string, maxLength: 40 }
+        adreca: { type: string, maxLength: 255, default: '' }
+        cp: { type: string, maxLength: 20, default: '' }
+        poblacio: { type: string, maxLength: 100, default: '' }
+        provincia: { type: string, maxLength: 100, default: '' }
+        pais: { type: string, maxLength: 10, default: ES }
+        email: { type: string, maxLength: 255, default: '' }
+        telefon: { type: string, maxLength: 40, default: '' }
+        forma_pagament: { $ref: '#/components/schemas/PaymentMethod' }
+        iban: { type: [string, 'null'], maxLength: 34 }
+
+    BillingClientListResponse:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillingClient'
+        total: { type: integer, minimum: 0 }
+        page: { type: integer, minimum: 1 }
+        page_size: { type: integer, enum: [10, 20, 50] }
+
+    MonthlyBillingGridItem:
+      type: object
+      required:
+        - athlete_id
+        - client_id
+        - athlete_nom
+        - athlete_cognoms
+        - article_id
+        - article_codi
+        - article_nom
+        - periodicitat_mesos
+        - base_imposable
+        - iva_percentatge
+        - iva_import
+        - total
+        - forma_pagament
+        - last_issued_date
+        - last_issued_number
+        - fiscal_complete
+        - missing_fiscal_fields
+      properties:
+        athlete_id: { type: string, format: uuid }
+        client_id: { type: string, format: uuid }
+        athlete_nom: { type: string }
+        athlete_cognoms: { type: string }
+        article_id: { type: string, format: uuid }
+        article_codi: { type: [string, 'null'] }
+        article_nom: { type: string }
+        periodicitat_mesos: { type: integer, enum: [1, 3, 6, 12] }
+        base_imposable: { type: number, format: double }
+        iva_percentatge: { type: number, format: double }
+        iva_import: { type: number, format: double }
+        total: { type: number, format: double }
+        forma_pagament: { $ref: '#/components/schemas/PaymentMethod' }
+        last_issued_date: { type: [string, 'null'], format: date }
+        last_issued_number: { type: [string, 'null'] }
+        fiscal_complete: { type: boolean }
+        missing_fiscal_fields:
+          type: array
+          items: { type: string }
+
+    MonthlyBillingGridResponse:
+      type: object
+      required: [periode, config_complete, missing_config_fields, items]
+      properties:
+        periode: { type: string }
+        config_complete: { type: boolean }
+        missing_config_fields:
+          type: array
+          items: { type: string }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthlyBillingGridItem'
+
+    MonthlyBillingGenerateRequest:
+      type: object
+      required: [periode, serie_id, data_emissio, mode, athlete_ids]
+      properties:
+        periode:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        serie_id: { type: string, format: uuid }
+        data_emissio: { type: string, format: date }
+        mode:
+          type: string
+          enum: [esborrany, emesa]
+        athlete_ids:
+          type: array
+          minItems: 1
+          items: { type: string, format: uuid }
+
+    MonthlyBillingResultItem:
+      type: object
+      required: [athlete_id, athlete_nom, invoice_id, numero_factura, estat]
+      properties:
+        athlete_id: { type: string, format: uuid }
+        athlete_nom: { type: string }
+        invoice_id: { type: string, format: uuid }
+        numero_factura: { type: [string, 'null'] }
+        estat: { $ref: '#/components/schemas/InvoiceStatus' }
+
+    MonthlyBillingErrorItem:
+      type: object
+      required: [athlete_id, athlete_nom, code, message]
+      properties:
+        athlete_id: { type: string, format: uuid }
+        athlete_nom: { type: string }
+        code: { type: string }
+        message: { type: string }
+
+    MonthlyBillingGenerateResponse:
+      type: object
+      required: [created, errors]
+      properties:
+        created:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthlyBillingResultItem'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthlyBillingErrorItem'
+
+    InvoiceLineInput:
+      type: object
+      required: [descripcio, quantitat, preu_unitari, iva_percentatge]
+      properties:
+        article_id: { type: [string, 'null'], format: uuid }
+        descripcio: { type: string, minLength: 1, maxLength: 300 }
+        quantitat: { type: number, format: double, exclusiveMinimum: 0 }
+        preu_unitari: { type: number, format: double, minimum: 0 }
+        iva_percentatge: { type: number, format: double, minimum: 0, maximum: 100 }
+        causa_exempcio: { type: string, maxLength: 255, default: '' }
+
+    RectificativeLineInput:
+      type: object
+      required: [descripcio, quantitat, preu_unitari, iva_percentatge]
+      description: "Imports positius o negatius; el backend els normalitza en negatiu (abonament R1)."
+      properties:
+        article_id: { type: [string, 'null'], format: uuid }
+        descripcio: { type: string, minLength: 1, maxLength: 300 }
+        quantitat: { type: number, format: double, exclusiveMinimum: 0 }
+        preu_unitari: { type: number, format: double }
+        iva_percentatge: { type: number, format: double, minimum: 0, maximum: 100 }
+        causa_exempcio: { type: string, maxLength: 255, default: '' }
+
+    InvoiceLine:
+      type: object
+      required: [id, ordre, article_id, descripcio, quantitat, preu_unitari, iva_percentatge, causa_exempcio, base_linia, iva_linia, total_linia]
+      properties:
+        id: { type: string, format: uuid }
+        ordre: { type: integer }
+        article_id: { type: [string, 'null'], format: uuid }
+        descripcio: { type: string }
+        quantitat: { type: number, format: double }
+        preu_unitari: { type: number, format: double }
+        iva_percentatge: { type: number, format: double }
+        causa_exempcio: { type: string }
+        base_linia: { type: number, format: double }
+        iva_linia: { type: number, format: double }
+        total_linia: { type: number, format: double }
+
+    InvoiceIVABreakdown:
+      type: object
+      required: [iva_percentatge, causa_exempcio, base, quota_iva]
+      properties:
+        iva_percentatge: { type: number, format: double }
+        causa_exempcio: { type: string }
+        base: { type: number, format: double }
+        quota_iva: { type: number, format: double }
+
+    EmissorSnapshot:
+      type: object
+      properties:
+        rao_social: { type: string }
+        nom_comercial_fiscal: { type: string }
+        nif_cif: { type: string }
+        adreca: { type: string }
+        cp: { type: string }
+        poblacio: { type: string }
+        provincia: { type: string }
+        pais: { type: string }
+        email_administracio: { type: string }
+        telefon: { type: string }
+        iban_principal: { type: [string, 'null'] }
+        peu_legal: { type: string }
+        logo_url: { type: [string, 'null'] }
+
+    ClientSnapshot:
+      type: object
+      properties:
+        nom_fiscal: { type: string }
+        tipus_id_fiscal: { type: string }
+        nif_cif: { type: string }
+        adreca: { type: string }
+        cp: { type: string }
+        poblacio: { type: string }
+        provincia: { type: string }
+        pais: { type: string }
+        email: { type: string }
+        telefon: { type: string }
+
+    VerifactuInfo:
+      type: object
+      required: [estat, hash, prev_hash, qr_data, sent_at, response_ref]
+      properties:
+        estat: { $ref: '#/components/schemas/VerifactuStatus' }
+        hash: { type: [string, 'null'] }
+        prev_hash: { type: [string, 'null'] }
+        qr_data: { type: [string, 'null'] }
+        sent_at: { type: [string, 'null'], format: date-time }
+        response_ref: { type: [string, 'null'] }
+
+    RectificativeRef:
+      type: object
+      required: [id, numero_factura, estat, data_emissio, total]
+      properties:
+        id: { type: string, format: uuid }
+        numero_factura: { type: [string, 'null'] }
+        estat: { $ref: '#/components/schemas/InvoiceStatus' }
+        data_emissio: { type: string, format: date }
+        total: { type: number, format: double }
+
+    InvoiceSummary:
+      type: object
+      required:
+        - id
+        - tenant_id
+        - client_id
+        - client_nom_fiscal
+        - client_nif_cif
+        - serie_id
+        - serie_codi
+        - numero_factura
+        - tipus_factura
+        - estat
+        - data_emissio
+        - periode
+        - base_imposable
+        - total_iva
+        - total
+        - estat_cobrament
+        - factura_origen_id
+        - factura_origen_numero
+        - created_at
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        client_id: { type: string, format: uuid }
+        client_nom_fiscal: { type: string }
+        client_nif_cif: { type: string }
+        serie_id: { type: string, format: uuid }
+        serie_codi: { type: string }
+        numero_factura: { type: [string, 'null'] }
+        tipus_factura: { $ref: '#/components/schemas/InvoiceType' }
+        estat: { $ref: '#/components/schemas/InvoiceStatus' }
+        data_emissio: { type: string, format: date }
+        periode: { type: [string, 'null'] }
+        base_imposable: { type: number, format: double }
+        total_iva: { type: number, format: double }
+        total: { type: number, format: double }
+        estat_cobrament: { $ref: '#/components/schemas/PaymentStatus' }
+        factura_origen_id: { type: [string, 'null'], format: uuid }
+        factura_origen_numero: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+
+    InvoiceListResponse:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceSummary'
+        total: { type: integer, minimum: 0 }
+        page: { type: integer, minimum: 1 }
+        page_size: { type: integer, enum: [10, 20, 50] }
+
+    InvoiceDetail:
+      type: object
+      required:
+        - id
+        - tenant_id
+        - client_id
+        - client_nom_fiscal
+        - client_nif_cif
+        - serie_id
+        - serie_codi
+        - numero_factura
+        - tipus_factura
+        - estat
+        - data_emissio
+        - data_venciment
+        - emesa_at
+        - periode
+        - forma_pagament
+        - notes
+        - base_imposable
+        - total_iva
+        - total
+        - causa_exempcio
+        - estat_cobrament
+        - data_cobrament
+        - notes_cobrament
+        - emissor_snapshot
+        - client_snapshot
+        - verifactu
+        - factura_origen_id
+        - factura_origen_numero
+        - motiu_rectificacio
+        - rectificatives
+        - remaining_rectifiable_amount
+        - lines
+        - iva_breakdown
+        - created_at
+        - updated_at
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        client_id: { type: string, format: uuid }
+        client_nom_fiscal: { type: string }
+        client_nif_cif: { type: string }
+        serie_id: { type: string, format: uuid }
+        serie_codi: { type: string }
+        numero_factura: { type: [string, 'null'] }
+        tipus_factura: { $ref: '#/components/schemas/InvoiceType' }
+        estat: { $ref: '#/components/schemas/InvoiceStatus' }
+        data_emissio: { type: string, format: date }
+        data_venciment: { type: [string, 'null'], format: date }
+        emesa_at: { type: [string, 'null'], format: date-time }
+        periode: { type: [string, 'null'] }
+        forma_pagament: { $ref: '#/components/schemas/PaymentMethod' }
+        notes: { type: string }
+        base_imposable: { type: number, format: double }
+        total_iva: { type: number, format: double }
+        total: { type: number, format: double }
+        causa_exempcio: { type: string }
+        estat_cobrament: { $ref: '#/components/schemas/PaymentStatus' }
+        data_cobrament: { type: [string, 'null'], format: date }
+        notes_cobrament: { type: string }
+        emissor_snapshot:
+          oneOf:
+            - $ref: '#/components/schemas/EmissorSnapshot'
+            - type: 'null'
+        client_snapshot:
+          oneOf:
+            - $ref: '#/components/schemas/ClientSnapshot'
+            - type: 'null'
+        verifactu: { $ref: '#/components/schemas/VerifactuInfo' }
+        factura_origen_id: { type: [string, 'null'], format: uuid }
+        factura_origen_numero: { type: [string, 'null'] }
+        motiu_rectificacio: { type: [string, 'null'] }
+        rectificatives:
+          type: array
+          items: { $ref: '#/components/schemas/RectificativeRef' }
+        remaining_rectifiable_amount: { type: [number, 'null'], format: double }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/InvoiceLine' }
+        iva_breakdown:
+          type: array
+          items: { $ref: '#/components/schemas/InvoiceIVABreakdown' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    InvoiceCreateRequest:
+      type: object
+      required: [client_id, serie_id, data_emissio, forma_pagament, lines]
+      properties:
+        client_id: { type: string, format: uuid }
+        serie_id: { type: string, format: uuid }
+        data_emissio: { type: string, format: date }
+        data_venciment: { type: [string, 'null'], format: date }
+        forma_pagament: { $ref: '#/components/schemas/PaymentMethod' }
+        periode:
+          type: [string, 'null']
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        notes: { type: string, maxLength: 2000, default: '' }
+        emit_immediately: { type: boolean, default: false }
+        lines:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/InvoiceLineInput' }
+
+    InvoiceUpdateRequest:
+      type: object
+      required: [client_id, serie_id, data_emissio, forma_pagament, lines]
+      properties:
+        client_id: { type: string, format: uuid }
+        serie_id: { type: string, format: uuid }
+        data_emissio: { type: string, format: date }
+        data_venciment: { type: [string, 'null'], format: date }
+        forma_pagament: { $ref: '#/components/schemas/PaymentMethod' }
+        periode:
+          type: [string, 'null']
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        notes: { type: string, maxLength: 2000, default: '' }
+        lines:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/InvoiceLineInput' }
+
+    UpdateInvoicePaymentRequest:
+      type: object
+      required: [estat_cobrament]
+      properties:
+        estat_cobrament: { $ref: '#/components/schemas/PaymentStatus' }
+        data_cobrament: { type: [string, 'null'], format: date }
+        notes_cobrament: { type: string, maxLength: 1000, default: '' }
+
+    CreateRectificativeRequest:
+      type: object
+      required: [serie_id, data_emissio, motiu_rectificacio, lines]
+      properties:
+        serie_id: { type: string, format: uuid }
+        data_emissio: { type: string, format: date }
+        motiu_rectificacio: { type: string, minLength: 3, maxLength: 500 }
+        emit_immediately: { type: boolean, default: false }
+        lines:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/RectificativeLineInput' }
+
+    TenantCertificateMetadata:
+      type: object
+      required:
+        - id
+        - tenant_id
+        - subject
+        - nif
+        - issuer
+        - serial_number
+        - sha256_fingerprint
+        - valid_from
+        - valid_until
+        - expiry_status
+        - days_until_expiry
+        - actiu
+        - created_at
+        - deactivated_at
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        subject: { type: string }
+        nif: { type: string }
+        issuer: { type: string }
+        serial_number: { type: string }
+        sha256_fingerprint: { type: string }
+        valid_from: { type: string, format: date-time }
+        valid_until: { type: string, format: date-time }
+        expiry_status: { $ref: '#/components/schemas/CertificateExpiryStatus' }
+        days_until_expiry: { type: integer }
+        actiu: { type: boolean }
+        created_at: { type: string, format: date-time }
+        deactivated_at: { type: [string, 'null'], format: date-time }
+
+    CertificateListResponse:
+      type: object
+      required: [active, history]
+      properties:
+        active:
+          oneOf:
+            - $ref: '#/components/schemas/TenantCertificateMetadata'
+            - type: 'null'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/TenantCertificateMetadata'

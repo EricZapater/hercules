@@ -1,0 +1,48 @@
+# Producció: imatges publicades a GHCR, Traefik (xarxa externa `proxy`) i
+# PostgreSQL compartit ja existent al VPS (xarxa externa `db`, host `postgres`).
+# NO aixeca cap contenidor de base de dades.
+services:
+  hercules-backend:
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-ericzapater}/hercules-backend:${HERCULES_IMAGE_TAG:-latest}
+    container_name: hercules-backend
+    restart: unless-stopped
+    env_file:
+      - .env.backend
+    environment:
+      - TZ=Europe/Madrid
+    volumes:
+      - hercules_uploads:/app/uploads
+    networks:
+      - db
+      - hercules_net
+
+  hercules-frontend:
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-ericzapater}/hercules-frontend:${HERCULES_IMAGE_TAG:-latest}
+    container_name: hercules-frontend
+    restart: unless-stopped
+    networks:
+      - proxy
+      - hercules_net
+    depends_on:
+      hercules-backend:
+        condition: service_healthy
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.hercules-frontend.rule=Host(`hercules.ericzapater.cat`)'
+      - 'traefik.http.routers.hercules-frontend.entrypoints=websecure'
+      - 'traefik.http.routers.hercules-frontend.tls.certresolver=le'
+      - 'traefik.http.routers.hercules-frontend.service=hercules-frontend'
+      - 'traefik.http.services.hercules-frontend.loadbalancer.server.port=8080'
+      - 'traefik.docker.network=proxy'
+
+volumes:
+  hercules_uploads:
+    name: hercules_uploads
+
+networks:
+  proxy:
+    external: true
+  db:
+    external: true
+  hercules_net:
+    driver: bridge

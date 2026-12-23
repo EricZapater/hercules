@@ -1,0 +1,207 @@
+name: Continuous Deployment (CD)
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      deploy_images:
+        description: 'Deploy containers after build'
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  group: deploy-hercules-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Stage 0: Gate de verificació abans de publicar imatges
+  # ---------------------------------------------------------------------------
+  verify-backend:
+    name: Verify Backend Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: backend/go.sum
+      - working-directory: ./backend
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race -count=1 ./...
+
+  verify-frontend:
+    name: Verify Frontend Lint, Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: |
+          pnpm install --frozen-lockfile
+          pnpm format:check
+          pnpm typecheck
+          pnpm lint
+          pnpm test
+          pnpm build
+
+  # ---------------------------------------------------------------------------
+  # Stage 1: Build & push de les imatges a GHCR
+  # ---------------------------------------------------------------------------
+  build-and-push:
+    name: Build & Publish Container Images (GHCR)
+    needs: [verify-backend, verify-frontend]
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.resolve-tag.outputs.tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resoldre tag d'imatge per al desplegament
+        id: resolve-tag
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Metadata backend
+        id: meta-backend
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/hercules-backend
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build & push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: ${{ steps.meta-backend.outputs.tags }}
+          labels: ${{ steps.meta-backend.outputs.labels }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Metadata frontend
+        id: meta-frontend
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/hercules-frontend
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build & push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./frontend/Dockerfile
+          push: true
+          tags: ${{ steps.meta-frontend.outputs.tags }}
+          labels: ${{ steps.meta-frontend.outputs.labels }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  # ---------------------------------------------------------------------------
+  # Stage 2: Desplegament al VPS (Traefik + PostgreSQL compartit existent)
+  # ---------------------------------------------------------------------------
+  deploy-to-vps:
+    name: Deploy Containers to Remote VPS
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || inputs.deploy_images == true
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Copy docker-compose.yml to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          source: 'docker-compose.yml'
+          target: '/opt/apps/hercules'
+
+      - name: Execute remote deployment commands via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_ACTOR: ${{ github.actor }}
+          HERCULES_IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          envs: GHCR_TOKEN,GHCR_ACTOR,HERCULES_IMAGE_TAG
+          script: |
+            set -e
+            mkdir -p /opt/apps/hercules
+            cd /opt/apps/hercules
+            if [ ! -s .env.backend ]; then
+              echo "ERROR: falta /opt/apps/hercules/.env.backend (veure .env.backend.example i DEPLOY.md)"
+              exit 1
+            fi
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
+            HERCULES_IMAGE_TAG="$HERCULES_IMAGE_TAG" docker compose pull
+            HERCULES_IMAGE_TAG="$HERCULES_IMAGE_TAG" docker compose up -d --remove-orphans || (sleep 4 && HERCULES_IMAGE_TAG="$HERCULES_IMAGE_TAG" docker compose up -d --remove-orphans)
+            docker image prune -f || true
+            docker compose ps
+
+      # -----------------------------------------------------------------------
+      # Stage 3: Registrar desplegament a RawCraft Monitor
+      # -----------------------------------------------------------------------
+      - name: Registrar Desplegament a RawCraft Monitor
+        if: always()
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'Manual workflow_dispatch deploy' }}
+        run: |
+          curl -fsSL -X POST https://api.monitor.ericzapater.cat/api/v1/deploys \
+            -H "Content-Type: application/json" \
+            -H "X-Agent-Key: ${{ secrets.RAWCRAFT_API_KEY }}" \
+            -d '{
+              "product_name": "hercules",
+              "environment": "production",
+              "version": "${{ github.ref_name }}",
+              "commit_sha": "${{ github.sha }}",
+              "commit_message": '"$(printf '%s' "$COMMIT_MESSAGE" | jq -sR .)"',
+              "branch": "${{ github.ref_name }}",
+              "deployed_by": "${{ github.actor }}",
+              "status": "${{ job.status == 'success' && 'SUCCESS' || 'FAILED' }}"
+            }' || true

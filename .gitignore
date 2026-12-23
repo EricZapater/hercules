@@ -1,0 +1,35 @@
+# Dependencies & lockfiles prohibits
+node_modules/
+package-lock.json
+yarn.lock
+
+# Builds & outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+backend/bin/
+backend/api
+backend/tmp/
+backend/coverage.out
+
+# Local uploads & runtime data
+backend/uploads/
+uploads/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+.env.backend
+*.p12
+*.pfx
+*.pem
+*.key
+
+# IDE & OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo

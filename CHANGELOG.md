@@ -1,0 +1,23 @@
+# Changelog
+
+Tots els canvis notables d'aquest projecte es documentaran en aquest fitxer.
+
+El format segueix [Keep a Changelog](https://keepachangelog.com/ca/1.1.0/),
+i aquest projecte s'adhereix a [Semantic Versioning](https://semver.org/lang/ca/).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-23
+
+### Afegit
+- Definició funcional completa ([`product-functional-spec.md`](./product-functional-spec.md)) i decisions específiques d'Hercules a [`constitution.md`](./constitution.md).
+- Scaffolding inicial del monorepo (`backend/`, `frontend/`, `pnpm-workspace.yaml`, `docker-compose.yml`, ESLint/Prettier, `golangci-lint`, `/health`, client Axios, i18n `ca`/`es`/`en` i tema MUI dinàmic base).
+- Èpica 1 (`tenant` + `auth`): multi-tenancy amb `nom_web` i rol compatible `is_tenant_admin`, branding públic/privat amb pujada de logo a R2/local, gestió d'entrenadors, JWT + refresh cookie HttpOnly (7 dies), recuperació de contrasenya, canvi de contrasenya obligatori, canvi d'email amb verificació i tests backend/frontend.
+- Èpica 2 (`athlete`): migració `000003_athletes`, CRUD d'atletes amb scoping per entrenador (`403` coach aliè, `404` cross-tenant), alta atòmica `users` + `athletes`, soft-delete amb `confirm: true` i `motiu` tancat + historial `athlete_status_history`, reassignació d'entrenador i gestió econòmica/fiscal admin, perfil fiscal propi per a l'atleta (sense exposar `notes_entrenador`), integració de reset assistit `US-ATH-08` a `auth`, i tests backend (`-race`) i frontend (Vitest/RTL).
+- Èpica 3 (`availability`): migració `000004_availability`, catàleg d'activitats ordenable amb soft-delete (`confirm: true`), configuració del cron setmanal opcional (`Europe/Madrid`, idempotent), setmanes (sense passat, tancament manual), calendari setmanal de l'atleta (`0,5 h`, màx. `24 h/dia`, copiar dia, retorn automàtic a `esborrany` en editar una setmana `completada`, plantilles amb avís d'activitats omeses), matriu d'entrenador (filtres, detall expandible, gestionada amb avís per email, absent i recordatori manual amb límit de `24 h`), integració via `athlete.Service` (`ref.go`) i `mailer` multilingüe, i tests backend (`-race`) i frontend (Vitest/RTL).
+- Èpica 4 (`article` + `billing`): migració `000005_articles_and_billing`, catàleg d'articles i quotes recurrents/puntuals/esdeveniments, configuració fiscal del tenant, impostos, sèries ordinàries i rectificatives, clients fiscals vinculats o externs, graella mensual de facturació, factures esborrany→emesa (immutables, esquema Veri*factu friendly) i rectificatives `R1`, vista d'impressió, portal de factures per a l'atleta, i magatzem de certificats digitals `.p12`/`.pfx` xifrats amb AES-256-GCM.
+- Èpica 5 (`form`): migració `000006_forms`, constructor de formularis personalitzats amb portada i clonació, enllaços públics amb previsualització Open Graph escapada (anti-XSS) i honeypot anti-spam, gestió de respostes amb assignació d'entrenador, exportació CSV amb protecció contra injecció de fórmules i conversió de resposta a atleta.
+- Èpica 6 (`academy`): migració `000007_academy`, categories i lliçons ordenables amb Markdown segur (`SafeMarkdown`), checklists interactius, imatges, documents validats, vídeos externs (whitelist YouTube/Vimeo) i pujada pre-signada R2 (amb fallback local en dev), seguiment de progrés per entrenador i catàleg per a l'atleta.
+- Èpica 7 (`club`): migració `000008_club`, sortides i curses internes amb modalitats ordenables, validació i parseig de tracks GPX (anti-XXE), mapa interactiu Leaflet i perfil altimètric SVG, i gestió d'inscripcions internes per a atletes i entrenadors.
+- Infraestructura de desplegament (patró `recomp`): `docker-compose.yml` de producció amb imatges GHCR, Traefik a `hercules.ericzapater.cat` i PostgreSQL compartit existent (xarxa externa `db`, sense contenidor de BD), `docker-compose.dev.yml` amb PostgreSQL local, Dockerfiles (Nginx no-root amb `HEALTHCHECK`), `nginx.conf` amb preservació de `X-Forwarded-Proto` i capçaleres de seguretat, workflows `ci.yml` (amb `golangci-lint` i verificació `gen:types`) i `deploy.yml` (amb gate de CI, tag exacte de release i secrets via `envs`), `.env.backend.example` i [`DEPLOY.md`](./DEPLOY.md).
+- Hardening QA, Security i UX pre-release: correcció de `TouchReminder` a `availability`, `tenant_id` a `availability_template_entries`, índex case-insensitive a `users(LOWER(email))`, validació fail-fast de `CERT_ENCRYPTION_KEY` i R2 en producció, capçaleres de seguretat HTTP, rate limiting en login/forgot-password/formularis públics, `http.MaxBytesReader` a `academy`, actualització d'`i18next` (`>=26.3.4`), `AppShell` responsive amb `Drawer`, localització MUI `ca`/`es`/`en` i millores d'accessibilitat.

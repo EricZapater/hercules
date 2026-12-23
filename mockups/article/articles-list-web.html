@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Articles i quotes (Web) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .nav-links .active { color: var(--primary); font-weight: 700; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+  .subtitle { margin: 0; color: var(--muted); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-danger-outline { color: var(--error-fg); border-color: var(--error-bd); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .toolbar {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .field-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    background: var(--surface);
+    min-width: 220px;
+    color: var(--muted);
+  }
+  .field-select { min-width: 155px; color: var(--text); display: flex; justify-content: space-between; gap: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th {
+    background: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  tr:last-child td { border-bottom: none; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .chip-active { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .chip-inactive { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .chip-quota { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .chip-puntual { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+  .chip-event { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #334155; }
+  .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .pagination {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .section-label {
+    margin: 32px 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .states-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .state-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .state-card h3 { margin: 0 0 12px; font-size: 14px; }
+  .empty-box {
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    padding: 22px 16px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .alert {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .alert-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+  .alert-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .alert-ok { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .alert-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11px; font-weight: 600; color: #334155; margin-bottom: 3px; }
+  .input {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .helper { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .bidi { font-size: 11px; color: var(--secondary); font-weight: 700; text-align: center; margin: -4px 0 8px; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>article</code> · Pantalla: <code>articles-list-web</code> (US-ART-01, US-ART-02, US-ART-03)</span>
+  <span>Estil neutre provisional (referència Material / MUI) · Checkpoint 2</span>
+</div>
+<header class="app-bar">
+  <strong style="color:var(--primary);">Club Trail Montseny</strong>
+  <nav class="nav-links">
+    <span>Atletes</span>
+    <span>Disponibilitat</span>
+    <span class="active">Articles</span>
+    <span>Facturació</span>
+    <span>Entrenadors</span>
+    <span>Branding</span>
+    <span>Perfil</span>
+  </nav>
+  <span style="font-size:12px;color:var(--muted);">coach · Admin del club</span>
+</header>
+
+<main class="container">
+  <div class="page-header">
+    <div>
+      <h1>Articles i quotes</h1>
+      <p class="subtitle">Catàleg unificat d'articles, serveis i quotes de facturació del club. Només Admin del club té accés (403 per a la resta de rols).</p>
+    </div>
+    <span class="btn btn-primary">+ Nou article</span>
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="filters">
+        <div class="field-box">Cercar per codi o nom…</div>
+        <div class="field-box field-select"><span>Categoria: Totes</span><span>▾</span></div>
+        <div class="field-box field-select"><span>Estat: Actius</span><span>▾</span></div>
+      </div>
+      <span style="font-size:12px;color:var(--muted);">5 articles</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Codi</th>
+          <th>Nom</th>
+          <th>Categoria</th>
+          <th>Periodicitat</th>
+          <th class="num">Preu base</th>
+          <th class="num">IVA</th>
+          <th class="num">PVP</th>
+          <th>Estat</th>
+          <th style="text-align:right">Accions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="code">Q-MES</span></td>
+          <td><strong>Quota Trail Mensual</strong><div class="helper">Planificació setmanal i seguiment entrenador</div></td>
+          <td><span class="chip chip-quota">Quota recurrent</span></td>
+          <td>Mensual (1 m)</td>
+          <td class="num">55,00 €</td>
+          <td class="num">21,00 %</td>
+          <td class="num"><strong>66,55 €</strong></td>
+          <td><span class="chip chip-active">Actiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+        <tr>
+          <td><span class="code">Q-TRI</span></td>
+          <td><strong>Quota Trail Trimestral</strong><div class="helper">Descompte 10 % respecte quota mensual</div></td>
+          <td><span class="chip chip-quota">Quota recurrent</span></td>
+          <td>Trimestral (3 m)</td>
+          <td class="num">148,50 €</td>
+          <td class="num">21,00 %</td>
+          <td class="num"><strong>179,69 €</strong></td>
+          <td><span class="chip chip-active">Actiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+        <tr>
+          <td><span class="code">EST-BIO</span></td>
+          <td><strong>Estudi biomecànic</strong><div class="helper">Sessió puntual d'anàlisi de trepitjada</div></td>
+          <td><span class="chip chip-puntual">Puntual</span></td>
+          <td>—</td>
+          <td class="num">90,00 €</td>
+          <td class="num">21,00 %</td>
+          <td class="num"><strong>108,90 €</strong></td>
+          <td><span class="chip chip-active">Actiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+        <tr>
+          <td><span class="code">STG-PIR</span></td>
+          <td><strong>Stage Pirineus 2026</strong><div class="helper">Inscripció esdeveniment cap de setmana</div></td>
+          <td><span class="chip chip-event">Esdeveniment</span></td>
+          <td>—</td>
+          <td class="num">165,00 €</td>
+          <td class="num">10,00 %</td>
+          <td class="num"><strong>181,50 €</strong></td>
+          <td><span class="chip chip-active">Actiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm btn-danger-outline">Desactivar</span></div></td>
+        </tr>
+        <tr>
+          <td><span class="code">Q-ANT</span></td>
+          <td><strong>Quota 2025</strong><div class="helper">Tarifa antiga substituïda</div></td>
+          <td><span class="chip chip-quota">Quota recurrent</span></td>
+          <td>Mensual (1 m)</td>
+          <td class="num">50,00 €</td>
+          <td class="num">21,00 %</td>
+          <td class="num"><strong>60,50 €</strong></td>
+          <td><span class="chip chip-inactive">Inactiu</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Editar</span><span class="btn btn-sm">Reactivar</span></div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="pagination">
+      <span>Mostrant 1–5 de 5 articles</span>
+      <div class="filters"><span>Files: 20 ▾</span><span class="btn btn-sm">← Anterior</span><span>Pàg. 1 / 1</span><span class="btn btn-sm">Següent →</span></div>
+    </div>
+  </section>
+
+  <div class="section-label">Estats rellevants</div>
+  <div class="states-grid">
+    <div class="state-card">
+      <h3>Modal crear / editar article (US-ART-02)</h3>
+      <div class="row-2">
+        <div class="field"><label>Codi (opcional)</label><div class="input">Q-MES</div></div>
+        <div class="field"><label>Categoria *</label><div class="input"><span>Quota recurrent</span><span>▾</span></div></div>
+      </div>
+      <div class="field"><label>Nom *</label><div class="input">Quota Trail Mensual Plus</div></div>
+      <div class="field"><label>Periodicitat (obligatori per a quota recurrent) *</label><div class="input"><span>1 mes (Mensual)</span><span>▾</span></div></div>
+      <div class="row-3">
+        <div class="field"><label>Preu base (€) *</label><div class="input">55,00</div></div>
+        <div class="field"><label>IVA (%) *</label><div class="input"><span>21,00 %</span><span>▾</span></div></div>
+        <div class="field"><label>PVP (€) *</label><div class="input">66,55</div></div>
+      </div>
+      <div class="bidi">⇄ Entrada bidireccional: el backend recalcula i valida a 2 decimals</div>
+      <div class="alert alert-error">Ja existeix un article amb el codi «Q-MES» en aquest club (409 ARTICLE_CODE_TAKEN).</div>
+      <div class="helper">Editar un article no altera les factures ja emeses.</div>
+      <div class="modal-footer"><span class="btn btn-sm">Cancel·lar</span><span class="btn btn-sm btn-primary">Desar article</span></div>
+    </div>
+
+    <div class="state-card">
+      <h3>Confirmació de desactivació (US-ART-03)</h3>
+      <div class="alert alert-warn">
+        <span>Vols desactivar <strong>«Quota Trail Mensual» (Q-MES)</strong>? Es mantenen les referències històriques i les factures ja emeses.</span>
+      </div>
+      <div class="alert alert-info">
+        <span>Aquesta quota està assignada actualment a <strong>14 atletes actius</strong>. No es podrà seleccionar per a noves assignacions fins que es reactivi.</span>
+      </div>
+      <div class="helper">Operació soft-delete (<code>actiu = false</code>) amb <code>confirm: true</code>. Mai es fa DELETE físic.</div>
+      <div class="modal-footer"><span class="btn btn-sm">Cancel·lar</span><span class="btn btn-sm btn-danger-outline" style="background:var(--error-bg);font-weight:700">Confirmar desactivació</span></div>
+    </div>
+
+    <div class="state-card">
+      <h3>Estats buit, error i èxit (US-ART-01)</h3>
+      <div class="empty-box" style="margin-bottom:12px;">
+        <strong style="color:var(--text);display:block;">No s'han trobat articles</strong>
+        Ajusta els filtres o crea el primer article/quota del club.
+      </div>
+      <div class="alert alert-error"><span>No s'ha pogut carregar el catàleg d'articles.</span><span class="btn btn-sm">Reintentar</span></div>
+      <div class="alert alert-ok" style="margin-bottom:0;">Article desat correctament.</div>
+    </div>
+
+    <div class="state-card">
+      <h3>Integració a la fitxa d'atleta (AthleteDetailView)</h3>
+      <p class="helper" style="margin-top:0;margin-bottom:10px;">A la pestanya econòmica de l'atleta, l'entrada lliure de quota se substitueix per un selector d'articles <code>quota_recurrent</code> actius del club:</p>
+      <div class="field"><label>Article / Quota assignada</label><div class="input"><span>Q-MES · Quota Trail Mensual (66,55 € / mes)</span><span>▾</span></div></div>
+      <div class="helper">Si la quota assignada s'ha desactivat posteriorment, es mostra marcada com a <em>«(Inactiva)»</em> en lectura.</div>
+      <div class="alert alert-info" style="margin-top:10px;margin-bottom:0;">Validat al backend via <code>article.Service</code> (mateix tenant, actiu i <code>quota_recurrent</code>).</div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

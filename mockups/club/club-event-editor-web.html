@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Editor d'esdeveniment i modalitats (Web · Coach) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand { font-weight: 800; font-size: 15px; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px; background: var(--primary); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+  }
+  .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .nav-links .active { color: var(--primary); font-weight: 700; }
+  .container { max-width: 1120px; margin: 0 auto; padding: 24px 24px 64px; }
+  .breadcrumb { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 0 0 4px; font-size: 23px; font-weight: 700; }
+  h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+  h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+  .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-success { background: var(--success-fg); border-color: var(--success-fg); color: #fff; }
+  .btn-danger { background: var(--error-fg); border-color: var(--error-fg); color: #fff; }
+  .btn-danger-outline { color: var(--error-fg); border-color: var(--error-bd); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-icon { padding: 4px 8px; font-size: 12px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .helper { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+  label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155; }
+  .input {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .input.error { border-color: var(--error-fg); background: #fffafb; }
+  .textarea {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text);
+    min-height: 82px;
+  }
+  .field-error { color: var(--error-fg); font-size: 11px; margin-top: 4px; font-weight: 600; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: 1.2fr 0.9fr 0.8fr 0.8fr; gap: 12px; }
+  .form-row { margin-bottom: 14px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .chip-open { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .chip-draft { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .chip-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .cover-box {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .cover-preview {
+    width: 240px;
+    height: 124px;
+    border-radius: 10px;
+    background: #ccfbf1;
+    border: 1px solid var(--border);
+    color: #115e59;
+    font-weight: 700;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px;
+  }
+  .modality-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+    background: #fcfdff;
+  }
+  .modality-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .color-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1px solid rgba(15,23,42,0.15);
+    display: inline-block;
+    flex: 0 0 auto;
+  }
+  .gpx-uploaded {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 11px 14px;
+    border-radius: 8px;
+    background: var(--success-bg);
+    border: 1px solid var(--success-bd);
+    color: var(--success-fg);
+    font-size: 12px;
+  }
+  .dropzone {
+    border: 1.5px dashed #94a3b8;
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    color: var(--muted);
+    background: var(--surface);
+    font-size: 12px;
+  }
+  .alert {
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+  .alert-error { background: var(--error-bg); border-color: var(--error-bd); color: var(--error-fg); }
+  .alert-warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-fg); }
+  .alert strong { display: block; margin-bottom: 2px; }
+  .section-label {
+    margin: 36px 0 14px;
+    padding-top: 18px;
+    border-top: 1px dashed #cbd5e1;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .modal-preview {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    max-width: 480px;
+    padding: 20px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  }
+  @media (max-width: 860px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC — NO FUNCIONAL</strong> · Estil provisional neutre proper a Material UI (brand kit pendent)</span>
+  <span>Mòdul: <code>club</code> · Pantalla: <code>club-event-editor-web.html</code> · US-CLB-02, US-CLB-03</span>
+</div>
+
+<header class="app-bar">
+  <div class="brand">
+    <span class="brand-mark">H</span>
+    <span>Club Atlètic Solsona</span>
+  </div>
+  <nav class="nav-links">
+    <span>Atletes</span>
+    <span>Disponibilitat</span>
+    <span>Facturació</span>
+    <span>Formularis</span>
+    <span>Acadèmia</span>
+    <span class="active">Club</span>
+  </nav>
+  <span style="font-size:12px;color:var(--muted);">Entrenador · Marta Puig</span>
+</header>
+
+<main class="container">
+  <div class="breadcrumb">Club / Esdeveniments / Editar: Sortida matinal Serra de Busa</div>
+
+  <div class="page-header">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h1>Sortida matinal Serra de Busa</h1>
+        <span class="chip chip-open">Oberta</span>
+      </div>
+      <p class="subtitle">Configura les metadades, la portada, les modalitats i els tracks GPX de l'esdeveniment.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="btn btn-danger-outline">Esborrar</span>
+      <span class="btn">Desar canvis</span>
+      <span class="btn btn-success">Obrir inscripcions</span>
+    </div>
+  </div>
+
+  <!-- Dades generals -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Dades generals</h2>
+        <p class="helper">Les transicions d'estat són lliures per a entrenadors; cal mínim 1 modalitat per passar a <code>oberta</code>.</p>
+      </div>
+    </div>
+
+    <div class="grid-3 form-row">
+      <div>
+        <label>Tipus *</label>
+        <div class="input"><span>Sortida (sortida)</span><span>▾</span></div>
+      </div>
+      <div>
+        <label>Esport *</label>
+        <div class="input"><span>Trail (trail)</span><span>▾</span></div>
+      </div>
+      <div>
+        <label>Estat *</label>
+        <div class="input"><span>Oberta (oberta)</span><span>▾</span></div>
+      </div>
+    </div>
+
+    <div class="grid-2 form-row">
+      <div>
+        <label>Títol *</label>
+        <div class="input"><span>Sortida matinal Serra de Busa</span></div>
+      </div>
+      <div>
+        <label>Data i hora *</label>
+        <div class="input"><span>2027-01-10 08:00</span><span>📅</span></div>
+      </div>
+    </div>
+
+    <div class="grid-3 form-row">
+      <div>
+        <label>Punt de trobada</label>
+        <div class="input"><span>Aparcament de la Llosa</span></div>
+      </div>
+      <div>
+        <label>Enllaç Google Maps (http/https)</label>
+        <div class="input"><span>https://maps.google.com/?q=42.104,1.622</span></div>
+      </div>
+      <div>
+        <label>Límit de places (global, opcional)</label>
+        <div class="input"><span>20</span></div>
+      </div>
+    </div>
+
+    <div>
+      <label>Descripció</label>
+      <div class="textarea">Sortida guiada per la Serra de Busa amb dos recorreguts adaptats. Cal portar frontal, manta tèrmica, 1 L d'aigua i tallavents.</div>
+    </div>
+  </section>
+
+  <!-- Portada R2 -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Imatge de portada</h2>
+        <p class="helper">Cloudflare R2 (<code>tenants/&lt;tenant_id&gt;/club/...</code>) · Formats: JPEG, PNG o WebP · Màxim 5 MB.</p>
+      </div>
+    </div>
+    <div class="cover-box">
+      <div class="cover-preview">PORTADA ACTUAL<br/>serra-de-busa.webp (1,4 MB)</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="btn btn-sm">Substituir portada</span>
+          <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+        </div>
+        <span class="helper">Recomanat: relació 16:9 per a una bona visualització al llistat i al detall.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modalitats i GPX -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Modalitats i tracks GPX</h2>
+        <p class="helper">Reordena les modalitats i puja fitxers <code>.gpx</code> (màx. 10 MB, validació XML anti-XXE). Distància i desnivell s'auto-omplen del GPX si estan buits i sempre són editables.</p>
+      </div>
+      <span class="btn btn-primary btn-sm">+ Afegir modalitat</span>
+    </div>
+
+    <!-- Modalitat 1 amb GPX pujat -->
+    <div class="modality-card">
+      <div class="modality-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="color-swatch" style="background:#0d9488;"></span>
+          <strong>Modalitat #1 · Curta 14K</strong>
+          <span class="chip chip-info">Auto-calculat del GPX · editable</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <span class="btn btn-icon">↑</span>
+          <span class="btn btn-icon">↓</span>
+          <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+        </div>
+      </div>
+
+      <div class="grid-4 form-row">
+        <div>
+          <label>Nom *</label>
+          <div class="input"><span>Curta 14K</span></div>
+        </div>
+        <div>
+          <label>Color mapa (#RRGGBB)</label>
+          <div class="input"><span style="display:flex;align-items:center;gap:6px;"><span class="color-swatch" style="background:#0d9488;"></span>#0d9488</span></div>
+        </div>
+        <div>
+          <label>Distància (km)</label>
+          <div class="input"><span>14,2</span></div>
+        </div>
+        <div>
+          <label>Desnivell + (m)</label>
+          <div class="input"><span>650</span></div>
+        </div>
+      </div>
+
+      <div class="grid-2 form-row">
+        <div>
+          <label>Nivell *</label>
+          <div class="input"><span>Intermedi (intermedi)</span><span>▾</span></div>
+        </div>
+        <div>
+          <label>Enllaç extern opcional (http/https)</label>
+          <div class="input"><span>https://es.wikiloc.com/rutes-trail/busa-curta</span></div>
+        </div>
+      </div>
+
+      <div class="gpx-uploaded">
+        <span><strong>✓ busa-curta-14k.gpx</strong> · 412 KB · 1.248 punts amb elevació (14,2 km · +650 m)</span>
+        <div style="display:flex;gap:6px;">
+          <span class="btn btn-sm">Substituir .gpx</span>
+          <span class="btn btn-sm btn-danger-outline">Treure GPX</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modalitat 2 sense GPX encara -->
+    <div class="modality-card">
+      <div class="modality-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="color-swatch" style="background:#1d4ed8;"></span>
+          <strong>Modalitat #2 · Llarga 24K</strong>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <span class="btn btn-icon">↑</span>
+          <span class="btn btn-icon">↓</span>
+          <span class="btn btn-sm btn-danger-outline">Eliminar</span>
+        </div>
+      </div>
+
+      <div class="grid-4 form-row">
+        <div>
+          <label>Nom *</label>
+          <div class="input"><span>Llarga 24K</span></div>
+        </div>
+        <div>
+          <label>Color mapa (#RRGGBB)</label>
+          <div class="input"><span style="display:flex;align-items:center;gap:6px;"><span class="color-swatch" style="background:#1d4ed8;"></span>#1d4ed8</span></div>
+        </div>
+        <div>
+          <label>Distància (km)</label>
+          <div class="input"><span style="color:var(--muted);">Auto si puges GPX</span></div>
+        </div>
+        <div>
+          <label>Desnivell + (m)</label>
+          <div class="input"><span style="color:var(--muted);">Auto si puges GPX</span></div>
+        </div>
+      </div>
+
+      <div class="grid-2 form-row">
+        <div>
+          <label>Nivell *</label>
+          <div class="input"><span>Avançat (avancat)</span><span>▾</span></div>
+        </div>
+        <div>
+          <label>Enllaç extern opcional (http/https)</label>
+          <div class="input"><span style="color:var(--muted);">https://...</span></div>
+        </div>
+      </div>
+
+      <div class="dropzone">
+        <strong>Arrossega un fitxer .gpx aquí</strong> o fes clic per seleccionar-lo · Màx. 10 MB · Validació XML GPX real
+      </div>
+    </div>
+  </section>
+
+  <!-- Estats secundaris: validació, conflictes i confirmació d'esborrat -->
+  <div class="section-label">Estats secundaris — Errors de validació (400)</div>
+  <div class="card">
+    <div class="alert alert-error">
+      <strong>No es pot obrir l'esdeveniment (400)</strong>
+      Cal afegir almenys 1 modalitat abans de canviar l'estat a <code>oberta</code>.
+    </div>
+    <div class="grid-2">
+      <div>
+        <label>Enllaç Google Maps (http/https)</label>
+        <div class="input error"><span>javascript:alert(1)</span></div>
+        <div class="field-error">La URL ha de començar per http:// o https://.</div>
+      </div>
+      <div>
+        <label>Fitxer GPX</label>
+        <div class="input error"><span>track-corrupte.gpx</span></div>
+        <div class="field-error">El fitxer no és un XML GPX vàlid o supera el límit de 10 MB.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">Estats secundaris — Bloqueigs de conflicte (409)</div>
+  <div class="card">
+    <div class="alert alert-warn">
+      <strong>No es pot esborrar l'esdeveniment (409 EVENT_HAS_REGISTRATIONS)</strong>
+      Aquest esdeveniment té 14 inscripcions actives. Per preservar l'historial, canvia el seu estat a <code>tancada</code> en lloc d'esborrar-lo.
+    </div>
+    <div class="alert alert-warn">
+      <strong>No es pot eliminar la modalitat (409 MODALITY_HAS_REGISTRATIONS)</strong>
+      La modalitat «Curta 14K» té 6 participants inscrits. Mou primer les inscripcions a una altra modalitat o retira-les.
+    </div>
+    <div class="alert alert-warn" style="margin-bottom:0;">
+      <strong>No es pot eliminar l'última modalitat (409 EVENT_REQUIRES_MODALITY)</strong>
+      Un esdeveniment en estat <code>oberta</code> ha de tenir com a mínim 1 modalitat. Passa'l a <code>esborrany</code> o <code>tancada</code> primer.
+    </div>
+  </div>
+
+  <div class="section-label">Estat secundari — Modal de confirmació d'esborrat físic (només amb 0 inscripcions)</div>
+  <div class="modal-preview">
+    <h3 style="font-size:16px;margin-bottom:8px;">Esborrar esdeveniment?</h3>
+    <p style="margin:0 0 14px;color:var(--muted);font-size:13px;">
+      L'esdeveniment <strong>«Cronoescalada social Coll de Jou»</strong> té <strong>0 inscripcions</strong>. S'esborrarà definitivament juntament amb les seves modalitats, la portada i els fitxers GPX associats (<code>confirm: true</code>).
+    </p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <span class="btn btn-sm">Cancel·lar</span>
+      <span class="btn btn-sm btn-danger">Sí, esborrar definitivament</span>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

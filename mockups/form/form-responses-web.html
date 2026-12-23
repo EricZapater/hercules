@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Respostes de formulari (Web) · Hercules</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --secondary: #0d9488;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success-bg: #ecfdf5;
+    --success-fg: #047857;
+    --success-bd: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --error-bg: #fef2f2;
+    --error-fg: #b91c1c;
+    --error-bd: #fecaca;
+    --info-bg: #eff6ff;
+    --info-fg: #1d4ed8;
+    --info-bd: #bfdbfe;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .mockup-banner {
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .nav-links .active { color: var(--primary); font-weight: 700; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px 24px 64px; }
+  .breadcrumb { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+  .subtitle { margin: 0; color: var(--muted); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-secondary { background: var(--secondary); border-color: var(--secondary); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-disabled { opacity: 0.45; background: #f8fafc; color: var(--muted); }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .toolbar {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .field-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    background: var(--surface);
+    min-width: 220px;
+    color: var(--muted);
+  }
+  .field-select { min-width: 170px; color: var(--text); display: flex; justify-content: space-between; gap: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th {
+    background: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  tr:last-child td { border-bottom: none; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .chip-pending { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .chip-contacted { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .chip-accepted { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .chip-discarded { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .chip-linked { background: #ecfeff; color: #0e7490; border-color: #a5f3fc; }
+  .helper { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  .link { color: var(--primary); font-weight: 600; text-decoration: underline; }
+  .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .pagination {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .section-label {
+    margin: 32px 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .states-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  @media (max-width: 560px) { .states-grid { grid-template-columns: 1fr; } }
+  .state-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .state-card h3 { margin: 0 0 12px; font-size: 15px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11px; font-weight: 600; color: #334155; margin-bottom: 3px; }
+  .input, .textarea {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    background: var(--surface);
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .textarea { min-height: 54px; align-items: flex-start; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .qa-list {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    margin-bottom: 12px;
+  }
+  .qa-item { margin-bottom: 8px; font-size: 12px; }
+  .qa-item:last-child { margin-bottom: 0; }
+  .qa-q { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .alert {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .alert-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+  .alert-ok { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+  .alert-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+  .empty-box {
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    padding: 20px 16px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .check-inline { display: flex; align-items: center; gap: 8px; font-size: 12px; margin: 8px 0; }
+  .box-on { width: 15px; height: 15px; border-radius: 4px; background: var(--secondary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="mockup-banner">
+  <span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>form</code> · Pantalla: <code>form-responses-web</code> (US-FRM-06, US-FRM-07, US-FRM-08)</span>
+  <span>Estil neutre provisional (referència Material / MUI) · Checkpoint 2</span>
+</div>
+
+<header class="app-bar">
+  <strong style="color:var(--primary);">Club Trail Montseny</strong>
+  <nav class="nav-links">
+    <span>Atletes</span>
+    <span>Disponibilitat</span>
+    <span class="active">Formularis</span>
+    <span>Articles</span>
+    <span>Facturació</span>
+    <span>Entrenadors</span>
+    <span>Branding</span>
+    <span>Perfil</span>
+  </nav>
+  <span style="font-size:12px;color:var(--muted);">coach · Admin del club</span>
+</header>
+
+<main class="container">
+  <div class="breadcrumb">Formularis / Inscripció Temporada 2026-27 / Respostes</div>
+  <div class="page-header">
+    <div>
+      <h1>Respostes · Inscripció Temporada 2026-27</h1>
+      <p class="subtitle">28 respostes totals · <strong>5 pendents</strong> · Visibles per a tots els entrenadors del club.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="btn">Editar formulari</span>
+      <span class="btn btn-primary">↓ Exportar CSV</span>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="filters">
+        <div class="field-box">Cercar per nom o email…</div>
+        <div class="field-box field-select"><span>Estat: Tots</span><span>▾</span></div>
+        <div class="field-box field-select"><span>Entrenador: Tots</span><span>▾</span></div>
+      </div>
+      <span style="font-size:12px;color:var(--muted);">Ordenat: més recents primer</span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Respondent</th>
+          <th>Estat</th>
+          <th>Entrenador assignat</th>
+          <th>Atleta vinculat</th>
+          <th style="text-align:right">Accions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>2026-12-23<div class="helper">18:42</div></td>
+          <td><strong>Pol Casals</strong><div class="helper">pol.casals@exemple.cat</div></td>
+          <td><span class="chip chip-pending">Pendent</span></td>
+          <td><span class="helper">Sense assignar</span></td>
+          <td><span class="helper">No vinculat</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Veure detall</span><span class="btn btn-sm btn-secondary">Crear atleta</span></div></td>
+        </tr>
+        <tr>
+          <td>2026-12-22<div class="helper">11:15</div></td>
+          <td><strong>Núria Pons</strong><div class="helper">nuria.pons@exemple.cat</div></td>
+          <td><span class="chip chip-contacted">Contactat</span></td>
+          <td>Anna Prat</td>
+          <td><span class="helper">No vinculat</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Veure detall</span><span class="btn btn-sm btn-secondary">Crear atleta</span></div></td>
+        </tr>
+        <tr>
+          <td>2026-12-20<div class="helper">09:05</div></td>
+          <td><strong>Marta Vila</strong><div class="helper">marta@exemple.cat</div></td>
+          <td><span class="chip chip-accepted">Acceptat</span></td>
+          <td>Marc Soler</td>
+          <td><span class="chip chip-linked">Atleta</span> <span class="link" style="font-size:11px;">Veure fitxa</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Veure detall</span><span class="btn btn-sm btn-disabled">Ja vinculat</span></div></td>
+        </tr>
+        <tr>
+          <td>2026-12-18<div class="helper">20:19</div></td>
+          <td><strong>Oriol Font</strong><div class="helper">oriol.font@exemple.cat</div></td>
+          <td><span class="chip chip-discarded">Descartat</span></td>
+          <td>Marc Soler</td>
+          <td><span class="helper">No vinculat</span></td>
+          <td><div class="actions"><span class="btn btn-sm">Veure detall</span><span class="btn btn-sm btn-secondary">Crear atleta</span></div></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pagination">
+      <span>Mostrant 1–4 de 28 respostes</span>
+      <div class="filters"><span>Files: 20 ▾</span><span class="btn btn-sm btn-disabled">← Anterior</span><span>Pàg. 1 / 2</span><span class="btn btn-sm">Següent →</span></div>
+    </div>
+  </section>
+
+  <div class="section-label">Estats rellevants</div>
+  <div class="states-grid">
+    <!-- Detall de resposta -->
+    <div class="state-card">
+      <h3>Panell / Modal de detall de resposta (US-FRM-06)</h3>
+      <div class="row-2" style="margin-bottom:8px;">
+        <div><strong>Pol Casals</strong><div class="helper">pol.casals@exemple.cat</div></div>
+        <div style="text-align:right;"><span class="chip chip-pending">Pendent</span><div class="helper">Enviat: 2026-12-23 18:42</div></div>
+      </div>
+
+      <div class="qa-list">
+        <div class="qa-item"><div class="qa-q">1. Quin és el teu objectiu principal aquesta temporada?</div>Preparar la Ultra Pirineu 2027.</div>
+        <div class="qa-item"><div class="qa-q">3. Quantes hores setmanals pots entrenar?</div>9 hores</div>
+        <div class="qa-item"><div class="qa-q">4. Experiència prèvia en trail running</div>Avançat</div>
+        <div class="qa-item"><div class="qa-q">5. Dies preferents per entrenar</div>Dimarts–Dijous, Cap de setmana</div>
+        <div class="qa-item"><div class="qa-q">6. Disposes de llicència federativa vigent?</div>Sí</div>
+      </div>
+
+      <div class="row-2">
+        <div class="field"><label>Estat de seguiment</label><div class="input"><span>Contactat</span><span>▾</span></div></div>
+        <div class="field"><label>Entrenador assignat</label><div class="input"><span>Anna Prat</span><span>▾</span></div></div>
+      </div>
+      <div class="field">
+        <label>Notes internes (mai visibles públicament ni per a l'atleta)</label>
+        <div class="textarea">Parlat per telèfon; interessat en quota mensual.</div>
+      </div>
+      <div class="modal-footer">
+        <span class="btn btn-sm btn-secondary">Crear atleta des de resposta</span>
+        <span class="btn btn-sm btn-primary">Desar canvis</span>
+      </div>
+    </div>
+
+    <!-- Modal crear atleta des de resposta -->
+    <div class="state-card">
+      <h3>Modal «Crear atleta des de resposta» (US-FRM-08 · Q6-A)</h3>
+      <div class="row-2">
+        <div class="field"><label>Nom *</label><div class="input">Pol</div></div>
+        <div class="field"><label>Cognoms</label><div class="input">Casals</div></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label>Email *</label><div class="input">pol.casals@exemple.cat</div></div>
+        <div class="field"><label>Data de naixement (opcional)</label><div class="input">1991-04-12</div></div>
+      </div>
+      <div class="field">
+        <label>Contrasenya temporal * (canvi obligatori en primer accés)</label>
+        <div style="display:flex;gap:6px;">
+          <div class="input code" style="flex:1;">Tr!9mK2pLq</div>
+          <span class="btn btn-sm">Generar aleatòria</span>
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label>Entrenador assignat *</label>
+          <div class="input"><span>Anna Prat</span><span>▾</span></div>
+          <div class="helper">Editable per Admin del club; fix per coach estàndard.</div>
+        </div>
+        <div class="field">
+          <label>Idioma</label>
+          <div class="input"><span>Català (ca)</span><span>▾</span></div>
+        </div>
+      </div>
+      <div class="field"><label>Notes entrenador (opcional, privat)</label><div class="input">Procedent de formulari Inscripció 2026-27</div></div>
+      <div class="check-inline"><span class="box-on">✓</span> Enviar email de benvinguda (respecta <code>DISABLE_MAIL</code>)</div>
+      <div class="alert alert-info" style="margin-bottom:8px;">En confirmar, es crearà l'usuari + atleta (via <code>athlete.Service</code>), es vincularà la resposta i passarà automàticament a estat <strong>Acceptat</strong>.</div>
+      <div class="alert alert-error" style="margin-bottom:6px;">Aquest email ja existeix a la plataforma (<code>409 EMAIL_TAKEN</code>).</div>
+      <div class="alert alert-error" style="margin-bottom:0;">Aquesta resposta ja té un atleta vinculat (<code>409 RESPONSE_ALREADY_LINKED</code>).</div>
+      <div class="modal-footer">
+        <span class="btn btn-sm">Cancel·lar</span>
+        <span class="btn btn-sm btn-primary">Crear atleta</span>
+      </div>
+    </div>
+
+    <!-- Estats buit, error i CSV -->
+    <div class="state-card">
+      <h3>Estats buit i error (US-FRM-06)</h3>
+      <div class="empty-box" style="margin-bottom:12px;">
+        <strong style="color:var(--text);display:block;">Encara no s'han rebut respostes</strong>
+        Comparteix l'enllaç públic del formulari per començar a rebre inscripcions.
+      </div>
+      <div class="alert alert-error" style="margin-bottom:0;">
+        <span>No s'han pogut carregar les respostes del formulari.</span>
+        <span class="btn btn-sm">Reintentar</span>
+      </div>
+    </div>
+
+    <div class="state-card">
+      <h3>Exportació CSV amb filtres actius (US-FRM-07)</h3>
+      <div class="alert alert-ok">
+        <span>Fitxer <strong>inscripcio-2026-27-respostes.csv</strong> generat (28 files, UTF-8 amb BOM, escapat RFC 4180 i protecció contra <em>CSV Formula Injection</em>).</span>
+      </div>
+      <p class="helper" style="margin:0;">Inclou: data, estat, nom, cognoms, email, entrenador assignat, atleta vinculat, notes internes i una columna per cada pregunta del formulari.</p>
+    </div>
+  </div>
+</main>
+</body>
+</html>

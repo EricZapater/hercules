@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mockup — Llistat de setmanes (Web) · Hercules</title>
+<style>
+      :root {
+        --primary: #1e3a5f;
+        --secondary: #0d9488;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --success-bg: #ecfdf5;
+        --success-fg: #047857;
+        --success-bd: #a7f3d0;
+        --warn-bg: #fffbeb;
+        --warn-fg: #b45309;
+        --warn-bd: #fde68a;
+        --error-bg: #fef2f2;
+        --error-fg: #b91c1c;
+        --error-bd: #fecaca;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .mockup-banner {
+        background: #f1f5f9;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+        padding: 8px 24px;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .app-bar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 0 24px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .nav-links { display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+      .nav-links .active { color: var(--primary); font-weight: 700; }
+      .container {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 24px 64px;
+      }
+      .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+      h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+      .subtitle { margin: 0; color: var(--muted); }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+      }
+      .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+      .btn-danger-outline { color: var(--error-fg); border-color: var(--error-bd); }
+      .btn-sm { padding: 5px 10px; font-size: 12px; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+      .toolbar {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      .field-box {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 13px;
+        background: var(--surface);
+        min-width: 220px;
+        color: var(--muted);
+      }
+      .field-select { min-width: 160px; color: var(--text); }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td {
+        padding: 12px 14px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
+      }
+      th {
+        background: #f8fafc;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      tr:last-child td { border-bottom: none; }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid var(--border);
+      }
+      .chip-active { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+      .chip-inactive { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+      .chip-paused { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+      .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+      .pagination {
+        padding: 12px 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .section-label {
+        margin: 32px 0 12px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .states-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+        gap: 16px;
+      }
+      .state-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+      }
+      .state-card h3 { margin: 0 0 10px; font-size: 14px; }
+      .empty-box {
+        border: 1px dashed #cbd5e1;
+        border-radius: 8px;
+        padding: 24px 16px;
+        text-align: center;
+        color: var(--muted);
+      }
+      .alert {
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .alert-error { background: var(--error-bg); color: var(--error-fg); border-color: var(--error-bd); }
+      .alert-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); margin-bottom: 12px; }
+      .field { margin-bottom: 10px; }
+      .field label { display: block; font-size: 11px; font-weight: 600; color: #334155; margin-bottom: 3px; }
+      .input {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 12px;
+        background: var(--surface);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .textarea { min-height: 54px; align-items: flex-start; color: var(--muted); }
+      .helper { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.day{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px;min-height:170px}
+.day h4{margin:0 0 8px;font-size:12px;color:var(--muted);text-transform:uppercase}
+.slot{border-left:4px solid var(--secondary);background:#f8fafc;border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:12px}
+.slot small{display:block;color:var(--muted)}
+.add{border:1px dashed #cbd5e1;border-radius:6px;padding:5px;text-align:center;color:var(--muted);font-size:12px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.alert-info{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;margin-bottom:12px}
+.alert-ok{background:var(--success-bg);color:var(--success-fg);border-color:var(--success-bd);margin-bottom:12px}
+.alert-error{margin-bottom:12px}
+.chip-draft{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+.chip-closed{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+.chip-managed{background:#f5f3ff;color:#6d28d9;border-color:#ddd6fe}
+.chip-absent{background:var(--warn-bg);color:var(--warn-fg);border-color:var(--warn-bd)}
+.chip-pending{background:var(--error-bg);color:var(--error-fg);border-color:var(--error-bd)}
+.disabled{opacity:.5}
+.grip{color:#94a3b8;margin-right:8px}
+</style>
+</head>
+<body>
+<div class="mockup-banner"><span><strong>MOCKUP ESTÀTIC (WEB)</strong> · Mòdul <code>availability</code> · Pantalla: <code>weeks-list-web</code> (US-AVA-02)</span><span>Estil neutre provisional (referència Material / MUI) · Checkpoint 2</span></div>
+<header class="app-bar"><strong style="color:var(--primary);">Club Trail Montseny</strong>
+<nav class="nav-links"><span>Atletes</span><span class="active">Disponibilitat</span><span>Entrenadors</span><span>Branding</span><span>Perfil</span></nav>
+<span style="font-size:12px;color:var(--muted);">coach · Entrenador</span></header>
+<main class="container">
+<div class="page-header"><div><h1>Setmanes</h1><p class="subtitle">Obre i tanca setmanes (US-AVA-02). El tancament és només manual.</p></div><span class="btn btn-primary">+ Obrir setmana</span></div>
+<section class="card"><table><thead><tr><th>Setmana (dilluns – diumenge)</th><th>Estat</th><th>Progrés atletes</th><th style="text-align:right">Accions</th></tr></thead><tbody><tr><td><strong>11/01/2027 – 17/01/2027</strong></td><td><span class="chip chip-active">Oberta</span></td><td>3 / 12 completades</td><td><div class="actions"><span class="btn btn-sm">Matriu</span><span class="btn btn-sm">Tancar</span></div></td></tr><tr><td><strong>04/01/2027 – 10/01/2027</strong></td><td><span class="chip chip-active">Oberta</span></td><td>9 / 12 completades</td><td><div class="actions"><span class="btn btn-sm">Matriu</span><span class="btn btn-sm">Tancar</span></div></td></tr><tr><td><strong>28/12/2026 – 03/01/2027</strong></td><td><span class="chip chip-closed">Tancada</span></td><td>12 / 12 completades</td><td><div class="actions"><span class="btn btn-sm">Matriu</span><span class="btn btn-sm">Reobrir</span></div></td></tr><tr><td><strong>21/12/2026 – 27/12/2026</strong></td><td><span class="chip chip-closed">Tancada</span></td><td>10 / 12 completades</td><td><div class="actions"><span class="btn btn-sm">Matriu</span><span class="btn btn-sm">Reobrir</span></div></td></tr></tbody></table><div class="pagination"><span>Mostrant 1–4 de 4</span><span>Més recents primer</span></div></section>
+<div class="section-label">Estats rellevants</div>
+<div class="states-grid">
+<div class="state-card"><h3>Modal obrir setmana</h3><div class="field"><label>Setmana (dilluns) *</label><div class="input"><span>18/01/2027</span><span>📅</span></div><div class="helper">Només dilluns, des de la setmana actual en endavant. Les dates passades estan desactivades.</div></div><div class="alert alert-error">Aquesta setmana ja existeix (409).</div><div class="alert alert-error">La data ha de ser un dilluns no anterior a la setmana actual (400).</div><div style="display:flex;justify-content:flex-end;gap:8px"><span class="btn btn-sm">Cancel·lar</span><span class="btn btn-sm btn-primary">Obrir</span></div></div>
+<div class="state-card"><h3>Confirmar tancament</h3><div class="alert alert-warn">Tancar la setmana 04/01–10/01? Els atletes ja no podran modificar-la (podràs reobrir-la).</div><div style="display:flex;justify-content:flex-end;gap:8px"><span class="btn btn-sm">Cancel·lar</span><span class="btn btn-sm btn-primary">Tancar setmana</span></div></div>
+<div class="state-card"><h3>Estat buit / error / èxit</h3><div class="empty-box" style="margin-bottom:12px"><strong style="color:var(--text);display:block">Encara no hi ha setmanes</strong>Obre la primera setmana o activa el cron.</div><div class="alert alert-error" style="margin-bottom:12px"><span>No s'han pogut carregar les setmanes.</span><span class="btn btn-sm">Reintentar</span></div><div class="alert alert-ok">Setmana oberta correctament.</div></div>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,2042 @@
+openapi: 3.1.0
+info:
+  title: Hercules — Academy API
+  version: 0.1.0
+  description: |
+    Contracte OpenAPI del mòdul `academy` d'Hercules (categories, lliçons Markdown,
+    multimèdia R2 i YouTube/Vimeo, checklists accionables, catàleg i detall d'atleta,
+    i resum de seguiment per a entrenadors).
+    Font de veritat compartida entre backend i frontend web (**Checkpoint 3**).
+    Basat en `specs/academy.md` (aprovat) i els mockups aprovats de `mockups/academy/`.
+
+    Regles transversals:
+    - En totes les rutes autenticades, `tenant_id` es resol sempre des del JWT; recurs d'un altre tenant → `404`.
+    - RBAC:
+      - `coach` (amb o sense `is_tenant_admin`): gestió completa de categories, lliçons i multimèdia del tenant.
+      - Al resum de seguiment (**Q1-A**), `coach` estàndard només veu els seus atletes actius assignats;
+        `is_tenant_admin = true` veu tots els atletes actius del tenant amb filtre opcional per entrenador.
+      - `athlete`: lectura de categories, tags i lliçons `publicada = true` (esborrany → `404`),
+        i gestió del seu propi progrés (`vista` automàtica, `completada` manual i ítems del checklist).
+      - `platform_admin`: `403` a tots els endpoints del mòdul.
+    - `categoria_id` és obligatori (`NOT NULL`) a totes les lliçons; esborrar una categoria amb lliçons
+      queda bloquejat amb `409 CATEGORY_HAS_LESSONS` (**Q2-C**).
+    - Multimèdia i límits (**Q3-A**):
+      - Imatges (portada i galeria): `JPEG`/`PNG`/`WebP`, màx. `5 MB`.
+      - Documents adjunts: `PDF`/`DOCX`/`XLSX`/`PPTX`/`TXT`/`CSV`, màx. `20 MB`.
+      - Vídeos: múltiples ordenables per lliçó — URL externa YouTube/Vimeo o fitxer R2
+        (`MP4`/`WebM`/`MOV`, màx. `500 MB`, URL pre-signada de `15 min` o fallback local en dev).
+    - `completada` és sempre manual i reversible (independent del checklist). L'esborrat físic d'una
+      lliçó requereix `confirm=true` i aplica cascada sobre progrés + neteja best-effort a R2 (**Q4-A**).
+servers:
+  - url: /api
+    description: Base path de l'API HTTP
+
+tags:
+  - name: AcademyCategories
+    description: Categories de l'Acadèmia (lectura `coach`/`athlete`, escriptura `coach`)
+  - name: AcademyLessons
+    description: Gestió de lliçons, filtres, tags i entrenadors (`coach`)
+  - name: AcademyMedia
+    description: Portada, galeria d'imatges, documents adjunts i vídeos R2 / YouTube / Vimeo (`coach`)
+  - name: AcademyProgressCoach
+    description: Resum de seguiment d'atletes actius per lliçó (`coach`, abast Q1-A)
+  - name: AcademyAthlete
+    description: Catàleg publicat, detall i progrés propi de l'atleta (`athlete`)
+
+security:
+  - BearerAuth: []
+
+paths:
+  /academy/categories:
+    get:
+      tags: [AcademyCategories]
+      operationId: listAcademyCategories
+      summary: Llista les categories de l'Acadèmia del tenant
+      description: |
+        US-ACA-01. Ordenades per `ordre ASC, nom ASC`.
+        Accessible per a `coach` (recompte de totes les lliçons) i `athlete` (recompte només de `publicada = true`).
+        `403` per a `platform_admin`.
+      responses:
+        '200':
+          description: Llista de categories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademyCategoryListResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    post:
+      tags: [AcademyCategories]
+      operationId: createAcademyCategory
+      summary: Crea una nova categoria de l'Acadèmia
+      description: |
+        US-ACA-01. Nom únic normalitzat dins del tenant (`409 CATEGORY_NAME_TAKEN`).
+        Només `coach`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAcademyCategoryRequest'
+      responses:
+        '201':
+          description: Categoria creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademyCategory'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /academy/categories/reorder:
+    patch:
+      tags: [AcademyCategories]
+      operationId: reorderAcademyCategories
+      summary: Reordena de forma atòmica les categories del tenant
+      description: US-ACA-01. Només `coach`. Assigna `ordre = 0..n-1` segons l'ordre rebut.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderCategoriesRequest'
+      responses:
+        '200':
+          description: Categories reordenades
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademyCategoryListResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/categories/{category_id}:
+    put:
+      tags: [AcademyCategories]
+      operationId: updateAcademyCategory
+      summary: Actualitza una categoria de l'Acadèmia
+      description: US-ACA-01. `409 CATEGORY_NAME_TAKEN` si el nom ja existeix; `404` cross-tenant. Només `coach`.
+      parameters:
+        - $ref: '#/components/parameters/CategoryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAcademyCategoryRequest'
+      responses:
+        '200':
+          description: Categoria actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademyCategory'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+    delete:
+      tags: [AcademyCategories]
+      operationId: deleteAcademyCategory
+      summary: Esborra una categoria sense lliçons associades
+      description: |
+        US-ACA-01 (Q2-C). Si la categoria té lliçons associades, retorna `409 CATEGORY_HAS_LESSONS`.
+        `404` cross-tenant. Només `coach`.
+      parameters:
+        - $ref: '#/components/parameters/CategoryId'
+      responses:
+        '204':
+          description: Categoria eliminada
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /academy/coaches:
+    get:
+      tags: [AcademyLessons]
+      operationId: listAcademyFilterCoaches
+      summary: Llista mínima d'entrenadors actius del tenant per al filtre de seguiment
+      description: |
+        US-ACA-07 (Q1-A). Només accessible per a `coach` amb `is_tenant_admin = true`.
+        `403` per a `coach` estàndard, `athlete` i `platform_admin`.
+        Obtinguda via `tenant.Service`.
+      responses:
+        '200':
+          description: Entrenadors actius del tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademyCoachListResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /academy/tags:
+    get:
+      tags: [AcademyLessons]
+      operationId: listAcademyTags
+      summary: Llista de tags normalitzats existents a l'Acadèmia del tenant
+      description: |
+        US-ACA-02, US-ACA-05. Ordenats alfabèticament.
+        Per a `coach`: tags de totes les lliçons. Per a `athlete`: només de lliçons `publicada = true`.
+        `403` per a `platform_admin`.
+      responses:
+        '200':
+          description: Tags disponibles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademyTagListResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /academy/lessons:
+    get:
+      tags: [AcademyLessons]
+      operationId: listManageLessons
+      summary: Llistat paginat de lliçons per a gestió (`coach`)
+      description: |
+        US-ACA-02 (Q1-A). Els comptadors `active_athletes_count`, `viewed_count` i `completed_count`
+        es calculen respecte als atletes actius a l'abast del coach (assignats per a `coach` estàndard;
+        tots els del tenant per a `is_tenant_admin = true`).
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Cerca per títol o contingut Markdown
+          schema:
+            type: string
+            maxLength: 100
+        - name: categoria_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: tag
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 50
+        - name: publicada
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ordre, updated_at]
+            default: ordre
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Llistat paginat de lliçons
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManageLessonListResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    post:
+      tags: [AcademyLessons]
+      operationId: createLesson
+      summary: Crea una nova lliçó (`coach`)
+      description: |
+        US-ACA-03 (Q2-C). `categoria_id` és obligatori i ha de pertànyer al mateix tenant (`404`/`400`).
+        Per defecte es crea amb `publicada = false` (esborrany).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLessonRequest'
+      responses:
+        '201':
+          description: Lliçó creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManageLessonDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/reorder:
+    patch:
+      tags: [AcademyLessons]
+      operationId: reorderLessons
+      summary: Reordena de forma atòmica les lliçons indicades (`coach`)
+      description: US-ACA-02. Actualitza `ordre` segons la seqüència de `lesson_ids` rebuda.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderLessonsRequest'
+      responses:
+        '200':
+          description: Lliçons reordenades
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReorderUpdatedResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/{lesson_id}:
+    get:
+      tags: [AcademyLessons]
+      operationId: getManageLesson
+      summary: Obté el detall complet d'una lliçó per a edició (`coach`)
+      description: US-ACA-03, US-ACA-04. Inclou portada, vídeos, galeria, documents, checklist i resum de progrés.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '200':
+          description: Detall de la lliçó
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManageLessonDetail'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    put:
+      tags: [AcademyLessons]
+      operationId: updateLesson
+      summary: Actualitza les metadades, Markdown, tags i checklist d'una lliçó (`coach`)
+      description: |
+        US-ACA-03 (Q2-C). `categoria_id` és obligatori.
+        Els ítems de `checklist_items` amb `id` existent conserven l'estat marcat pels atletes;
+        els nous es creen i els absents s'eliminen.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLessonRequest'
+      responses:
+        '200':
+          description: Lliçó actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManageLessonDetail'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    delete:
+      tags: [AcademyLessons]
+      operationId: deleteLesson
+      summary: Esborra físicament una lliçó (`coach`)
+      description: |
+        US-ACA-02 (Q4-A). Requereix `confirm=true`. Executa cascada sobre el progrés/checklist
+        i neteja best-effort dels fitxers associats a R2/local.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - name: confirm
+          in: query
+          required: true
+          schema:
+            type: boolean
+            const: true
+      responses:
+        '204':
+          description: Lliçó eliminada
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/{lesson_id}/publish:
+    patch:
+      tags: [AcademyLessons]
+      operationId: updateLessonPublishStatus
+      summary: Publica o despublica una lliçó (`coach`)
+      description: |
+        US-ACA-02. Despublicar oculta la lliçó als atletes (`404` per ID) conservant el progrés històric.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLessonPublishRequest'
+      responses:
+        '200':
+          description: Estat de publicació actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManageLessonSummary'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/{lesson_id}/cover:
+    post:
+      tags: [AcademyMedia]
+      operationId: uploadLessonCover
+      summary: Puja o substitueix la imatge de portada de la lliçó (`coach`)
+      description: |
+        US-ACA-04 (Q3-A). Només `image/jpeg`, `image/png` o `image/webp` fins a 5 MB.
+        Prefix R2: `tenants/<tenant_id>/academy/covers/<uuid>.<ext>`.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Portada pujada i vinculada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadLessonCoverResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge5MB' }
+
+    delete:
+      tags: [AcademyMedia]
+      operationId: deleteLessonCover
+      summary: Elimina la imatge de portada de la lliçó (`coach`)
+      description: US-ACA-04. Elimina la referència i executa neteja best-effort a R2/local.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '204':
+          description: Portada eliminada
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/{lesson_id}/images:
+    post:
+      tags: [AcademyMedia]
+      operationId: uploadLessonImage
+      summary: Puja una imatge a la galeria de la lliçó (`coach`)
+      description: |
+        US-ACA-04 (Q3-A). Només `image/jpeg`, `image/png` o `image/webp` fins a 5 MB.
+        Prefix R2: `tenants/<tenant_id>/academy/images/<uuid>.<ext>`.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                peu:
+                  type: string
+                  maxLength: 250
+      responses:
+        '201':
+          description: Imatge afegida a la galeria
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonImage'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge5MB' }
+
+  /academy/lessons/{lesson_id}/images/reorder:
+    patch:
+      tags: [AcademyMedia]
+      operationId: reorderLessonImages
+      summary: Reordena les imatges de la galeria (`coach`)
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderLessonImagesRequest'
+      responses:
+        '200':
+          description: Galeria reordenada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonImageListResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/{lesson_id}/images/{image_id}:
+    patch:
+      tags: [AcademyMedia]
+      operationId: updateLessonImage
+      summary: Actualitza el peu d'una imatge de la galeria (`coach`)
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - $ref: '#/components/parameters/ImageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLessonImageRequest'
+      responses:
+        '200':
+          description: Imatge actualitzada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonImage'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    delete:
+      tags: [AcademyMedia]
+      operationId: deleteLessonImage
+      summary: Elimina una imatge de la galeria (`coach`)
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - $ref: '#/components/parameters/ImageId'
+      responses:
+        '204':
+          description: Imatge eliminada
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/{lesson_id}/documents:
+    post:
+      tags: [AcademyMedia]
+      operationId: uploadLessonDocument
+      summary: Puja un document adjunt a la lliçó (`coach`)
+      description: |
+        US-ACA-04 (Q3-A). Formats admesos: `PDF`, `DOCX`, `XLSX`, `PPTX`, `TXT`, `CSV` fins a `20 MB`.
+        Prefix R2: `tenants/<tenant_id>/academy/documents/<uuid>.<ext>`.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Document pujat i vinculat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonDocument'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge20MB' }
+
+  /academy/lessons/{lesson_id}/documents/reorder:
+    patch:
+      tags: [AcademyMedia]
+      operationId: reorderLessonDocuments
+      summary: Reordena els documents adjunts de la lliçó (`coach`)
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderLessonDocumentsRequest'
+      responses:
+        '200':
+          description: Documents reordenats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonDocumentListResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/{lesson_id}/documents/{document_id}:
+    delete:
+      tags: [AcademyMedia]
+      operationId: deleteLessonDocument
+      summary: Elimina un document adjunt de la lliçó (`coach`)
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - $ref: '#/components/parameters/DocumentId'
+      responses:
+        '204':
+          description: Document eliminat
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/{lesson_id}/videos/external:
+    post:
+      tags: [AcademyMedia]
+      operationId: addExternalLessonVideo
+      summary: Afegeix un vídeo extern YouTube o Vimeo a la lliçó (`coach`)
+      description: |
+        US-ACA-04 (Q3-A). Valida estrictament que `url` pertanyi a YouTube o Vimeo
+        i deriva una `embed_url` segura (`https://www.youtube-nocookie.com/embed/...` o `https://player.vimeo.com/video/...`).
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddExternalVideoRequest'
+      responses:
+        '201':
+          description: Vídeo extern afegit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonVideo'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/{lesson_id}/videos/presign:
+    post:
+      tags: [AcademyMedia]
+      operationId: presignLessonVideoUpload
+      summary: Sol·licita una URL pre-signada per pujar un vídeo a R2 o en local (`coach`)
+      description: |
+        US-ACA-04 (Q3-A). Valida MIME (`video/mp4`, `video/webm`, `video/quicktime`) i mida (`1..524288000` bytes).
+        Retorna `upload_url` pre-signada vàlida durant `15 minuts` (`mode: "r2"` en entorns amb R2,
+        `mode: "local"` amb endpoint autenticat `/academy/lessons/{lesson_id}/videos/local-upload/{upload_token}` en dev).
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PresignLessonVideoRequest'
+      responses:
+        '200':
+          description: URL pre-signada generada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresignLessonVideoResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge500MB' }
+
+  /academy/lessons/{lesson_id}/videos/local-upload/{upload_token}:
+    put:
+      tags: [AcademyMedia]
+      operationId: uploadLocalLessonVideo
+      summary: Pujada local de vídeo per a entorn de desenvolupament (`coach`)
+      description: |
+        US-ACA-04 (Q3-A). Fallback local autenticat quan no hi ha credencials R2 configurades.
+        Valida `upload_token`, caducitat (`15 min`), `tenant_id`, `lesson_id` i mida màxima (`500 MB`).
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - name: upload_token
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+          video/mp4:
+            schema:
+              type: string
+              format: binary
+          video/webm:
+            schema:
+              type: string
+              format: binary
+          video/quicktime:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '204':
+          description: Fitxer de vídeo desat temporalment a disc local
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge500MB' }
+
+  /academy/lessons/{lesson_id}/videos/confirm:
+    post:
+      tags: [AcademyMedia]
+      operationId: confirmLessonVideoUpload
+      summary: Confirma la pujada d'un vídeo i el registra a la lliçó (`coach`)
+      description: |
+        US-ACA-04 (Q3-A). Verifica l'existència de l'objecte (R2 `HeadObject` o disc local),
+        crea el registre `LessonVideo` amb `source: "r2"` i consumeix el `upload_token`.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmLessonVideoRequest'
+      responses:
+        '201':
+          description: Vídeo confirmat i afegit a la lliçó
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonVideo'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /academy/lessons/{lesson_id}/videos/reorder:
+    patch:
+      tags: [AcademyMedia]
+      operationId: reorderLessonVideos
+      summary: Reordena els vídeos de la lliçó (`coach`)
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderLessonVideosRequest'
+      responses:
+        '200':
+          description: Vídeos reordenats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonVideoListResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/{lesson_id}/videos/{video_id}:
+    patch:
+      tags: [AcademyMedia]
+      operationId: updateLessonVideo
+      summary: Actualitza el títol o URL externa d'un vídeo de la lliçó (`coach`)
+      description: US-ACA-04. El camp `url` només s'admet i es valida en vídeos amb `source = 'youtube'` o `'vimeo'`.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - $ref: '#/components/parameters/VideoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLessonVideoRequest'
+      responses:
+        '200':
+          description: Vídeo actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonVideo'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    delete:
+      tags: [AcademyMedia]
+      operationId: deleteLessonVideo
+      summary: Elimina un vídeo de la lliçó (`coach`)
+      description: US-ACA-04. Si `source = 'r2'`, executa neteja best-effort de l'objecte emmagatzemat.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - $ref: '#/components/parameters/VideoId'
+      responses:
+        '204':
+          description: Vídeo eliminat
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/lessons/{lesson_id}/progress:
+    get:
+      tags: [AcademyProgressCoach]
+      operationId: getLessonProgressSummary
+      summary: Resum de seguiment d'atletes actius per a una lliçó (`coach`)
+      description: |
+        US-ACA-07 (Q1-A). Dades d'atletes obtingudes via `athlete.Service`.
+        - `coach` estàndard: només els seus atletes actius assignats (`scope: "assigned_only"`).
+          Si informa un `coach_id` diferent del seu → `403`.
+        - `is_tenant_admin = true`: tots els atletes actius del tenant (`scope: "all_tenant"`),
+          amb filtre opcional `coach_id`.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - name: search
+          in: query
+          required: false
+          description: Cerca per nom, cognoms o email de l'atleta
+          schema:
+            type: string
+            maxLength: 100
+        - name: estat
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CoachProgressFilterStatus'
+        - name: coach_id
+          in: query
+          required: false
+          description: Només per a `is_tenant_admin = true`
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: KPIs i llistat paginat de seguiment per atleta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonProgressReportResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/catalog:
+    get:
+      tags: [AcademyAthlete]
+      operationId: listAthleteCatalog
+      summary: Catàleg de lliçons publicades per a l'atleta autenticat
+      description: |
+        US-ACA-05. Només `role = 'athlete'` (`403` per a altres rols).
+        Retorna únicament lliçons del seu tenant amb `publicada = true`, ordenades per `ordre ASC`.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: categoria_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: tag
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 50
+        - name: estat
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AthleteProgressStatus'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Resum de progrés i graella paginada de lliçons publicades
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteCatalogResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /academy/catalog/{lesson_id}:
+    get:
+      tags: [AcademyAthlete]
+      operationId: getAthleteLessonDetail
+      summary: Detall d'una lliçó publicada amb marcatge automàtic de `vista` (`athlete`)
+      description: |
+        US-ACA-06. Només `role = 'athlete'`.
+        Retorna `404` si la lliçó no existeix, pertany a un altre tenant o està en esborrany (`publicada = false`).
+        Marca automàticament la lliçó com a `vista` de manera idempotent (`first_viewed_at` i `last_viewed_at`).
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '200':
+          description: Detall complet de la lliçó i estat de progrés de l'atleta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteLessonDetail'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/catalog/{lesson_id}/completion:
+    put:
+      tags: [AcademyAthlete]
+      operationId: setAthleteLessonCompletion
+      summary: Marca o desmarca manualment una lliçó com a completada (`athlete`)
+      description: |
+        US-ACA-06 (Q4-A). Acció sempre manual i reversible, independent del checklist.
+        `404` si la lliçó no existeix, pertany a un altre tenant o té `publicada = false`.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetBooleanStateRequest'
+      responses:
+        '200':
+          description: Estat de progrés actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteLessonProgressState'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /academy/catalog/{lesson_id}/checklist/{item_id}:
+    put:
+      tags: [AcademyAthlete]
+      operationId: setAthleteChecklistItemState
+      summary: Marca o desmarca un ítem del checklist de la lliçó (`athlete`)
+      description: |
+        US-ACA-06 (Q4-A). No canvia automàticament l'estat `completada` de la lliçó.
+        `404` si la lliçó no és publicada, no existeix o l'ítem no hi pertany.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - $ref: '#/components/parameters/ChecklistItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetBooleanStateRequest'
+      responses:
+        '200':
+          description: Estat del checklist actualitzat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AthleteChecklistToggleResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    CategoryId:
+      name: category_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    LessonId:
+      name: lesson_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ImageId:
+      name: image_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DocumentId:
+      name: document_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    VideoId:
+      name: video_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ChecklistItemId:
+      name: item_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: page_size
+      in: query
+      required: false
+      schema:
+        type: integer
+        enum: [10, 20, 50]
+        default: 20
+
+  responses:
+    BadRequest:
+      description: Dades d'entrada invàlides
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Sessió no iniciada o token invàlid/caducat
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Permisos insuficients
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Recurs no trobat (incloent cross-tenant o esborrany en vista d'atleta)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Conflicte de negoci (`CATEGORY_NAME_TAKEN`, `CATEGORY_HAS_LESSONS`, `UPLOAD_TOKEN_INVALID`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge5MB:
+      description: Fitxer massa gran (màxim 5 MB)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge20MB:
+      description: Fitxer massa gran (màxim 20 MB)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge500MB:
+      description: Fitxer massa gran (màxim 500 MB)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+
+    AcademyCategory:
+      type: object
+      required: [id, nom, ordre, lessons_count, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        ordre:
+          type: integer
+          minimum: 0
+        lessons_count:
+          type: integer
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AcademyCategoryListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcademyCategory'
+
+    CreateAcademyCategoryRequest:
+      type: object
+      required: [nom]
+      properties:
+        nom:
+          type: string
+          minLength: 2
+          maxLength: 100
+        ordre:
+          type: integer
+          minimum: 0
+
+    UpdateAcademyCategoryRequest:
+      type: object
+      required: [nom]
+      properties:
+        nom:
+          type: string
+          minLength: 2
+          maxLength: 100
+        ordre:
+          type: integer
+          minimum: 0
+
+    ReorderCategoriesRequest:
+      type: object
+      required: [category_ids]
+      properties:
+        category_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+
+    AcademyCoachItem:
+      type: object
+      required: [id, nom, cognoms, email]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        cognoms:
+          type: string
+        email:
+          type: string
+          format: email
+
+    AcademyCoachListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcademyCoachItem'
+
+    AcademyTagListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: string
+
+    LessonVideoSource:
+      type: string
+      enum: [youtube, vimeo, r2]
+
+    LessonVideo:
+      type: object
+      required: [id, titol, source, playback_url, ordre, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        titol:
+          type: string
+        source:
+          $ref: '#/components/schemas/LessonVideoSource'
+        external_url:
+          type: [string, 'null']
+        embed_url:
+          type: [string, 'null']
+        playback_url:
+          type: string
+        mime_type:
+          type: [string, 'null']
+        mida_bytes:
+          type: [integer, 'null']
+        ordre:
+          type: integer
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+
+    LessonVideoListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonVideo'
+
+    LessonImage:
+      type: object
+      required: [id, url, ordre, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+        peu:
+          type: [string, 'null']
+        ordre:
+          type: integer
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+
+    LessonImageListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonImage'
+
+    LessonDocument:
+      type: object
+      required: [id, nom_fitxer, url, mime_type, mida_bytes, ordre, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nom_fitxer:
+          type: string
+        url:
+          type: string
+        mime_type:
+          type: string
+        mida_bytes:
+          type: integer
+          minimum: 0
+        ordre:
+          type: integer
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+
+    LessonDocumentListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonDocument'
+
+    LessonChecklistItem:
+      type: object
+      required: [id, text, ordre]
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        ordre:
+          type: integer
+          minimum: 0
+
+    LessonProgressCounters:
+      type: object
+      required: [active_athletes_count, viewed_count, completed_count, pending_count]
+      properties:
+        active_athletes_count:
+          type: integer
+          minimum: 0
+        viewed_count:
+          type: integer
+          minimum: 0
+        completed_count:
+          type: integer
+          minimum: 0
+        pending_count:
+          type: integer
+          minimum: 0
+
+    ManageLessonSummary:
+      type: object
+      required:
+        - id
+        - titol
+        - categoria_id
+        - categoria_nom
+        - tags
+        - ordre
+        - publicada
+        - videos_count
+        - images_count
+        - documents_count
+        - checklist_count
+        - progress
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        titol:
+          type: string
+        categoria_id:
+          type: string
+          format: uuid
+        categoria_nom:
+          type: string
+        portada_url:
+          type: [string, 'null']
+        tags:
+          type: array
+          items:
+            type: string
+        ordre:
+          type: integer
+          minimum: 0
+        publicada:
+          type: boolean
+        videos_count:
+          type: integer
+          minimum: 0
+        images_count:
+          type: integer
+          minimum: 0
+        documents_count:
+          type: integer
+          minimum: 0
+        checklist_count:
+          type: integer
+          minimum: 0
+        progress:
+          $ref: '#/components/schemas/LessonProgressCounters'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ManageLessonListResponse:
+      type: object
+      required: [scope, items, total, page, page_size]
+      properties:
+        scope:
+          $ref: '#/components/schemas/ProgressScope'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManageLessonSummary'
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          enum: [10, 20, 50]
+
+    ManageLessonDetail:
+      type: object
+      required:
+        - id
+        - titol
+        - descripcio
+        - categoria_id
+        - categoria_nom
+        - tags
+        - ordre
+        - publicada
+        - videos
+        - images
+        - documents
+        - checklist_items
+        - progress
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        titol:
+          type: string
+        descripcio:
+          type: string
+        categoria_id:
+          type: string
+          format: uuid
+        categoria_nom:
+          type: string
+        portada_url:
+          type: [string, 'null']
+        tags:
+          type: array
+          items:
+            type: string
+        ordre:
+          type: integer
+          minimum: 0
+        publicada:
+          type: boolean
+        videos:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonVideo'
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonImage'
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonDocument'
+        checklist_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonChecklistItem'
+        progress:
+          $ref: '#/components/schemas/LessonProgressCounters'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ChecklistItemInput:
+      type: object
+      required: [text]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: "Opcional en actualització per preservar el progrés dels atletes en ítems existents"
+        text:
+          type: string
+          minLength: 1
+          maxLength: 300
+
+    CreateLessonRequest:
+      type: object
+      required: [titol, categoria_id]
+      properties:
+        titol:
+          type: string
+          minLength: 2
+          maxLength: 200
+        descripcio:
+          type: string
+          maxLength: 100000
+          default: ''
+        categoria_id:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+          default: []
+        ordre:
+          type: integer
+          minimum: 0
+        publicada:
+          type: boolean
+          default: false
+        checklist_items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ChecklistItemInput'
+          default: []
+
+    UpdateLessonRequest:
+      type: object
+      required: [titol, categoria_id]
+      properties:
+        titol:
+          type: string
+          minLength: 2
+          maxLength: 200
+        descripcio:
+          type: string
+          maxLength: 100000
+          default: ''
+        categoria_id:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+          default: []
+        ordre:
+          type: integer
+          minimum: 0
+        publicada:
+          type: boolean
+          default: false
+        checklist_items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ChecklistItemInput'
+
+    UpdateLessonPublishRequest:
+      type: object
+      required: [publicada]
+      properties:
+        publicada:
+          type: boolean
+
+    ReorderLessonsRequest:
+      type: object
+      required: [lesson_ids]
+      properties:
+        lesson_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+
+    ReorderUpdatedResponse:
+      type: object
+      required: [updated]
+      properties:
+        updated:
+          type: integer
+          minimum: 0
+
+    UploadLessonCoverResponse:
+      type: object
+      required: [portada_url]
+      properties:
+        portada_url:
+          type: string
+
+    ReorderLessonImagesRequest:
+      type: object
+      required: [image_ids]
+      properties:
+        image_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+
+    UpdateLessonImageRequest:
+      type: object
+      required: [peu]
+      properties:
+        peu:
+          type: [string, 'null']
+          maxLength: 250
+
+    ReorderLessonDocumentsRequest:
+      type: object
+      required: [document_ids]
+      properties:
+        document_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+
+    AddExternalVideoRequest:
+      type: object
+      required: [titol, url]
+      properties:
+        titol:
+          type: string
+          minLength: 1
+          maxLength: 200
+        url:
+          type: string
+          format: uri
+          maxLength: 1000
+
+    UpdateLessonVideoRequest:
+      type: object
+      required: [titol]
+      properties:
+        titol:
+          type: string
+          minLength: 1
+          maxLength: 200
+        url:
+          type: string
+          format: uri
+          maxLength: 1000
+          description: "Només aplicable a vídeos externs (`youtube` / `vimeo`)"
+
+    ReorderLessonVideosRequest:
+      type: object
+      required: [video_ids]
+      properties:
+        video_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+
+    PresignLessonVideoRequest:
+      type: object
+      required: [titol, filename, mime_type, size_bytes]
+      properties:
+        titol:
+          type: string
+          minLength: 1
+          maxLength: 200
+        filename:
+          type: string
+          minLength: 1
+          maxLength: 255
+        mime_type:
+          type: string
+          enum: [video/mp4, video/webm, video/quicktime]
+        size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 524288000
+
+    PresignLessonVideoResponse:
+      type: object
+      required: [upload_token, upload_url, method, headers, expires_at, key, mode]
+      properties:
+        upload_token:
+          type: string
+          format: uuid
+        upload_url:
+          type: string
+        method:
+          type: string
+          enum: [PUT]
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        expires_at:
+          type: string
+          format: date-time
+        key:
+          type: string
+        mode:
+          type: string
+          enum: [r2, local]
+
+    ConfirmLessonVideoRequest:
+      type: object
+      required: [upload_token]
+      properties:
+        upload_token:
+          type: string
+          format: uuid
+        titol:
+          type: string
+          minLength: 1
+          maxLength: 200
+
+    ProgressScope:
+      type: string
+      enum: [all_tenant, assigned_only]
+
+    CoachProgressFilterStatus:
+      type: string
+      enum: [no_vista, vista, completada]
+
+    LessonProgressReportLesson:
+      type: object
+      required: [id, titol, categoria_nom, publicada, checklist_total]
+      properties:
+        id:
+          type: string
+          format: uuid
+        titol:
+          type: string
+        categoria_nom:
+          type: string
+        publicada:
+          type: boolean
+        checklist_total:
+          type: integer
+          minimum: 0
+
+    LessonProgressReportItem:
+      type: object
+      required:
+        - athlete_id
+        - nom
+        - cognoms
+        - email
+        - coach_id
+        - coach_nom
+        - estat
+        - checklist_completed_count
+        - checklist_total_count
+      properties:
+        athlete_id:
+          type: string
+          format: uuid
+        nom:
+          type: string
+        cognoms:
+          type: string
+        email:
+          type: string
+          format: email
+        coach_id:
+          type: string
+          format: uuid
+        coach_nom:
+          type: string
+        estat:
+          $ref: '#/components/schemas/CoachProgressFilterStatus'
+        first_viewed_at:
+          type: [string, 'null']
+          format: date-time
+        last_viewed_at:
+          type: [string, 'null']
+          format: date-time
+        completed_at:
+          type: [string, 'null']
+          format: date-time
+        checklist_completed_count:
+          type: integer
+          minimum: 0
+        checklist_total_count:
+          type: integer
+          minimum: 0
+
+    LessonProgressReportResponse:
+      type: object
+      required: [lesson, scope, kpis, items, total, page, page_size]
+      properties:
+        lesson:
+          $ref: '#/components/schemas/LessonProgressReportLesson'
+        scope:
+          $ref: '#/components/schemas/ProgressScope'
+        kpis:
+          $ref: '#/components/schemas/LessonProgressCounters'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonProgressReportItem'
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          enum: [10, 20, 50]
+
+    AthleteProgressStatus:
+      type: string
+      enum: [pendent, vista, completada]
+
+    AthleteCatalogSummary:
+      type: object
+      required: [total_published, viewed_count, completed_count]
+      properties:
+        total_published:
+          type: integer
+          minimum: 0
+        viewed_count:
+          type: integer
+          minimum: 0
+        completed_count:
+          type: integer
+          minimum: 0
+
+    AthleteCatalogItem:
+      type: object
+      required:
+        - id
+        - titol
+        - excerpt
+        - categoria_id
+        - categoria_nom
+        - tags
+        - videos_count
+        - documents_count
+        - checklist_total_count
+        - checklist_completed_count
+        - estat
+        - ordre
+      properties:
+        id:
+          type: string
+          format: uuid
+        titol:
+          type: string
+        excerpt:
+          type: string
+        categoria_id:
+          type: string
+          format: uuid
+        categoria_nom:
+          type: string
+        portada_url:
+          type: [string, 'null']
+        tags:
+          type: array
+          items:
+            type: string
+        videos_count:
+          type: integer
+          minimum: 0
+        documents_count:
+          type: integer
+          minimum: 0
+        checklist_total_count:
+          type: integer
+          minimum: 0
+        checklist_completed_count:
+          type: integer
+          minimum: 0
+        estat:
+          $ref: '#/components/schemas/AthleteProgressStatus'
+        ordre:
+          type: integer
+          minimum: 0
+
+    AthleteCatalogResponse:
+      type: object
+      required: [summary, items, total, page, page_size]
+      properties:
+        summary:
+          $ref: '#/components/schemas/AthleteCatalogSummary'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AthleteCatalogItem'
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          enum: [10, 20, 50]
+
+    AthleteChecklistItem:
+      type: object
+      required: [id, text, ordre, completed]
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        ordre:
+          type: integer
+          minimum: 0
+        completed:
+          type: boolean
+
+    AthleteLessonProgressState:
+      type: object
+      required: [estat, completed, checklist_completed_count, checklist_total_count]
+      properties:
+        estat:
+          $ref: '#/components/schemas/AthleteProgressStatus'
+        first_viewed_at:
+          type: [string, 'null']
+          format: date-time
+        last_viewed_at:
+          type: [string, 'null']
+          format: date-time
+        completed:
+          type: boolean
+        completed_at:
+          type: [string, 'null']
+          format: date-time
+        checklist_completed_count:
+          type: integer
+          minimum: 0
+        checklist_total_count:
+          type: integer
+          minimum: 0
+
+    AthleteLessonDetail:
+      type: object
+      required:
+        - id
+        - titol
+        - descripcio
+        - categoria_id
+        - categoria_nom
+        - tags
+        - videos
+        - images
+        - documents
+        - checklist_items
+        - progress
+      properties:
+        id:
+          type: string
+          format: uuid
+        titol:
+          type: string
+        descripcio:
+          type: string
+        categoria_id:
+          type: string
+          format: uuid
+        categoria_nom:
+          type: string
+        portada_url:
+          type: [string, 'null']
+        tags:
+          type: array
+          items:
+            type: string
+        videos:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonVideo'
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonImage'
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonDocument'
+        checklist_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AthleteChecklistItem'
+        progress:
+          $ref: '#/components/schemas/AthleteLessonProgressState'
+
+    SetBooleanStateRequest:
+      type: object
+      required: [completed]
+      properties:
+        completed:
+          type: boolean
+
+    AthleteChecklistToggleResponse:
+      type: object
+      required: [item_id, completed, checklist_completed_count, checklist_total_count]
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        completed:
+          type: boolean
+        checklist_completed_count:
+          type: integer
+          minimum: 0
+        checklist_total_count:
+          type: integer
+          minimum: 0

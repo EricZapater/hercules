@@ -1,0 +1,85 @@
+# Desenvolupament local: inclou PostgreSQL propi i build local de les imatges.
+# Ús: docker compose -f docker-compose.dev.yml up --build
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hercules}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hercules_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-hercules}
+    ports:
+      - '5432:5432'
+    volumes:
+      - hercules_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-hercules} -d ${POSTGRES_DB:-hercules}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - hercules_net
+
+  hercules-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      PORT: 8080
+      TZ: Europe/Madrid
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${POSTGRES_USER:-hercules}
+      DB_PASS: ${POSTGRES_PASSWORD:-hercules_dev_password}
+      DB_NAME: ${POSTGRES_DB:-hercules}
+      DB_SSLMODE: disable
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      JWT_SECRET: ${JWT_SECRET:-change_me_to_a_long_random_secret_min_32_chars}
+      CERT_ENCRYPTION_KEY: ${CERT_ENCRYPTION_KEY:-}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      UPLOADS_DIR: /app/uploads
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      R2_PRIVATE_BUCKET: ${R2_PRIVATE_BUCKET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-noreply@example.com}
+      DISABLE_MAIL: ${DISABLE_MAIL:-true}
+    ports:
+      - '8080:8080'
+    volumes:
+      - hercules_uploads_dev:/app/uploads
+    networks:
+      - hercules_net
+
+  hercules-frontend:
+    build:
+      context: .
+      dockerfile: ./frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - hercules-backend
+    ports:
+      - '5173:8080'
+    networks:
+      - hercules_net
+
+volumes:
+  hercules_pg_data:
+  hercules_uploads_dev:
+
+networks:
+  hercules_net:
+    driver: bridge
