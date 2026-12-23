@@ -12,6 +12,10 @@ services:
       - TZ=Europe/Madrid
     volumes:
       - hercules_uploads:/app/uploads
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     networks:
       - db
       - hercules_net
@@ -20,6 +24,10 @@ services:
     image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-ericzapater}/hercules-frontend:${HERCULES_IMAGE_TAG:-latest}
     container_name: hercules-frontend
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128M
     networks:
       - proxy
       - hercules_net

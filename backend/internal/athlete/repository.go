@@ -12,8 +12,9 @@ import (
 )
 
 var (
-	ErrNotFound   = errors.New("not found")
-	ErrEmailTaken = errors.New("email already taken")
+	ErrNotFound            = errors.New("not found")
+	ErrEmailTaken          = errors.New("email already taken")
+	ErrAthleteLimitReached = errors.New("active athlete limit reached for this tenant")
 )
 
 type Repository interface {
@@ -210,6 +211,24 @@ func (r *PostgresRepository) CreateAthlete(ctx context.Context, params CreateAth
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	var maxActive *int
+	err = tx.QueryRow(ctx, `SELECT max_active_athletes FROM tenants WHERE id = $1 FOR UPDATE`, params.TenantID).Scan(&maxActive)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return AthleteRecord{}, ErrNotFound
+	}
+	if err != nil {
+		return AthleteRecord{}, err
+	}
+	if maxActive != nil {
+		var activeCount int
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*)::int FROM athletes WHERE tenant_id = $1 AND actiu = TRUE`, params.TenantID).Scan(&activeCount); err != nil {
+			return AthleteRecord{}, err
+		}
+		if activeCount >= *maxActive {
+			return AthleteRecord{}, ErrAthleteLimitReached
+		}
+	}
+
 	var userID string
 	err = tx.QueryRow(ctx, `
 		INSERT INTO users (tenant_id, nom, cognoms, email, password_hash, role, is_tenant_admin, idioma, must_change_password, actiu)
@@ -338,6 +357,34 @@ func (r *PostgresRepository) UpdateAthleteStatus(ctx context.Context, tenantID, 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if actiu {
+		var maxActive *int
+		err = tx.QueryRow(ctx, `SELECT max_active_athletes FROM tenants WHERE id = $1 FOR UPDATE`, tenantID).Scan(&maxActive)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return AthleteRecord{}, ErrNotFound
+		}
+		if err != nil {
+			return AthleteRecord{}, err
+		}
+		var curActiu bool
+		err = tx.QueryRow(ctx, `SELECT actiu FROM athletes WHERE tenant_id = $1 AND id = $2 FOR UPDATE`, tenantID, athleteID).Scan(&curActiu)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return AthleteRecord{}, ErrNotFound
+		}
+		if err != nil {
+			return AthleteRecord{}, err
+		}
+		if !curActiu && maxActive != nil {
+			var activeCount int
+			if err := tx.QueryRow(ctx, `SELECT COUNT(*)::int FROM athletes WHERE tenant_id = $1 AND actiu = TRUE`, tenantID).Scan(&activeCount); err != nil {
+				return AthleteRecord{}, err
+			}
+			if activeCount >= *maxActive {
+				return AthleteRecord{}, ErrAthleteLimitReached
+			}
+		}
+	}
+
 	var userID string
 	err = tx.QueryRow(ctx, `
 		UPDATE athletes
@@ -359,6 +406,16 @@ func (r *PostgresRepository) UpdateAthleteStatus(ctx context.Context, tenantID, 
 		    updated_at = now()
 		WHERE tenant_id = $1 AND id = $2
 	`, tenantID, userID, actiu)
+	if err != nil {
+		return AthleteRecord{}, err
+	}
+
+	_, err = tx.Exec(ctx, `
+		UPDATE billing_clients
+		SET actiu = $3,
+		    updated_at = now()
+		WHERE tenant_id = $1 AND athlete_id = $2
+	`, tenantID, athleteID, actiu)
 	if err != nil {
 		return AthleteRecord{}, err
 	}

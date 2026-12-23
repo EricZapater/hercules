@@ -59,6 +59,11 @@ func ParseMasterKey(raw string) ([]byte, error) {
 
 // EncryptAESGCM xifra plaintext amb AES-256-GCM usant una clau de 32 bytes i nonce aleatori de 12 bytes.
 func EncryptAESGCM(key, plaintext []byte) ([]byte, []byte, error) {
+	return EncryptAESGCMWithAAD(key, plaintext, nil)
+}
+
+// EncryptAESGCMWithAAD xifra plaintext amb AES-256-GCM vinculant Additional Authenticated Data (AAD).
+func EncryptAESGCMWithAAD(key, plaintext, aad []byte) ([]byte, []byte, error) {
 	if len(key) != 32 {
 		return nil, nil, ErrEncryptionNotConfigured
 	}
@@ -74,12 +79,17 @@ func EncryptAESGCM(key, plaintext []byte) ([]byte, []byte, error) {
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
 		return nil, nil, err
 	}
-	ciphertext := gcm.Seal(nil, nonce, plaintext, nil)
+	ciphertext := gcm.Seal(nil, nonce, plaintext, aad)
 	return ciphertext, nonce, nil
 }
 
 // DecryptAESGCM desxifra ciphertext amb AES-256-GCM.
 func DecryptAESGCM(key, ciphertext, nonce []byte) ([]byte, error) {
+	return DecryptAESGCMWithAAD(key, ciphertext, nonce, nil)
+}
+
+// DecryptAESGCMWithAAD desxifra ciphertext amb AES-256-GCM verificant l'AAD.
+func DecryptAESGCMWithAAD(key, ciphertext, nonce, aad []byte) ([]byte, error) {
 	if len(key) != 32 {
 		return nil, ErrEncryptionNotConfigured
 	}
@@ -91,7 +101,7 @@ func DecryptAESGCM(key, ciphertext, nonce []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return gcm.Open(nil, nonce, ciphertext, nil)
+	return gcm.Open(nil, nonce, ciphertext, aad)
 }
 
 // ParseAndValidatePKCS12 valida un fitxer .p12/.pfx i contrasenya, comprova que no estigui caducat (Q9)
@@ -106,6 +116,9 @@ func ParseAndValidatePKCS12(p12Bytes []byte, password string, now time.Time) (Pa
 	}
 	if !cert.NotAfter.After(now) {
 		return ParsedCertMetadata{}, ErrCertificateExpired
+	}
+	if cert.NotBefore.After(now) {
+		return ParsedCertMetadata{}, ErrInvalidCertificate
 	}
 
 	fp := sha256.Sum256(cert.Raw)

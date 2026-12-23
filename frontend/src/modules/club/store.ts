@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+import { registerStoreReset } from '../../store/resetRegistry'
+
 import {
   clubApi,
   type ClubEventDetail,
@@ -157,3 +159,5 @@ export const useClubStore = create<ClubState>((set, get) => ({
       tracksByModality: {},
     }),
 }))
+
+registerStoreReset(() => useClubStore.setState(useClubStore.getInitialState(), true))

@@ -78,9 +78,13 @@ export function ClubEventDetailView() {
     if (!selectedModalityId || !event.modalities.some((m) => m.id === selectedModalityId)) {
       setSelectedModalityId(event.modalities[0].id)
     }
+  }, [event, selectedModalityId])
+
+  useEffect(() => {
+    if (!event || event.modalities.length === 0) return
     const preferred = event.my_registration?.modality_id ?? event.modalities[0].id
     setRegModalityId(preferred)
-  }, [event, selectedModalityId])
+  }, [event])
 
   useEffect(() => {
     if (!event || !eventId) return

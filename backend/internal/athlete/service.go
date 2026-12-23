@@ -140,8 +140,8 @@ func (s *Service) CreateAthlete(ctx context.Context, actor authctx.AuthUser, req
 	if !isValidEmail(req.Email) {
 		fields["email"] = "Must be a valid email address"
 	}
-	if len(req.TemporaryPassword) < 8 || len(req.TemporaryPassword) > 128 {
-		fields["temporary_password"] = "Must be between 8 and 128 characters"
+	if len(req.TemporaryPassword) < 8 || len([]byte(req.TemporaryPassword)) > 72 {
+		fields["temporary_password"] = "Must be between 8 and 72 bytes"
 	}
 	if len(req.NotesEntrenador) > 4000 {
 		fields["notes_entrenador"] = "Must be at most 4000 characters"
@@ -223,7 +223,7 @@ func (s *Service) CreateAthlete(ctx context.Context, actor authctx.AuthUser, req
 		if brandingErr == nil && brandingStatus.Branding.NomWeb != "" {
 			loginURL = fmt.Sprintf("%s/t/%s/login", s.frontendURL, brandingStatus.Branding.NomWeb)
 		}
-		s.mailer.SendWelcome(rec.Email, rec.Nom, rec.Idioma, req.TemporaryPassword, loginURL)
+		mailer.ForTenantOrDefault(ctx, s.mailer, tenantID).SendWelcome(rec.Email, rec.Nom, rec.Idioma, req.TemporaryPassword, loginURL)
 	}
 
 	return toDetail(rec, actor.IsTenantAdmin), nil

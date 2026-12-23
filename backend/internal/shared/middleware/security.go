@@ -17,6 +17,7 @@ func SecurityHeaders(isProduction bool) gin.HandlerFunc {
 		c.Header("X-Frame-Options", "DENY")
 		c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
 		c.Header("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+		c.Header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
 		if isProduction {
 			c.Header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		}
@@ -29,7 +30,9 @@ type rateEntry struct {
 	resetAt time.Time
 }
 
-// RateLimit aplica una finestra fixa per IP (en memòria) per protegir endpoints sensibles o públics.
+const maxRateLimitEntries = 50000
+
+// RateLimit aplica una finestra fixa per IP (en memòria, acotada) per protegir endpoints sensibles o públics.
 func RateLimit(maxRequests int, window time.Duration) gin.HandlerFunc {
 	var (
 		mu      sync.Mutex
@@ -42,11 +45,14 @@ func RateLimit(maxRequests int, window time.Duration) gin.HandlerFunc {
 		ip := c.ClientIP()
 
 		mu.Lock()
-		if now.Sub(lastGC) > window {
+		if now.Sub(lastGC) > window || len(entries) >= maxRateLimitEntries {
 			for k, v := range entries {
 				if now.After(v.resetAt) {
 					delete(entries, k)
 				}
+			}
+			if len(entries) >= maxRateLimitEntries {
+				entries = make(map[string]*rateEntry)
 			}
 			lastGC = now
 		}

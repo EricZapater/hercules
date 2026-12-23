@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+import { registerStoreReset } from '../../store/resetRegistry'
+
 import {
   academyApi,
   type AcademyCategory,
@@ -127,3 +129,5 @@ export const useAcademyStore = create<AcademyState>((set) => ({
   setAthleteLesson: (lesson) => set({ athleteLesson: lesson }),
   clearError: () => set({ error: null }),
 }))
+
+registerStoreReset(() => useAcademyStore.setState(useAcademyStore.getInitialState(), true))

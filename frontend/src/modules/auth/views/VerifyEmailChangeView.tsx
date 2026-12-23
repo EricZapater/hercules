@@ -1,5 +1,5 @@
 import { Alert, Box, Button, CircularProgress, Container, Paper, Typography } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 
@@ -18,7 +18,7 @@ export function VerifyEmailChangeView() {
   const [params] = useSearchParams()
   const token = params.get('token') ?? ''
   const refreshMe = useAuthStore((s) => s.refreshMe)
-  const user = useAuthStore((s) => s.user)
+  const attemptedTokenRef = useRef<string | null>(null)
 
   const [state, setState] = useState<VerifyState>(
     token.length < 16 ? { kind: 'invalid' } : { kind: 'loading' },
@@ -26,13 +26,15 @@ export function VerifyEmailChangeView() {
 
   useEffect(() => {
     if (token.length < 16) return
+    if (attemptedTokenRef.current === token) return
+    attemptedTokenRef.current = token
     let active = true
     authApi
       .verifyEmailChange(token)
       .then((res) => {
         if (!active) return
         setState({ kind: 'success', email: res.email })
-        if (user) {
+        if (useAuthStore.getState().user) {
           void refreshMe()
         }
       })
@@ -44,7 +46,7 @@ export function VerifyEmailChangeView() {
     return () => {
       active = false
     }
-  }, [token, refreshMe, user])
+  }, [token, refreshMe])
 
   return (
     <Box

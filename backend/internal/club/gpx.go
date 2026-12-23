@@ -14,6 +14,7 @@ import (
 
 const (
 	MaxGPXPointsStored = 500
+	maxGPXInputPoints  = 250000
 	earthRadiusKm      = 6371.0088
 )
 
@@ -25,36 +26,13 @@ type ParsedGPX struct {
 }
 
 type rawPoint struct {
-	lat float64
-	lon float64
-	ele *float64
+	lat    float64
+	lon    float64
+	ele    *float64
+	newSeg bool
 }
 
-type gpxXMLPoint struct {
-	Lat *float64 `xml:"lat,attr"`
-	Lon *float64 `xml:"lon,attr"`
-	Ele *float64 `xml:"ele"`
-}
-
-type gpxXMLTrackSeg struct {
-	Points []gpxXMLPoint `xml:"trkpt"`
-}
-
-type gpxXMLTrack struct {
-	Segments []gpxXMLTrackSeg `xml:"trkseg"`
-}
-
-type gpxXMLRoute struct {
-	Points []gpxXMLPoint `xml:"rtept"`
-}
-
-type gpxXMLRoot struct {
-	XMLName xml.Name      `xml:"gpx"`
-	Tracks  []gpxXMLTrack `xml:"trk"`
-	Routes  []gpxXMLRoute `xml:"rte"`
-}
-
-// ParseAndValidateGPX valida estrictament un fitxer XML GPX (anti-XXE) i n'extreu geometria i perfil.
+// ParseAndValidateGPX valida estrictament un fitxer XML GPX en streaming (anti-XXE i baixa memòria) i n'extreu geometria i perfil.
 func ParseAndValidateGPX(data []byte, maxBytes int) (*ParsedGPX, error) {
 	if len(data) == 0 {
 		return nil, fmt.Errorf("%w: empty file", ErrInvalidGPX)
@@ -63,66 +41,122 @@ func ParseAndValidateGPX(data []byte, maxBytes int) (*ParsedGPX, error) {
 		return nil, ErrFileTooLarge
 	}
 
-	// Protecció estricta anti-XXE / DTD: rebutgem declaracions DOCTYPE i ENTITY.
-	upperSample := strings.ToUpper(string(data))
-	if strings.Contains(upperSample, "<!DOCTYPE") || strings.Contains(upperSample, "<!ENTITY") {
-		return nil, fmt.Errorf("%w: doctype/entity declarations are forbidden", ErrInvalidGPX)
-	}
-
 	decoder := xml.NewDecoder(bytes.NewReader(data))
 	decoder.Strict = true
 	decoder.Entity = map[string]string{}
 
-	var root gpxXMLRoot
-	if err := decoder.Decode(&root); err != nil {
-		return nil, fmt.Errorf("%w: invalid xml: %v", ErrInvalidGPX, err)
-	}
-	if root.XMLName.Local != "gpx" {
-		return nil, fmt.Errorf("%w: root element must be <gpx>", ErrInvalidGPX)
-	}
-	// Ens assegurem que no hi hagi tokens invàlids al final del fitxer.
+	var (
+		rootSeen    bool
+		rootClosed  bool
+		depth       int
+		inTrk       bool
+		inTrkSeg    bool
+		inRte       bool
+		trkSegStart bool
+		rteSegStart bool
+		trkPoints   []rawPoint
+		rtePoints   []rawPoint
+	)
+
 	for {
 		tok, err := decoder.Token()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			return nil, fmt.Errorf("%w: trailing xml error: %v", ErrInvalidGPX, err)
+			return nil, fmt.Errorf("%w: invalid xml: %v", ErrInvalidGPX, err)
 		}
-		if cd, ok := tok.(xml.CharData); ok && len(bytes.TrimSpace(cd)) == 0 {
-			continue
-		}
-		if _, ok := tok.(xml.Comment); ok {
-			continue
-		}
-		return nil, fmt.Errorf("%w: unexpected trailing content", ErrInvalidGPX)
-	}
 
-	rawPoints := make([]rawPoint, 0)
-	for _, trk := range root.Tracks {
-		for _, seg := range trk.Segments {
-			for _, p := range seg.Points {
-				rp, err := validateGPXPoint(p)
-				if err != nil {
-					return nil, err
+		switch t := tok.(type) {
+		case xml.Directive:
+			// Protecció estricta anti-XXE / DTD: rebutgem declaracions DOCTYPE i ENTITY sense copiar tot el buffer.
+			return nil, fmt.Errorf("%w: doctype/entity declarations are forbidden", ErrInvalidGPX)
+		case xml.ProcInst, xml.Comment:
+			continue
+		case xml.CharData:
+			if rootClosed && len(bytes.TrimSpace(t)) > 0 {
+				return nil, fmt.Errorf("%w: unexpected trailing content", ErrInvalidGPX)
+			}
+		case xml.StartElement:
+			if rootClosed {
+				return nil, fmt.Errorf("%w: unexpected trailing content", ErrInvalidGPX)
+			}
+			if !rootSeen {
+				if t.Name.Local != "gpx" {
+					return nil, fmt.Errorf("%w: root element must be <gpx>", ErrInvalidGPX)
 				}
-				rawPoints = append(rawPoints, rp)
+				rootSeen = true
+				depth = 1
+				continue
+			}
+			depth++
+			switch t.Name.Local {
+			case "trk":
+				if depth == 2 {
+					inTrk = true
+				}
+			case "trkseg":
+				if inTrk && depth == 3 {
+					inTrkSeg = true
+					trkSegStart = true
+				}
+			case "rte":
+				if depth == 2 {
+					inRte = true
+					rteSegStart = true
+				}
+			case "trkpt":
+				if inTrkSeg && depth == 4 {
+					rp, err := decodeStreamGPXPoint(decoder, t, trkSegStart)
+					if err != nil {
+						return nil, err
+					}
+					depth-- // decodeStreamGPXPoint consumeix el </trkpt>
+					trkSegStart = false
+					if len(trkPoints) >= maxGPXInputPoints {
+						return nil, fmt.Errorf("%w: too many track points", ErrInvalidGPX)
+					}
+					trkPoints = append(trkPoints, rp)
+				}
+			case "rtept":
+				if inRte && depth == 3 {
+					rp, err := decodeStreamGPXPoint(decoder, t, rteSegStart)
+					if err != nil {
+						return nil, err
+					}
+					depth-- // decodeStreamGPXPoint consumeix el </rtept>
+					rteSegStart = false
+					if len(rtePoints) >= maxGPXInputPoints {
+						return nil, fmt.Errorf("%w: too many route points", ErrInvalidGPX)
+					}
+					rtePoints = append(rtePoints, rp)
+				}
+			}
+		case xml.EndElement:
+			if depth == 1 && t.Name.Local == "gpx" {
+				rootClosed = true
+			}
+			if t.Name.Local == "trkseg" && depth == 3 {
+				inTrkSeg = false
+			} else if t.Name.Local == "trk" && depth == 2 {
+				inTrk = false
+			} else if t.Name.Local == "rte" && depth == 2 {
+				inRte = false
+			}
+			if depth > 0 {
+				depth--
 			}
 		}
 	}
-	// Fallback a <rte><rtept> si no hi ha punts de track.
+
+	if !rootSeen || !rootClosed {
+		return nil, fmt.Errorf("%w: root element must be <gpx>", ErrInvalidGPX)
+	}
+
+	rawPoints := trkPoints
 	if len(rawPoints) == 0 {
-		for _, rte := range root.Routes {
-			for _, p := range rte.Points {
-				rp, err := validateGPXPoint(p)
-				if err != nil {
-					return nil, err
-				}
-				rawPoints = append(rawPoints, rp)
-			}
-		}
+		rawPoints = rtePoints
 	}
-
 	if len(rawPoints) == 0 {
 		return nil, fmt.Errorf("%w: no track or route points found", ErrInvalidGPX)
 	}
@@ -145,7 +179,8 @@ func ParseAndValidateGPX(data []byte, maxBytes int) (*ParsedGPX, error) {
 	)
 
 	for i, rp := range rawPoints {
-		if i > 0 {
+		// No sumem salts en línia recta entre segments <trkseg> separats.
+		if i > 0 && !rp.newSeg {
 			totalDistKm += haversineKm(rawPoints[i-1].lat, rawPoints[i-1].lon, rp.lat, rp.lon)
 		}
 		if rp.lat < bounds.MinLat {
@@ -177,7 +212,7 @@ func ParseAndValidateGPX(data []byte, maxBytes int) (*ParsedGPX, error) {
 				}
 			}
 			elevCount++
-			if prevEle != nil && v > *prevEle {
+			if !rp.newSeg && prevEle != nil && v > *prevEle {
 				gainM += v - *prevEle
 			}
 			prevEle = &v
@@ -213,6 +248,25 @@ func ParseAndValidateGPX(data []byte, maxBytes int) (*ParsedGPX, error) {
 			Points:  simplifyTrackPoints(fullPoints, MaxGPXPointsStored),
 		},
 	}, nil
+}
+
+type gpxXMLPoint struct {
+	Lat *float64 `xml:"lat,attr"`
+	Lon *float64 `xml:"lon,attr"`
+	Ele *float64 `xml:"ele"`
+}
+
+func decodeStreamGPXPoint(decoder *xml.Decoder, start xml.StartElement, newSeg bool) (rawPoint, error) {
+	var p gpxXMLPoint
+	if err := decoder.DecodeElement(&p, &start); err != nil {
+		return rawPoint{}, fmt.Errorf("%w: invalid point xml: %v", ErrInvalidGPX, err)
+	}
+	rp, err := validateGPXPoint(p)
+	if err != nil {
+		return rawPoint{}, err
+	}
+	rp.newSeg = newSeg
+	return rp, nil
 }
 
 func validateGPXPoint(p gpxXMLPoint) (rawPoint, error) {

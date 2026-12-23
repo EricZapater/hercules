@@ -557,6 +557,9 @@ func (s *Service) CopyMyDay(ctx context.Context, actor authctx.AuthUser, weekID 
 			next = append(next, c)
 		}
 	}
+	if len(next) > 100 {
+		return AthleteWeek{}, validation("VALIDATION_ERROR", "Too many entries", map[string]string{"entries": "maximum 100 entries"})
+	}
 	acts, err := s.activityMap(ctx, t)
 	if err != nil {
 		return AthleteWeek{}, err
@@ -635,6 +638,9 @@ func (s *Service) ApplyMyTemplate(ctx context.Context, actor authctx.AuthUser, w
 	tpl, err := s.repo.GetTemplateEntries(ctx, t, ref.ID, templateID)
 	if err != nil {
 		return AthleteWeek{}, 0, err
+	}
+	if len(tpl) > 100 {
+		return AthleteWeek{}, 0, validation("VALIDATION_ERROR", "Too many entries", map[string]string{"entries": "maximum 100 entries"})
 	}
 	acts, err := s.activityMap(ctx, t)
 	if err != nil {
@@ -723,7 +729,7 @@ func (s *Service) SetManaged(ctx context.Context, actor authctx.AuthUser, weekID
 		return MatrixRow{}, err
 	}
 	if managed && sendEmail && ref.Actiu && s.notifier != nil {
-		s.notifier.SendAvailabilityManaged(ref.Email, ref.Nom, ref.Idioma, w.WeekStart, s.weekURL())
+		mailer.ForTenantOrDefault(ctx, s.notifier, t).SendAvailabilityManaged(ref.Email, ref.Nom, ref.Idioma, w.WeekStart, s.weekURL())
 	}
 	return s.repo.GetMatrixRow(ctx, t, weekID, ref.ID)
 }
@@ -756,7 +762,7 @@ func (s *Service) SendReminder(ctx context.Context, actor authctx.AuthUser, week
 		return time.Time{}, err
 	}
 	if s.notifier != nil {
-		s.notifier.SendAvailabilityReminder(ref.Email, ref.Nom, ref.Idioma, w.WeekStart, s.weekURL())
+		mailer.ForTenantOrDefault(ctx, s.notifier, t).SendAvailabilityReminder(ref.Email, ref.Nom, ref.Idioma, w.WeekStart, s.weekURL())
 	}
 	return now, nil
 }

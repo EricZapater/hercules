@@ -37,10 +37,11 @@ func (e *ValidationError) Error() string {
 }
 
 type Service struct {
-	repo        Repository
-	uploader    storage.Uploader
-	mailer      mailer.Sender
-	frontendURL string
+	repo          Repository
+	uploader      storage.Uploader
+	mailer        mailer.Sender
+	frontendURL   string
+	encryptionKey string
 }
 
 func NewService(repo Repository, uploader storage.Uploader, mailSender mailer.Sender, frontendURL string) *Service {
@@ -50,6 +51,34 @@ func NewService(repo Repository, uploader storage.Uploader, mailSender mailer.Se
 		mailer:      mailSender,
 		frontendURL: strings.TrimRight(frontendURL, "/"),
 	}
+}
+
+// SetEncryptionKey configura la clau mestra per xifrar/desxifrar contrasenyes SMTP per tenant.
+func (s *Service) SetEncryptionKey(raw string) {
+	s.encryptionKey = raw
+}
+
+// GetTenantSMTPConfig retorna la configuració SMTP pròpia del tenant si n'hi ha una configurada.
+func (s *Service) GetTenantSMTPConfig(ctx context.Context, tenantID string) (mailer.SMTPConfig, bool) {
+	data, err := s.repo.GetTenantSMTPData(ctx, tenantID)
+	if err != nil || strings.TrimSpace(data.Host) == "" {
+		return mailer.SMTPConfig{}, false
+	}
+	pass, err := decryptSMTPPass(s.encryptionKey, data.PassEncrypted, data.PassNonce)
+	if err != nil {
+		return mailer.SMTPConfig{}, false
+	}
+	port := data.Port
+	if port <= 0 {
+		port = 587
+	}
+	return mailer.SMTPConfig{
+		Host: data.Host,
+		Port: port,
+		User: data.User,
+		Pass: pass,
+		From: data.From,
+	}, true
 }
 
 func (s *Service) GetPublicBranding(ctx context.Context, nomWeb string) (PublicBranding, error) {
@@ -142,12 +171,46 @@ func (s *Service) CreateTenant(ctx context.Context, req CreateTenantRequest) (Cr
 	if !isValidEmail(req.InitialAdmin.Email) {
 		fields["initial_admin.email"] = "Must be a valid email address"
 	}
-	if len(req.InitialAdmin.TemporaryPassword) < 8 || len(req.InitialAdmin.TemporaryPassword) > 128 {
-		fields["initial_admin.temporary_password"] = "Must be between 8 and 128 characters"
+	if len(req.InitialAdmin.TemporaryPassword) < 8 || len([]byte(req.InitialAdmin.TemporaryPassword)) > 72 {
+		fields["initial_admin.temporary_password"] = "Must be between 8 and 72 bytes"
+	}
+
+	if req.MaxActiveAthletes != nil && *req.MaxActiveAthletes < 0 {
+		fields["max_active_athletes"] = "Must be >= 0"
+	}
+	if req.MaxCoaches != nil && *req.MaxCoaches < 1 {
+		fields["max_coaches"] = "Must be >= 1"
+	}
+	if req.MaxStorageMB != nil && *req.MaxStorageMB < 0 {
+		fields["max_storage_mb"] = "Must be >= 0"
+	}
+	req.SMTPHost = strings.TrimSpace(req.SMTPHost)
+	req.SMTPUser = strings.TrimSpace(req.SMTPUser)
+	req.SMTPFrom = strings.TrimSpace(req.SMTPFrom)
+	if len(req.SMTPHost) > 255 {
+		fields["smtp_host"] = "Must be at most 255 characters"
+	}
+	if req.SMTPPort != nil && (*req.SMTPPort < 1 || *req.SMTPPort > 65535) {
+		fields["smtp_port"] = "Must be between 1 and 65535"
+	}
+	if len(req.SMTPUser) > 255 {
+		fields["smtp_user"] = "Must be at most 255 characters"
+	}
+	if req.SMTPFrom != "" && !isValidEmail(req.SMTPFrom) {
+		fields["smtp_from"] = "Must be a valid email address"
 	}
 
 	if len(fields) > 0 {
 		return CreateTenantResponse{}, &ValidationError{Message: "Invalid tenant payload", Fields: fields}
+	}
+
+	if req.SMTPPass != "" {
+		ct, nonce, err := encryptSMTPPass(s.encryptionKey, req.SMTPPass)
+		if err != nil {
+			return CreateTenantResponse{}, fmt.Errorf("encrypt tenant smtp pass: %w", err)
+		}
+		req.SMTPPassEncrypted = ct
+		req.SMTPPassNonce = nonce
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.InitialAdmin.TemporaryPassword), bcrypt.DefaultCost)
@@ -162,7 +225,7 @@ func (s *Service) CreateTenant(ctx context.Context, req CreateTenantRequest) (Cr
 
 	if s.mailer != nil {
 		loginURL := fmt.Sprintf("%s/t/%s/login", s.frontendURL, t.NomWeb)
-		s.mailer.SendWelcome(admin.Email, admin.Nom, admin.Idioma, req.InitialAdmin.TemporaryPassword, loginURL)
+		mailer.ForTenantOrDefault(ctx, s.mailer, t.ID).SendWelcome(admin.Email, admin.Nom, admin.Idioma, req.InitialAdmin.TemporaryPassword, loginURL)
 	}
 
 	return CreateTenantResponse{
@@ -191,9 +254,50 @@ func (s *Service) UpdateTenantBasic(ctx context.Context, tenantID string, req Up
 	if req.IdiomaDefecte != nil && !isValidLanguage(*req.IdiomaDefecte) {
 		fields["idioma_defecte"] = "Must be ca, es, or en"
 	}
+	if req.MaxActiveAthletes != nil && *req.MaxActiveAthletes < 0 {
+		fields["max_active_athletes"] = "Must be >= 0"
+	}
+	if req.MaxCoaches != nil && *req.MaxCoaches < 1 {
+		fields["max_coaches"] = "Must be >= 1"
+	}
+	if req.MaxStorageMB != nil && *req.MaxStorageMB < 0 {
+		fields["max_storage_mb"] = "Must be >= 0"
+	}
+	if req.SMTPHost != nil {
+		trimmed := strings.TrimSpace(*req.SMTPHost)
+		if len(trimmed) > 255 {
+			fields["smtp_host"] = "Must be at most 255 characters"
+		}
+		req.SMTPHost = &trimmed
+	}
+	if req.SMTPPort != nil && (*req.SMTPPort < 1 || *req.SMTPPort > 65535) {
+		fields["smtp_port"] = "Must be between 1 and 65535"
+	}
+	if req.SMTPUser != nil {
+		trimmed := strings.TrimSpace(*req.SMTPUser)
+		if len(trimmed) > 255 {
+			fields["smtp_user"] = "Must be at most 255 characters"
+		}
+		req.SMTPUser = &trimmed
+	}
+	if req.SMTPFrom != nil {
+		trimmed := strings.TrimSpace(*req.SMTPFrom)
+		if trimmed != "" && !isValidEmail(trimmed) {
+			fields["smtp_from"] = "Must be a valid email address"
+		}
+		req.SMTPFrom = &trimmed
+	}
 
 	if len(fields) > 0 {
 		return TenantSummary{}, &ValidationError{Message: "Invalid tenant update payload", Fields: fields}
+	}
+	if !req.ClearSMTPPass && req.SMTPPass != nil && *req.SMTPPass != "" {
+		ct, nonce, err := encryptSMTPPass(s.encryptionKey, *req.SMTPPass)
+		if err != nil {
+			return TenantSummary{}, fmt.Errorf("encrypt tenant smtp pass: %w", err)
+		}
+		req.SMTPPassEncrypted = ct
+		req.SMTPPassNonce = nonce
 	}
 	return s.repo.UpdateTenantBasic(ctx, tenantID, req)
 }
@@ -289,8 +393,8 @@ func (s *Service) CreateCoach(ctx context.Context, tenantID string, req CreateCo
 	} else if !isValidLanguage(req.Idioma) {
 		fields["idioma"] = "Must be ca, es, or en"
 	}
-	if len(req.TemporaryPassword) < 8 || len(req.TemporaryPassword) > 128 {
-		fields["temporary_password"] = "Must be between 8 and 128 characters"
+	if len(req.TemporaryPassword) < 8 || len([]byte(req.TemporaryPassword)) > 72 {
+		fields["temporary_password"] = "Must be between 8 and 72 bytes"
 	}
 	if len(fields) > 0 {
 		return Coach{}, &ValidationError{Message: "Invalid coach payload", Fields: fields}
@@ -311,7 +415,7 @@ func (s *Service) CreateCoach(ctx context.Context, tenantID string, req CreateCo
 		if bs, err := s.repo.GetBrandingWithStatusByID(ctx, tenantID); err == nil {
 			loginURL = fmt.Sprintf("%s/t/%s/login", s.frontendURL, bs.Branding.NomWeb)
 		}
-		s.mailer.SendWelcome(coach.Email, coach.Nom, coach.Idioma, req.TemporaryPassword, loginURL)
+		mailer.ForTenantOrDefault(ctx, s.mailer, tenantID).SendWelcome(coach.Email, coach.Nom, coach.Idioma, req.TemporaryPassword, loginURL)
 	}
 
 	return coach, nil

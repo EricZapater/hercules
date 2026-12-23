@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+import { registerStoreReset } from '../../store/resetRegistry'
+
 import { athletesApi, type AthletesListParams, type AthleteSummary } from './api'
 
 interface AthletesState {
@@ -60,3 +62,5 @@ export const useAthletesStore = create<AthletesState>((set, get) => ({
   setPageSize: (pageSize) => set({ pageSize, page: 1 }),
   clearFilters: () => set({ search: '', statusFilter: 'all', coachFilter: '', page: 1 }),
 }))
+
+registerStoreReset(() => useAthletesStore.setState(useAthletesStore.getInitialState(), true))

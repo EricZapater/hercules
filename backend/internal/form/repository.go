@@ -232,6 +232,14 @@ func (r *PostgresRepository) UpdateForm(ctx context.Context, p UpdateFormParams)
 	}
 
 	if p.UpdateQuestions {
+		// Bloquejar la fila del formulari per evitar TOCTOU amb CreateResponse concurrent.
+		var lockedID string
+		if err := tx.QueryRow(ctx, `
+			SELECT id FROM forms WHERE tenant_id = $1 AND id = $2 FOR UPDATE
+		`, p.TenantID, p.FormID).Scan(&lockedID); err != nil {
+			return FormRecord{}, err
+		}
+
 		// Salvaguarda atòmica Q4-B dins la transacció.
 		var respCount int
 		if err := tx.QueryRow(ctx, `

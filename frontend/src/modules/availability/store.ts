@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+import { registerStoreReset } from '../../store/resetRegistry'
+
 import {
   availabilityApi,
   type AthleteWeek,
@@ -200,3 +202,7 @@ export const useAvailabilityStore = create<AvailabilityState>((set, get) => ({
     }
   },
 }))
+
+registerStoreReset(() =>
+  useAvailabilityStore.setState(useAvailabilityStore.getInitialState(), true),
+)

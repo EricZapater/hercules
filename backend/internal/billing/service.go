@@ -3,6 +3,7 @@ package billing
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"net/mail"
 	"regexp"
@@ -542,11 +543,23 @@ func (s *Service) GenerateMonthlyInvoices(ctx context.Context, actor authctx.Aut
 		candMap[c.AthleteID] = c
 	}
 
+	if len(req.AthleteIDs) > 500 {
+		return MonthlyBillingGenerateResponse{}, &ValidationError{
+			Message: "Maximum 500 athletes per batch",
+			Fields:  map[string]string{"athlete_ids": "Maximum 500 items"},
+		}
+	}
+
 	resp := MonthlyBillingGenerateResponse{
 		Created: make([]MonthlyBillingResultItem, 0),
 		Errors:  make([]MonthlyBillingErrorItem, 0),
 	}
+	seenAthletes := make(map[string]struct{}, len(req.AthleteIDs))
 	for _, athID := range req.AthleteIDs {
+		if _, dup := seenAthletes[athID]; dup {
+			continue
+		}
+		seenAthletes[athID] = struct{}{}
 		cand, ok := candMap[athID]
 		if !ok {
 			resp.Errors = append(resp.Errors, MonthlyBillingErrorItem{
@@ -557,7 +570,7 @@ func (s *Service) GenerateMonthlyInvoices(ctx context.Context, actor authctx.Aut
 		fullName := strings.TrimSpace(cand.AthleteNom + " " + cand.AthleteCognoms)
 		client, err := s.repo.GetClientByID(ctx, tenantID, cand.ClientID)
 		if err != nil {
-			resp.Errors = append(resp.Errors, MonthlyBillingErrorItem{AthleteID: athID, AthleteNom: fullName, Code: "CLIENT_NOT_FOUND", Message: err.Error()})
+			resp.Errors = append(resp.Errors, MonthlyBillingErrorItem{AthleteID: athID, AthleteNom: fullName, Code: "CLIENT_NOT_FOUND", Message: "Billing client not found"})
 			continue
 		}
 		if req.Mode == InvoiceStatusIssued && len(missingClientFiscalFields(client.NomFiscal, client.NIFCIF)) > 0 {
@@ -590,16 +603,20 @@ func (s *Service) GenerateMonthlyInvoices(ctx context.Context, actor authctx.Aut
 		})
 		if err != nil {
 			code := "CREATE_FAILED"
+			msg := "Could not create invoice"
 			if errors.Is(err, ErrDuplicatePeriod) {
 				code = "DUPLICATE_PERIOD"
+				msg = "Invoice already exists for this period"
 			}
-			resp.Errors = append(resp.Errors, MonthlyBillingErrorItem{AthleteID: athID, AthleteNom: fullName, Code: code, Message: err.Error()})
+			resp.Errors = append(resp.Errors, MonthlyBillingErrorItem{AthleteID: athID, AthleteNom: fullName, Code: code, Message: msg})
 			continue
 		}
 		if req.Mode == InvoiceStatusIssued {
 			inv, err = s.repo.IssueInvoice(ctx, tenantID, inv.ID, emissor, toClientSnapshot(client))
 			if err != nil {
-				resp.Errors = append(resp.Errors, MonthlyBillingErrorItem{AthleteID: athID, AthleteNom: fullName, Code: "ISSUE_FAILED", Message: err.Error()})
+				// Compensació: eliminar l'esborrany orfe si l'emissió ha fallat.
+				_ = s.repo.DeleteDraftInvoice(ctx, tenantID, inv.ID)
+				resp.Errors = append(resp.Errors, MonthlyBillingErrorItem{AthleteID: athID, AthleteNom: fullName, Code: "ISSUE_FAILED", Message: "Could not issue invoice"})
 				continue
 			}
 		}
@@ -775,6 +792,34 @@ func (s *Service) RectifyInvoice(ctx context.Context, actor authctx.AuthUser, or
 	}
 	if len(req.Lines) == 0 {
 		return InvoiceDetail{}, &ValidationError{Message: "At least one line required", Fields: map[string]string{"lines": "Required"}}
+	}
+	lineFields := make(map[string]string)
+	for i, l := range req.Lines {
+		if strings.TrimSpace(l.Descripcio) == "" {
+			lineFields[fmt.Sprintf("lines[%d].descripcio", i)] = "Required"
+		}
+		if l.Quantitat <= 0 {
+			lineFields[fmt.Sprintf("lines[%d].quantitat", i)] = "Must be > 0"
+		}
+		if l.IVAPercentatge < 0 || l.IVAPercentatge > 100 {
+			lineFields[fmt.Sprintf("lines[%d].iva_percentatge", i)] = "Must be between 0 and 100"
+		}
+		if l.ArticleID != nil && strings.TrimSpace(*l.ArticleID) != "" {
+			artID := strings.TrimSpace(*l.ArticleID)
+			if _, err := uuid.Parse(artID); err != nil {
+				lineFields[fmt.Sprintf("lines[%d].article_id", i)] = "Invalid UUID"
+			} else if s.articles != nil {
+				if _, err := s.articles.GetRef(ctx, tenantID, artID); err != nil {
+					lineFields[fmt.Sprintf("lines[%d].article_id", i)] = "Article not found"
+				}
+			}
+		}
+	}
+	if len(lineFields) > 0 {
+		return InvoiceDetail{}, &ValidationError{Message: "Invalid rectification lines", Fields: lineFields}
+	}
+	if _, err := uuid.Parse(req.SerieID); err != nil {
+		return InvoiceDetail{}, &ValidationError{Message: "Invalid serie_id", Fields: map[string]string{"serie_id": "Invalid UUID"}}
 	}
 	series, err := s.repo.GetSeriesByID(ctx, tenantID, req.SerieID)
 	if err != nil {
@@ -1095,7 +1140,7 @@ func toClientSnapshot(c BillingClient) ClientSnapshot {
 
 func computeLines(in []InvoiceLineInput, negate bool) ([]InvoiceLine, float64, float64, float64, string) {
 	lines := make([]InvoiceLine, 0, len(in))
-	var baseTotal, ivaTotal float64
+	var baseTotalCents, ivaTotalCents int64
 	causes := make([]string, 0)
 	seen := make(map[string]bool)
 	for i, l := range in {
@@ -1105,9 +1150,12 @@ func computeLines(in []InvoiceLineInput, negate bool) ([]InvoiceLine, float64, f
 		}
 		qty := round2(l.Quantitat)
 		pct := round2(l.IVAPercentatge)
-		base := round2(qty * unit)
-		iva := round2(base * pct / 100)
-		tot := round2(base + iva)
+		baseCents := int64(math.Round(qty * unit * 100))
+		ivaCents := int64(math.Round(float64(baseCents) * pct / 100))
+		totCents := baseCents + ivaCents
+		base := float64(baseCents) / 100
+		iva := float64(ivaCents) / 100
+		tot := float64(totCents) / 100
 		var artID *string
 		if l.ArticleID != nil && strings.TrimSpace(*l.ArticleID) != "" {
 			v := strings.TrimSpace(*l.ArticleID)
@@ -1130,12 +1178,13 @@ func computeLines(in []InvoiceLineInput, negate bool) ([]InvoiceLine, float64, f
 			IVALinia:       iva,
 			TotalLinia:     tot,
 		})
-		baseTotal += base
-		ivaTotal += iva
+		baseTotalCents += baseCents
+		ivaTotalCents += ivaCents
 	}
-	baseTotal = round2(baseTotal)
-	ivaTotal = round2(ivaTotal)
-	return lines, baseTotal, ivaTotal, round2(baseTotal + ivaTotal), strings.Join(causes, "; ")
+	baseTotal := float64(baseTotalCents) / 100
+	ivaTotal := float64(ivaTotalCents) / 100
+	total := float64(baseTotalCents+ivaTotalCents) / 100
+	return lines, baseTotal, ivaTotal, total, strings.Join(causes, "; ")
 }
 
 func buildIVABreakdown(lines []InvoiceLine) []InvoiceIVABreakdown {

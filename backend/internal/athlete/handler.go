@@ -272,6 +272,8 @@ func handleError(c *gin.Context, err error) {
 		response.Error(c, http.StatusNotFound, "NOT_FOUND", "Resource not found")
 	case errors.Is(err, ErrEmailTaken):
 		response.Error(c, http.StatusConflict, "EMAIL_TAKEN", "This email address is already in use")
+	case errors.Is(err, ErrAthleteLimitReached):
+		response.Error(c, http.StatusConflict, "ATHLETE_LIMIT_REACHED", "Maximum number of active athletes reached for this club")
 	default:
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "An unexpected error occurred")
 	}

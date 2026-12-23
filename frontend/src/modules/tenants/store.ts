@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+import { registerStoreReset } from '../../store/resetRegistry'
+
 import { tenantsApi, type ListQueryParams, type TenantCoach, type TenantSummary } from './api'
 
 interface TenantsState {
@@ -56,3 +58,5 @@ export const useTenantsStore = create<TenantsState>((set) => ({
     }
   },
 }))
+
+registerStoreReset(() => useTenantsStore.setState(useTenantsStore.getInitialState(), true))

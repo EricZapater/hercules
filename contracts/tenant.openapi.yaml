@@ -597,9 +597,36 @@ components:
         coaches_count:
           type: integer
           minimum: 0
+        active_athletes_count:
+          type: integer
+          minimum: 0
         users_count:
           type: integer
           minimum: 0
+        max_active_athletes:
+          type: [integer, 'null']
+          minimum: 0
+        max_coaches:
+          type: [integer, 'null']
+          minimum: 1
+        max_storage_mb:
+          type: [integer, 'null']
+          minimum: 0
+        storage_used_bytes:
+          type: integer
+          minimum: 0
+        smtp_host:
+          type: string
+        smtp_port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        smtp_user:
+          type: string
+        smtp_from:
+          type: string
+        smtp_pass_configured:
+          type: boolean
         created_at:
           type: string
           format: date-time
@@ -663,6 +690,32 @@ components:
           default: '#0d9488'
         initial_admin:
           $ref: '#/components/schemas/InitialTenantAdminInput'
+        max_active_athletes:
+          type: [integer, 'null']
+          minimum: 0
+        max_coaches:
+          type: [integer, 'null']
+          minimum: 1
+        max_storage_mb:
+          type: [integer, 'null']
+          minimum: 0
+        smtp_host:
+          type: string
+          maxLength: 255
+        smtp_port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 587
+        smtp_user:
+          type: string
+          maxLength: 255
+        smtp_pass:
+          type: string
+          maxLength: 255
+        smtp_from:
+          type: string
+          maxLength: 255
 
     TenantCoach:
       type: object
@@ -715,6 +768,39 @@ components:
           $ref: '#/components/schemas/NomWeb'
         idioma_defecte:
           $ref: '#/components/schemas/Language'
+        max_active_athletes:
+          type: [integer, 'null']
+          minimum: 0
+        max_coaches:
+          type: [integer, 'null']
+          minimum: 1
+        max_storage_mb:
+          type: [integer, 'null']
+          minimum: 0
+        clear_max_active_athletes:
+          type: boolean
+        clear_max_coaches:
+          type: boolean
+        clear_max_storage_mb:
+          type: boolean
+        smtp_host:
+          type: string
+          maxLength: 255
+        smtp_port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        smtp_user:
+          type: string
+          maxLength: 255
+        smtp_pass:
+          type: string
+          maxLength: 255
+        clear_smtp_pass:
+          type: boolean
+        smtp_from:
+          type: string
+          maxLength: 255
 
     UpdateTenantStatusRequest:
       type: object

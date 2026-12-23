@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+import { registerStoreReset } from '../../store/resetRegistry'
+
 import {
   articlesApi,
   type Article,
@@ -80,3 +82,5 @@ export const useArticlesStore = create<ArticlesState>((set, get) => ({
     return updated
   },
 }))
+
+registerStoreReset(() => useArticlesStore.setState(useArticlesStore.getInitialState(), true))

@@ -32,13 +32,21 @@ const (
 )
 
 var (
-	ErrInvalidImageType    = errors.New("invalid image type: only PNG, JPEG, and WEBP are allowed")
-	ErrInvalidDocumentType = errors.New("invalid document type: only PDF, DOCX, XLSX, PPTX, TXT, and CSV are allowed")
-	ErrInvalidVideoType    = errors.New("invalid video type: only MP4, WebM, and MOV are allowed")
-	ErrInvalidGPXType      = errors.New("invalid GPX file")
-	ErrFileTooLarge        = errors.New("file exceeds maximum allowed size")
-	ErrObjectNotFound      = errors.New("stored object not found")
+	ErrInvalidImageType     = errors.New("invalid image type: only PNG, JPEG, and WEBP are allowed")
+	ErrInvalidDocumentType  = errors.New("invalid document type: only PDF, DOCX, XLSX, PPTX, TXT, and CSV are allowed")
+	ErrInvalidVideoType     = errors.New("invalid video type: only MP4, WebM, and MOV are allowed")
+	ErrInvalidGPXType       = errors.New("invalid GPX file")
+	ErrFileTooLarge         = errors.New("file exceeds maximum allowed size")
+	ErrObjectNotFound       = errors.New("stored object not found")
+	ErrStorageLimitExceeded = errors.New("storage limit reached for this tenant")
 )
+
+// QuotaTracker controla i comptabilitza l'espai d'emmagatzematge consumit per cada tenant.
+type QuotaTracker interface {
+	CheckStorageAvailable(ctx context.Context, tenantID string, deltaBytes int64) error
+	CheckAndReserveStorage(ctx context.Context, tenantID string, deltaBytes int64) error
+	ReleaseStorage(ctx context.Context, tenantID string, bytes int64) error
+}
 
 var allowedImageExt = map[string]string{
 	"image/png":  ".png",
@@ -98,6 +106,20 @@ type Service struct {
 	publicURL string
 	localDir  string
 	useR2     bool
+	quota     QuotaTracker
+}
+
+// SetQuotaTracker injecta el controlador de quota d'emmagatzematge per tenant.
+func (s *Service) SetQuotaTracker(q QuotaTracker) {
+	s.quota = q
+}
+
+func tenantIDFromKey(key string) string {
+	parts := strings.Split(strings.TrimLeft(key, "/"), "/")
+	if len(parts) >= 2 && parts[0] == "tenants" {
+		return parts[1]
+	}
+	return ""
 }
 
 // NewService crea un servei d'emmagatzematge Cloudflare R2 amb fallback local si no hi ha credencials.
@@ -199,6 +221,11 @@ func (s *Service) UploadClubGpx(ctx context.Context, tenantID string, data []byt
 	if len(data) > MaxClubGpxSizeBytes {
 		return UploadResult{}, ErrFileTooLarge
 	}
+	if s.quota != nil {
+		if err := s.quota.CheckAndReserveStorage(ctx, tenantID, int64(len(data))); err != nil {
+			return UploadResult{}, err
+		}
+	}
 
 	key := fmt.Sprintf("tenants/%s/club/gpx/%s.gpx", tenantID, uuid.NewString())
 	if s.useR2 {
@@ -209,6 +236,9 @@ func (s *Service) UploadClubGpx(ctx context.Context, tenantID string, data []byt
 			ContentType: aws.String("application/gpx+xml"),
 		})
 		if err != nil {
+			if s.quota != nil {
+				_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+			}
 			return UploadResult{}, fmt.Errorf("upload gpx to r2: %w", err)
 		}
 		return UploadResult{Key: key, URL: s.objectPublicURL(key)}, nil
@@ -216,12 +246,21 @@ func (s *Service) UploadClubGpx(ctx context.Context, tenantID string, data []byt
 
 	targetPath, err := s.safeLocalPath(key)
 	if err != nil {
+		if s.quota != nil {
+			_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+		}
 		return UploadResult{}, err
 	}
 	if err := os.MkdirAll(filepath.Dir(targetPath), 0o750); err != nil {
+		if s.quota != nil {
+			_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+		}
 		return UploadResult{}, fmt.Errorf("create upload subdir: %w", err)
 	}
 	if err := os.WriteFile(targetPath, data, 0o640); err != nil {
+		if s.quota != nil {
+			_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+		}
 		return UploadResult{}, fmt.Errorf("write local gpx: %w", err)
 	}
 	return UploadResult{Key: key, URL: "/api/uploads/" + key}, nil
@@ -301,6 +340,11 @@ func (s *Service) UploadAcademyDocument(ctx context.Context, tenantID, filename 
 	if err != nil {
 		return UploadResult{}, "", err
 	}
+	if s.quota != nil {
+		if err := s.quota.CheckAndReserveStorage(ctx, tenantID, int64(len(data))); err != nil {
+			return UploadResult{}, "", err
+		}
+	}
 
 	key := fmt.Sprintf("tenants/%s/academy/documents/%s%s", tenantID, uuid.NewString(), ext)
 	if s.useR2 {
@@ -311,6 +355,9 @@ func (s *Service) UploadAcademyDocument(ctx context.Context, tenantID, filename 
 			ContentType: aws.String(mimeType),
 		})
 		if err != nil {
+			if s.quota != nil {
+				_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+			}
 			return UploadResult{}, "", fmt.Errorf("upload document to r2: %w", err)
 		}
 		return UploadResult{Key: key, URL: s.objectPublicURL(key)}, mimeType, nil
@@ -318,12 +365,21 @@ func (s *Service) UploadAcademyDocument(ctx context.Context, tenantID, filename 
 
 	targetPath, err := s.safeLocalPath(key)
 	if err != nil {
+		if s.quota != nil {
+			_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+		}
 		return UploadResult{}, "", err
 	}
 	if err := os.MkdirAll(filepath.Dir(targetPath), 0o750); err != nil {
+		if s.quota != nil {
+			_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+		}
 		return UploadResult{}, "", fmt.Errorf("create upload subdir: %w", err)
 	}
 	if err := os.WriteFile(targetPath, data, 0o640); err != nil {
+		if s.quota != nil {
+			_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+		}
 		return UploadResult{}, "", fmt.Errorf("write local document: %w", err)
 	}
 	return UploadResult{Key: key, URL: "/api/uploads/" + key}, mimeType, nil
@@ -340,6 +396,11 @@ func (s *Service) PresignAcademyVideoUpload(ctx context.Context, tenantID, lesso
 	}
 	if sizeBytes > MaxAcademyVideoSizeBytes {
 		return VideoPresignResult{}, ErrFileTooLarge
+	}
+	if s.quota != nil {
+		if err := s.quota.CheckStorageAvailable(ctx, tenantID, sizeBytes); err != nil {
+			return VideoPresignResult{}, err
+		}
 	}
 
 	normalizedMime := strings.TrimSpace(strings.ToLower(mimeType))
@@ -418,6 +479,10 @@ func (s *Service) SaveLocalVideoStream(_ context.Context, key string, r io.Reade
 
 // VerifyUploadedObject comprova que un objecte existeix a R2 o al disc local i retorna URL i mida.
 func (s *Service) VerifyUploadedObject(ctx context.Context, key string) (string, int64, error) {
+	var (
+		url  string
+		size int64
+	)
 	if s.useR2 {
 		out, err := s.s3Client.HeadObject(ctx, &s3.HeadObjectInput{
 			Bucket: aws.String(s.bucket),
@@ -426,29 +491,35 @@ func (s *Service) VerifyUploadedObject(ctx context.Context, key string) (string,
 		if err != nil {
 			return "", 0, ErrObjectNotFound
 		}
-		var size int64
 		if out.ContentLength != nil {
 			size = *out.ContentLength
 		}
-		return s.objectPublicURL(key), size, nil
+		url = s.objectPublicURL(key)
+	} else {
+		targetPath, err := s.safeLocalPath(key)
+		if err != nil {
+			return "", 0, ErrObjectNotFound
+		}
+		info, err := os.Stat(targetPath)
+		if err != nil || info.IsDir() {
+			return "", 0, ErrObjectNotFound
+		}
+		url = "/api/uploads/" + key
+		size = info.Size()
 	}
 
-	targetPath, err := s.safeLocalPath(key)
-	if err != nil {
-		return "", 0, ErrObjectNotFound
+	if s.quota != nil && size > 0 {
+		if tid := tenantIDFromKey(key); tid != "" {
+			if err := s.quota.CheckAndReserveStorage(ctx, tid, size); err != nil {
+				_ = s.deleteRawObject(ctx, key)
+				return "", 0, err
+			}
+		}
 	}
-	info, err := os.Stat(targetPath)
-	if err != nil || info.IsDir() {
-		return "", 0, ErrObjectNotFound
-	}
-	return "/api/uploads/" + key, info.Size(), nil
+	return url, size, nil
 }
 
-// DeleteObject elimina de forma best-effort un objecte a R2 o disc local.
-func (s *Service) DeleteObject(ctx context.Context, key string) error {
-	if strings.TrimSpace(key) == "" {
-		return nil
-	}
+func (s *Service) deleteRawObject(ctx context.Context, key string) error {
 	if s.useR2 {
 		_, err := s.s3Client.DeleteObject(ctx, &s3.DeleteObjectInput{
 			Bucket: aws.String(s.bucket),
@@ -462,6 +533,37 @@ func (s *Service) DeleteObject(ctx context.Context, key string) error {
 	}
 	if err := os.Remove(targetPath); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
+	}
+	return nil
+}
+
+// DeleteObject elimina de forma best-effort un objecte a R2 o disc local i allibera quota.
+func (s *Service) DeleteObject(ctx context.Context, key string) error {
+	if strings.TrimSpace(key) == "" {
+		return nil
+	}
+	var freedBytes int64
+	if s.quota != nil {
+		if s.useR2 {
+			if out, err := s.s3Client.HeadObject(ctx, &s3.HeadObjectInput{
+				Bucket: aws.String(s.bucket),
+				Key:    aws.String(key),
+			}); err == nil && out.ContentLength != nil {
+				freedBytes = *out.ContentLength
+			}
+		} else if targetPath, err := s.safeLocalPath(key); err == nil {
+			if info, err := os.Stat(targetPath); err == nil && !info.IsDir() {
+				freedBytes = info.Size()
+			}
+		}
+	}
+	if err := s.deleteRawObject(ctx, key); err != nil {
+		return err
+	}
+	if s.quota != nil && freedBytes > 0 {
+		if tid := tenantIDFromKey(key); tid != "" {
+			_ = s.quota.ReleaseStorage(ctx, tid, freedBytes)
+		}
 	}
 	return nil
 }
@@ -494,6 +596,11 @@ func (s *Service) uploadImage(ctx context.Context, tenantID, subdir string, data
 	if err != nil {
 		return UploadResult{}, err
 	}
+	if s.quota != nil {
+		if err := s.quota.CheckAndReserveStorage(ctx, tenantID, int64(len(data))); err != nil {
+			return UploadResult{}, err
+		}
+	}
 
 	key := fmt.Sprintf("tenants/%s/%s/%s%s", tenantID, subdir, uuid.NewString(), ext)
 
@@ -505,6 +612,9 @@ func (s *Service) uploadImage(ctx context.Context, tenantID, subdir string, data
 			ContentType: aws.String(mimeType),
 		})
 		if err != nil {
+			if s.quota != nil {
+				_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+			}
 			return UploadResult{}, fmt.Errorf("upload to r2: %w", err)
 		}
 		publicURL := key
@@ -514,11 +624,23 @@ func (s *Service) uploadImage(ctx context.Context, tenantID, subdir string, data
 		return UploadResult{Key: key, URL: publicURL}, nil
 	}
 
-	targetPath := filepath.Join(s.localDir, filepath.FromSlash(key))
+	targetPath, err := s.safeLocalPath(key)
+	if err != nil {
+		if s.quota != nil {
+			_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+		}
+		return UploadResult{}, err
+	}
 	if err := os.MkdirAll(filepath.Dir(targetPath), 0o750); err != nil {
+		if s.quota != nil {
+			_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+		}
 		return UploadResult{}, fmt.Errorf("create upload subdir: %w", err)
 	}
 	if err := os.WriteFile(targetPath, data, 0o640); err != nil {
+		if s.quota != nil {
+			_ = s.quota.ReleaseStorage(ctx, tenantID, int64(len(data)))
+		}
 		return UploadResult{}, fmt.Errorf("write local upload: %w", err)
 	}
 	return UploadResult{

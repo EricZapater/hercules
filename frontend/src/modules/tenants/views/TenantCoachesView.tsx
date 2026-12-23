@@ -126,6 +126,8 @@ export function TenantCoachesView() {
       const apiErr = extractApiError(err)
       if (apiErr.code === 'LAST_TENANT_ADMIN') {
         setFormError(t('tenants.coaches.lastAdminWarning'))
+      } else if (apiErr.code === 'COACH_LIMIT_REACHED') {
+        setFormError(t('tenants.form.coachLimitReached'))
       } else if (apiErr.code === 'EMAIL_TAKEN') {
         setFormError(t('tenants.form.emailTaken'))
       } else {

@@ -70,6 +70,8 @@ func handleError(c *gin.Context, err error) {
 		response.Error(c, http.StatusBadRequest, "INVALID_IMAGE_TYPE", "Only JPEG, PNG, and WebP images are allowed")
 	case errors.Is(err, ErrFileTooLarge):
 		response.Error(c, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", "Uploaded file exceeds maximum allowed size")
+	case errors.Is(err, storage.ErrStorageLimitExceeded):
+		response.Error(c, http.StatusConflict, "STORAGE_LIMIT_REACHED", "Storage limit reached for this club")
 	default:
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Internal server error")
 	}

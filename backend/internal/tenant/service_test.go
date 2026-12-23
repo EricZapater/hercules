@@ -111,6 +111,10 @@ func (m *memRepo) GetTenantByID(_ context.Context, tenantID string) (TenantSumma
 	return t, nil
 }
 
+func (m *memRepo) GetTenantSMTPData(_ context.Context, _ string) (TenantSMTPData, error) {
+	return TenantSMTPData{}, nil
+}
+
 func (m *memRepo) CreateTenantWithAdmin(_ context.Context, req CreateTenantRequest, _ string) (TenantSummary, Coach, error) {
 	if _, exists := m.nomWebs[req.NomWeb]; exists {
 		return TenantSummary{}, Coach{}, ErrNomWebTaken

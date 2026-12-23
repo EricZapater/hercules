@@ -22,6 +22,9 @@ type Config struct {
 	DatabaseURL            string
 	FrontendURL            string
 	AllowedOrigins         []string
+	TrustedProxies         []string
+	AutoMigrate            bool
+	DummyData              bool
 	JWTSecret              string
 	CertEncryptionKey      string
 	BootstrapAdminEmail    string
@@ -60,6 +63,17 @@ func Load() Config {
 	}
 
 	disableMail := strings.EqualFold(getEnv("DISABLE_MAIL", "true"), "true")
+	autoMigrate := !strings.EqualFold(getEnv("AUTO_MIGRATE", "true"), "false")
+	dummyData := strings.EqualFold(getEnv("DUMMIE_DATA", getEnv("DUMMY_DATA", "false")), "true")
+
+	proxiesRaw := getEnv("TRUSTED_PROXIES", "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16")
+	var trustedProxies []string
+	for _, p := range strings.Split(proxiesRaw, ",") {
+		trimmed := strings.TrimSpace(p)
+		if trimmed != "" {
+			trustedProxies = append(trustedProxies, trimmed)
+		}
+	}
 
 	dbHost := getEnv("DB_HOST", "localhost")
 	dbPort := getEnv("DB_PORT", "5432")
@@ -85,6 +99,9 @@ func Load() Config {
 		DatabaseURL:            databaseURL,
 		FrontendURL:            strings.TrimRight(getEnv("FRONTEND_URL", "http://localhost:5173"), "/"),
 		AllowedOrigins:         origins,
+		TrustedProxies:         trustedProxies,
+		AutoMigrate:            autoMigrate,
+		DummyData:              dummyData,
 		JWTSecret:              getEnv("JWT_SECRET", ""),
 		CertEncryptionKey:      getEnv("CERT_ENCRYPTION_KEY", ""),
 		BootstrapAdminEmail:    strings.TrimSpace(getEnv("BOOTSTRAP_ADMIN_EMAIL", "")),

@@ -1,13 +1,12 @@
-import { CssBaseline, ThemeProvider } from '@mui/material'
-import { useEffect, useMemo } from 'react'
+import { Box, CircularProgress, CssBaseline, ThemeProvider } from '@mui/material'
+import { Suspense, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RouterProvider } from 'react-router-dom'
 
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { useAuthStore } from './modules/auth/store'
 import { router } from './router'
 import { createTenantTheme } from './theme/createTenantTheme'
-
-let authInitStarted = false
 
 export function App() {
   const { i18n } = useTranslation()
@@ -16,8 +15,6 @@ export function App() {
   const publicBranding = useAuthStore((s) => s.publicBranding)
 
   useEffect(() => {
-    if (authInitStarted) return
-    authInitStarted = true
     void initialize()
   }, [initialize])
 
@@ -35,7 +32,24 @@ export function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <RouterProvider router={router} />
+      <ErrorBoundary>
+        <Suspense
+          fallback={
+            <Box
+              sx={{
+                minHeight: '100vh',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <CircularProgress />
+            </Box>
+          }
+        >
+          <RouterProvider router={router} />
+        </Suspense>
+      </ErrorBoundary>
     </ThemeProvider>
   )
 }

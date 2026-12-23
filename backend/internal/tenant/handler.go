@@ -282,6 +282,8 @@ func handleError(c *gin.Context, err error) {
 		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())
 	case errors.Is(err, storage.ErrFileTooLarge):
 		response.Error(c, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", err.Error())
+	case errors.Is(err, storage.ErrStorageLimitExceeded):
+		response.Error(c, http.StatusConflict, "STORAGE_LIMIT_REACHED", "Storage limit reached for this club")
 	case errors.Is(err, ErrNotFound):
 		response.Error(c, http.StatusNotFound, "NOT_FOUND", "Resource not found")
 	case errors.Is(err, ErrNomWebTaken):
@@ -290,6 +292,8 @@ func handleError(c *gin.Context, err error) {
 		response.Error(c, http.StatusConflict, "EMAIL_TAKEN", "This email address is already in use")
 	case errors.Is(err, ErrLastTenantAdmin):
 		response.Error(c, http.StatusConflict, "LAST_TENANT_ADMIN", "Cannot deactivate or demote the last active club administrator")
+	case errors.Is(err, ErrCoachLimitReached):
+		response.Error(c, http.StatusConflict, "COACH_LIMIT_REACHED", "Maximum number of active coaches reached for this club")
 	default:
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "An unexpected error occurred")
 	}

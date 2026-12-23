@@ -62,6 +62,15 @@ export function TenantsListView() {
   const [adminEmail, setAdminEmail] = useState('')
   const [adminPassword, setAdminPassword] = useState('')
 
+  const [maxActiveAthletes, setMaxActiveAthletes] = useState('')
+  const [maxCoaches, setMaxCoaches] = useState('')
+  const [maxStorageMB, setMaxStorageMB] = useState('')
+  const [smtpHost, setSmtpHost] = useState('')
+  const [smtpPort, setSmtpPort] = useState('587')
+  const [smtpUser, setSmtpUser] = useState('')
+  const [smtpPass, setSmtpPass] = useState('')
+  const [smtpFrom, setSmtpFrom] = useState('')
+
   const reload = useCallback(() => {
     void fetchTenants({
       search: search.trim() || undefined,
@@ -87,6 +96,14 @@ export function TenantsListView() {
     setAdminCognoms('')
     setAdminEmail('')
     setAdminPassword('')
+    setMaxActiveAthletes('')
+    setMaxCoaches('')
+    setMaxStorageMB('')
+    setSmtpHost('')
+    setSmtpPort('587')
+    setSmtpUser('')
+    setSmtpPass('')
+    setSmtpFrom('')
     setDialogOpen(true)
   }
 
@@ -96,19 +113,49 @@ export function TenantsListView() {
     setNomComercial(item.nom_comercial)
     setNomWeb(item.nom_web)
     setIdiomaDefecte(item.idioma_defecte)
+    setMaxActiveAthletes(item.max_active_athletes != null ? String(item.max_active_athletes) : '')
+    setMaxCoaches(item.max_coaches != null ? String(item.max_coaches) : '')
+    setMaxStorageMB(item.max_storage_mb != null ? String(item.max_storage_mb) : '')
+    setSmtpHost(item.smtp_host ?? '')
+    setSmtpPort(item.smtp_port ? String(item.smtp_port) : '587')
+    setSmtpUser(item.smtp_user ?? '')
+    setSmtpPass('')
+    setSmtpFrom(item.smtp_from ?? '')
     setDialogOpen(true)
+  }
+
+  const parseOptionalInt = (raw: string): number | null => {
+    const trimmed = raw.trim()
+    if (!trimmed) return null
+    const n = Number.parseInt(trimmed, 10)
+    return Number.isNaN(n) ? null : n
   }
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault()
     setFormError(null)
     setSuccessMsg(null)
+    const parsedAthletes = parseOptionalInt(maxActiveAthletes)
+    const parsedCoaches = parseOptionalInt(maxCoaches)
+    const parsedStorage = parseOptionalInt(maxStorageMB)
+    const parsedPort = parseOptionalInt(smtpPort) ?? 587
     try {
       if (editing) {
         await tenantsApi.updatePlatformTenantBasic(editing.id, {
           nom_comercial: nomComercial,
           nom_web: nomWeb,
           idioma_defecte: idiomaDefecte,
+          max_active_athletes: parsedAthletes,
+          clear_max_active_athletes: parsedAthletes === null,
+          max_coaches: parsedCoaches,
+          clear_max_coaches: parsedCoaches === null,
+          max_storage_mb: parsedStorage,
+          clear_max_storage_mb: parsedStorage === null,
+          smtp_host: smtpHost.trim(),
+          smtp_port: parsedPort,
+          smtp_user: smtpUser.trim(),
+          smtp_from: smtpFrom.trim(),
+          ...(smtpPass ? { smtp_pass: smtpPass } : {}),
         })
       } else {
         await tenantsApi.createPlatformTenant({
@@ -117,6 +164,14 @@ export function TenantsListView() {
           idioma_defecte: idiomaDefecte,
           color_primari: colorPrimari,
           color_secundari: colorSecundari,
+          max_active_athletes: parsedAthletes,
+          max_coaches: parsedCoaches,
+          max_storage_mb: parsedStorage,
+          smtp_host: smtpHost.trim() || undefined,
+          smtp_port: parsedPort,
+          smtp_user: smtpUser.trim() || undefined,
+          smtp_pass: smtpPass || undefined,
+          smtp_from: smtpFrom.trim() || undefined,
           initial_admin: {
             nom: adminNom,
             cognoms: adminCognoms,
@@ -243,6 +298,7 @@ export function TenantsListView() {
                 <TableCell>{t('tenants.list.colNomWeb')}</TableCell>
                 <TableCell>{t('tenants.list.colLanguage')}</TableCell>
                 <TableCell>{t('tenants.list.colUsers')}</TableCell>
+                <TableCell>{t('tenants.list.colStorage')}</TableCell>
                 <TableCell>{t('common.status')}</TableCell>
                 <TableCell align="right">{t('common.actions')}</TableCell>
               </TableRow>
@@ -250,7 +306,7 @@ export function TenantsListView() {
             <TableBody>
               {!loading && tenants.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ py: 5 }}>
+                  <TableCell colSpan={7} align="center" sx={{ py: 5 }}>
                     <Typography fontWeight={600} gutterBottom>
                       {t('tenants.list.emptyTitle')}
                     </Typography>
@@ -294,7 +350,28 @@ export function TenantsListView() {
                     </TableCell>
                     <TableCell>{item.idioma_defecte.toUpperCase()}</TableCell>
                     <TableCell>
-                      {item.coaches_count} / {item.users_count}
+                      <Typography variant="body2">
+                        {item.coaches_count}
+                        {item.max_coaches != null ? `/${item.max_coaches}` : ''} ·{' '}
+                        {item.active_athletes_count ?? 0}
+                        {item.max_active_athletes != null ? `/${item.max_active_athletes}` : ''}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Stack direction="row" spacing={0.75} alignItems="center">
+                        <Typography variant="body2">
+                          {((item.storage_used_bytes ?? 0) / (1024 * 1024)).toFixed(1)} MB
+                          {item.max_storage_mb != null ? ` / ${item.max_storage_mb} MB` : ''}
+                        </Typography>
+                        {item.smtp_host && (
+                          <Chip
+                            size="small"
+                            label={t('tenants.list.smtpCustom')}
+                            color="info"
+                            variant="outlined"
+                          />
+                        )}
+                      </Stack>
                     </TableCell>
                     <TableCell>
                       <Chip
@@ -452,6 +529,94 @@ export function TenantsListView() {
                   />
                 </>
               )}
+              <Divider />
+              <Typography variant="subtitle2" fontWeight={700}>
+                {t('tenants.form.sectionQuotas')}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>
+                {t('tenants.form.sectionQuotasHint')}
+              </Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  label={t('tenants.form.maxActiveAthletes')}
+                  type="number"
+                  inputProps={{ min: 0 }}
+                  value={maxActiveAthletes}
+                  onChange={(e) => setMaxActiveAthletes(e.target.value)}
+                  placeholder={t('tenants.list.unlimited')}
+                  fullWidth
+                />
+                <TextField
+                  label={t('tenants.form.maxCoaches')}
+                  type="number"
+                  inputProps={{ min: 1 }}
+                  value={maxCoaches}
+                  onChange={(e) => setMaxCoaches(e.target.value)}
+                  placeholder={t('tenants.list.unlimited')}
+                  fullWidth
+                />
+                <TextField
+                  label={t('tenants.form.maxStorageMB')}
+                  type="number"
+                  inputProps={{ min: 0 }}
+                  value={maxStorageMB}
+                  onChange={(e) => setMaxStorageMB(e.target.value)}
+                  placeholder={t('tenants.list.unlimited')}
+                  fullWidth
+                />
+              </Stack>
+              <Divider />
+              <Typography variant="subtitle2" fontWeight={700}>
+                {t('tenants.form.sectionSmtp')}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>
+                {t('tenants.form.sectionSmtpHint')}
+              </Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  label={t('tenants.form.smtpHost')}
+                  value={smtpHost}
+                  onChange={(e) => setSmtpHost(e.target.value)}
+                  placeholder="smtp.example.com"
+                  fullWidth
+                />
+                <TextField
+                  label={t('tenants.form.smtpPort')}
+                  type="number"
+                  inputProps={{ min: 1, max: 65535 }}
+                  value={smtpPort}
+                  onChange={(e) => setSmtpPort(e.target.value)}
+                  sx={{ width: { xs: '100%', sm: 140 } }}
+                />
+              </Stack>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  label={t('tenants.form.smtpUser')}
+                  value={smtpUser}
+                  onChange={(e) => setSmtpUser(e.target.value)}
+                  fullWidth
+                />
+                <TextField
+                  label={t('tenants.form.smtpPass')}
+                  type="password"
+                  value={smtpPass}
+                  onChange={(e) => setSmtpPass(e.target.value)}
+                  helperText={
+                    editing?.smtp_pass_configured
+                      ? t('tenants.form.smtpPassConfiguredHint')
+                      : undefined
+                  }
+                  fullWidth
+                />
+              </Stack>
+              <TextField
+                label={t('tenants.form.smtpFrom')}
+                type="email"
+                value={smtpFrom}
+                onChange={(e) => setSmtpFrom(e.target.value)}
+                placeholder="noreply@club.cat"
+                fullWidth
+              />
             </Stack>
           </DialogContent>
           <DialogActions>

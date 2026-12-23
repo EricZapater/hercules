@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown'
 
 const safeUrlTransform = (url: string): string => {
   const trimmed = url.trim()
-  if (!trimmed) return ''
+  if (!trimmed || trimmed.startsWith('//')) return ''
   try {
     const parsed = new URL(trimmed, 'https://placeholder.local')
     if (

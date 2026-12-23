@@ -58,9 +58,10 @@ export function extractApiError(error: unknown): {
 
 interface RetriableConfig extends InternalAxiosRequestConfig {
   _retry?: boolean
+  _tokenUsed?: string | null
 }
 
-const SKIP_REFRESH_PATHS = ['/auth/login', '/auth/refresh', '/auth/logout']
+const SKIP_REFRESH_PATHS = ['/auth/login', '/auth/refresh', '/auth/logout', '/public/']
 
 async function performRefresh(): Promise<string | null> {
   if (!refreshPromise) {
@@ -73,6 +74,7 @@ async function performRefresh(): Promise<string | null> {
       })
       .catch(() => {
         setAuthToken(null)
+        onAuthExpired?.()
         return null
       })
       .finally(() => {
@@ -83,10 +85,12 @@ async function performRefresh(): Promise<string | null> {
 }
 
 apiClient.interceptors.request.use((config) => {
+  const cfg = config as RetriableConfig
+  cfg._tokenUsed = accessToken
   if (accessToken) {
-    config.headers.Authorization = `Bearer ${accessToken}`
+    cfg.headers.Authorization = `Bearer ${accessToken}`
   }
-  return config
+  return cfg
 })
 
 apiClient.interceptors.response.use(
@@ -103,12 +107,15 @@ apiClient.interceptors.response.use(
       !SKIP_REFRESH_PATHS.some((p) => url.includes(p))
     ) {
       original._retry = true
+      if (accessToken && accessToken !== original._tokenUsed) {
+        original.headers.Authorization = `Bearer ${accessToken}`
+        return apiClient(original)
+      }
       const nextToken = await performRefresh()
       if (nextToken) {
         original.headers.Authorization = `Bearer ${nextToken}`
         return apiClient(original)
       }
-      onAuthExpired?.()
     }
 
     return Promise.reject(error)

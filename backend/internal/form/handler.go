@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
+	"hercules/backend/internal/athlete"
 	"hercules/backend/internal/shared/authctx"
 	"hercules/backend/internal/shared/response"
 	"hercules/backend/internal/shared/storage"
@@ -46,8 +47,14 @@ func (h *Handler) GetPublicFormShareHTML(c *gin.Context) {
 }
 
 func (h *Handler) SubmitPublicFormResponse(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 512<<10)
 	var req SubmitPublicFormRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			response.Error(c, http.StatusRequestEntityTooLarge, "PAYLOAD_TOO_LARGE", "Request payload exceeds maximum allowed size")
+			return
+		}
 		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Invalid JSON payload")
 		return
 	}
@@ -478,6 +485,10 @@ func handleError(c *gin.Context, err error) {
 		response.Error(c, http.StatusBadRequest, "INVALID_IMAGE_TYPE", "Only JPEG, PNG, and WEBP images are allowed")
 	case errors.Is(err, storage.ErrFileTooLarge):
 		response.Error(c, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", "Cover image exceeds maximum size of 5 MB")
+	case errors.Is(err, storage.ErrStorageLimitExceeded):
+		response.Error(c, http.StatusConflict, "STORAGE_LIMIT_REACHED", "Storage limit reached for this club")
+	case errors.Is(err, athlete.ErrAthleteLimitReached):
+		response.Error(c, http.StatusConflict, "ATHLETE_LIMIT_REACHED", "Maximum number of active athletes reached for this club")
 	case errors.Is(err, ErrForbidden):
 		response.Error(c, http.StatusForbidden, "FORBIDDEN", "Insufficient permissions")
 	case errors.Is(err, ErrNotFound):

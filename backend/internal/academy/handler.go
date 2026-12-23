@@ -268,6 +268,11 @@ func readUploadedFile(c *gin.Context, maxBytes int64) (string, []byte, bool) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBytes+(1<<20))
 	fileHeader, err := c.FormFile("file")
 	if err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			response.Error(c, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", storage.ErrFileTooLarge.Error())
+			return "", nil, false
+		}
 		response.ErrorWithFields(c, http.StatusBadRequest, "VALIDATION_ERROR", "File is required", map[string]string{"file": "Missing multipart file"})
 		return "", nil, false
 	}
@@ -684,6 +689,8 @@ func handleError(c *gin.Context, err error) {
 		response.Error(c, http.StatusBadRequest, ve.Code, ve.Message)
 	case errors.Is(err, storage.ErrFileTooLarge):
 		response.Error(c, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", err.Error())
+	case errors.Is(err, storage.ErrStorageLimitExceeded):
+		response.Error(c, http.StatusConflict, "STORAGE_LIMIT_REACHED", "Storage limit reached for this club")
 	case errors.Is(err, storage.ErrInvalidImageType),
 		errors.Is(err, storage.ErrInvalidDocumentType),
 		errors.Is(err, storage.ErrInvalidVideoType):

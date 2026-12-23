@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+import { registerStoreReset } from '../../store/resetRegistry'
+
 import {
   billingApi,
   type BillingSeries,
@@ -44,3 +46,5 @@ export const useBillingStore = create<BillingState>((set) => ({
     }
   },
 }))
+
+registerStoreReset(() => useBillingStore.setState(useBillingStore.getInitialState(), true))

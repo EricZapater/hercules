@@ -1,11 +1,18 @@
 package mailer
 
 import (
+	"context"
+	"crypto/tls"
 	"fmt"
 	"html"
 	"log"
+	"mime"
+	"net"
+	"net/mail"
 	"net/smtp"
 	"strings"
+	"sync"
+	"time"
 )
 
 // Sender permet enviar correus electrònics (i mockejar-los en tests).
@@ -24,12 +31,88 @@ type SMTPConfig struct {
 	DisableMail bool
 }
 
+const (
+	maxConcurrentEmails = 16
+	smtpDialTimeout     = 10 * time.Second
+	smtpSessionTimeout  = 30 * time.Second
+)
+
+// TenantSMTPResolver resol la configuració SMTP pròpia d'un tenant si n'hi ha una configurada.
+type TenantSMTPResolver func(ctx context.Context, tenantID string) (SMTPConfig, bool)
+
 type SMTPMailer struct {
-	cfg SMTPConfig
+	cfg      SMTPConfig
+	sem      chan struct{}
+	wg       *sync.WaitGroup
+	resolver TenantSMTPResolver
 }
 
 func NewSMTPMailer(cfg SMTPConfig) *SMTPMailer {
-	return &SMTPMailer{cfg: cfg}
+	return &SMTPMailer{
+		cfg: cfg,
+		sem: make(chan struct{}, maxConcurrentEmails),
+		wg:  &sync.WaitGroup{},
+	}
+}
+
+// SetTenantSMTPResolver injecta la resolució de configuració SMTP per tenant.
+func (m *SMTPMailer) SetTenantSMTPResolver(r TenantSMTPResolver) {
+	m.resolver = r
+}
+
+// ForTenant retorna un mailer amb la configuració SMTP pròpia del tenant si en té, o el global en cas contrari.
+func (m *SMTPMailer) ForTenant(ctx context.Context, tenantID string) *SMTPMailer {
+	if m == nil || m.resolver == nil || strings.TrimSpace(tenantID) == "" {
+		return m
+	}
+	override, ok := m.resolver(ctx, tenantID)
+	if !ok || strings.TrimSpace(override.Host) == "" {
+		return m
+	}
+	merged := m.cfg
+	merged.Host = override.Host
+	if override.Port > 0 {
+		merged.Port = override.Port
+	}
+	merged.User = override.User
+	merged.Pass = override.Pass
+	if strings.TrimSpace(override.From) != "" {
+		merged.From = override.From
+	}
+	return &SMTPMailer{
+		cfg:      merged,
+		sem:      m.sem,
+		wg:       m.wg,
+		resolver: m.resolver,
+	}
+}
+
+// ForTenantOrDefault resol el mailer específic del tenant si la implementació ho suporta.
+func ForTenantOrDefault[T any](ctx context.Context, base T, tenantID string) T {
+	if strings.TrimSpace(tenantID) == "" {
+		return base
+	}
+	if ta, ok := any(base).(interface {
+		ForTenant(context.Context, string) *SMTPMailer
+	}); ok {
+		if resolved, ok := any(ta.ForTenant(ctx, tenantID)).(T); ok {
+			return resolved
+		}
+	}
+	return base
+}
+
+// Shutdown espera que finalitzin els enviaments SMTP en curs fins que expiri ctx.
+func (m *SMTPMailer) Shutdown(ctx context.Context) {
+	done := make(chan struct{})
+	go func() {
+		m.wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-ctx.Done():
+	}
 }
 
 func (m *SMTPMailer) SendWelcome(to, name, lang, tempPassword, loginURL string) {
@@ -47,31 +130,110 @@ func (m *SMTPMailer) SendEmailChangeVerification(to, name, lang, verifyURL strin
 	m.sendAsync(to, subject, body)
 }
 
+func sanitizeHeader(v string) string {
+	return strings.NewReplacer("\r", "", "\n", "").Replace(strings.TrimSpace(v))
+}
+
+func maskEmail(email string) string {
+	parts := strings.SplitN(email, "@", 2)
+	if len(parts) != 2 || len(parts[0]) == 0 {
+		return "***"
+	}
+	if len(parts[0]) <= 2 {
+		return parts[0][:1] + "***@" + parts[1]
+	}
+	return parts[0][:2] + "***@" + parts[1]
+}
+
 func (m *SMTPMailer) sendAsync(to, subject, htmlBody string) {
+	cleanTo := sanitizeHeader(to)
+	cleanSubject := sanitizeHeader(subject)
+	cleanFrom := sanitizeHeader(m.cfg.From)
+
 	if m.cfg.DisableMail || m.cfg.Host == "" {
-		log.Printf("[MAILER DISABLED] to=%s subject=%q", to, subject)
+		log.Printf("[MAILER DISABLED] to=%s subject=%q", maskEmail(cleanTo), cleanSubject)
 		return
 	}
+	addrParsed, err := mail.ParseAddress(cleanTo)
+	if err != nil {
+		log.Printf("[MAILER ERROR] invalid recipient err=%v", err)
+		return
+	}
+	recipient := addrParsed.Address
+
+	select {
+	case m.sem <- struct{}{}:
+	default:
+		log.Printf("[MAILER DROPPED] queue saturated to=%s subject=%q", maskEmail(recipient), cleanSubject)
+		return
+	}
+
+	m.wg.Add(1)
 	go func() {
-		addr := fmt.Sprintf("%s:%d", m.cfg.Host, m.cfg.Port)
+		defer m.wg.Done()
+		defer func() { <-m.sem }()
+
+		encodedSubject := mime.QEncoding.Encode("utf-8", cleanSubject)
 		msg := strings.Join([]string{
-			fmt.Sprintf("From: %s", m.cfg.From),
-			fmt.Sprintf("To: %s", to),
-			fmt.Sprintf("Subject: %s", subject),
+			fmt.Sprintf("From: %s", cleanFrom),
+			fmt.Sprintf("To: %s", recipient),
+			fmt.Sprintf("Subject: %s", encodedSubject),
 			"MIME-Version: 1.0",
 			"Content-Type: text/html; charset=UTF-8",
 			"",
 			htmlBody,
 		}, "\r\n")
 
-		var auth smtp.Auth
-		if m.cfg.User != "" {
-			auth = smtp.PlainAuth("", m.cfg.User, m.cfg.Pass, m.cfg.Host)
-		}
-		if err := smtp.SendMail(addr, auth, m.cfg.From, []string{to}, []byte(msg)); err != nil {
-			log.Printf("[MAILER ERROR] to=%s subject=%q err=%v", to, subject, err)
+		if err := m.sendWithTimeout(cleanFrom, recipient, []byte(msg)); err != nil {
+			log.Printf("[MAILER ERROR] to=%s subject=%q err=%v", maskEmail(recipient), cleanSubject, err)
 		}
 	}()
+}
+
+func (m *SMTPMailer) sendWithTimeout(from, to string, msg []byte) error {
+	addr := net.JoinHostPort(m.cfg.Host, fmt.Sprintf("%d", m.cfg.Port))
+	dialer := &net.Dialer{Timeout: smtpDialTimeout}
+	conn, err := dialer.Dial("tcp", addr)
+	if err != nil {
+		return err
+	}
+	_ = conn.SetDeadline(time.Now().Add(smtpSessionTimeout))
+
+	client, err := smtp.NewClient(conn, m.cfg.Host)
+	if err != nil {
+		_ = conn.Close()
+		return err
+	}
+	defer func() { _ = client.Close() }()
+
+	if ok, _ := client.Extension("STARTTLS"); ok {
+		if err := client.StartTLS(&tls.Config{ServerName: m.cfg.Host, MinVersion: tls.VersionTLS12}); err != nil {
+			return err
+		}
+	}
+	if m.cfg.User != "" {
+		auth := smtp.PlainAuth("", m.cfg.User, m.cfg.Pass, m.cfg.Host)
+		if err := client.Auth(auth); err != nil {
+			return err
+		}
+	}
+	if err := client.Mail(from); err != nil {
+		return err
+	}
+	if err := client.Rcpt(to); err != nil {
+		return err
+	}
+	w, err := client.Data()
+	if err != nil {
+		return err
+	}
+	if _, err := w.Write(msg); err != nil {
+		return err
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	return client.Quit()
 }
 
 func buildWelcomeEmail(name, lang, tempPassword, loginURL string) (string, string) {

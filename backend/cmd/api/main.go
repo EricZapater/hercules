@@ -4,7 +4,6 @@ import (
 	"context"
 	"log"
 	"net/http"
-	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -42,11 +41,15 @@ func main() {
 		}
 	}
 
-	if err := db.RunMigrations(cfg.DatabaseURL); err != nil {
-		log.Fatalf("error aplicant migracions: %v", err)
+	if cfg.AutoMigrate {
+		if err := db.RunMigrations(cfg.DatabaseURL); err != nil {
+			log.Fatalf("error aplicant migracions: %v", err)
+		}
 	}
 
-	ctx := context.Background()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	pool, err := db.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		log.Fatalf("error connectant a PostgreSQL: %v", err)
@@ -77,6 +80,9 @@ func main() {
 
 	tenantRepo := tenant.NewPostgresRepository(pool)
 	tenantSvc := tenant.NewService(tenantRepo, storageSvc, mailSvc, cfg.FrontendURL)
+	tenantSvc.SetEncryptionKey(cfg.CertEncryptionKey)
+	storageSvc.SetQuotaTracker(tenantRepo)
+	mailSvc.SetTenantSMTPResolver(tenantSvc.GetTenantSMTPConfig)
 	tenantHandler := tenant.NewHandler(tenantSvc)
 
 	authRepo := auth.NewPostgresRepository(pool)
@@ -117,9 +123,14 @@ func main() {
 	if err := authSvc.EnsureBootstrapPlatformAdmin(ctx, cfg.BootstrapAdminEmail, cfg.BootstrapAdminPassword); err != nil {
 		log.Fatalf("error creant platform_admin inicial: %v", err)
 	}
+	if cfg.DummyData {
+		if err := db.SeedSandboxTenant(ctx, pool); err != nil {
+			log.Fatalf("error creant tenant sandbox (DUMMIE_DATA=true): %v", err)
+		}
+	}
 
 	router := gin.New()
-	if err := router.SetTrustedProxies([]string{"127.0.0.1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}); err != nil {
+	if err := router.SetTrustedProxies(cfg.TrustedProxies); err != nil {
 		log.Fatalf("error configurant trusted proxies: %v", err)
 	}
 	router.Use(gin.Logger(), gin.Recovery(), middleware.SecurityHeaders(cfg.AppEnv == "production"), middleware.CORS(cfg.AllowedOrigins))
@@ -153,7 +164,9 @@ func main() {
 	api := router.Group("/api")
 
 	loginRateLimit := middleware.RateLimit(30, time.Minute)
+	refreshRateLimit := middleware.RateLimit(60, time.Minute)
 	forgotRateLimit := middleware.RateLimit(15, time.Minute)
+	tokenRateLimit := middleware.RateLimit(15, time.Minute)
 	publicFormRateLimit := middleware.RateLimit(30, time.Minute)
 
 	// Rutes públiques
@@ -162,11 +175,11 @@ func main() {
 	api.POST("/public/tenants/:nom_web/forms/:slug/responses", publicFormRateLimit, authctx.OptionalAuth(cfg.JWTSecret, authSvc.CheckUserStatus), formHandler.SubmitPublicFormResponse)
 	api.GET("/public/tenants/:nom_web/forms/:slug/share", formHandler.GetPublicFormShareHTML)
 	api.POST("/auth/login", loginRateLimit, authHandler.Login)
-	api.POST("/auth/refresh", authHandler.Refresh)
+	api.POST("/auth/refresh", refreshRateLimit, authHandler.Refresh)
 	api.POST("/auth/logout", authHandler.Logout)
 	api.POST("/auth/forgot-password", forgotRateLimit, authHandler.ForgotPassword)
-	api.POST("/auth/reset-password", authHandler.ResetPassword)
-	api.POST("/auth/verify-email-change", authHandler.VerifyEmailChange)
+	api.POST("/auth/reset-password", tokenRateLimit, authHandler.ResetPassword)
+	api.POST("/auth/verify-email-change", tokenRateLimit, authHandler.VerifyEmailChange)
 
 	// Rutes autenticades permeses fins i tot amb must_change_password = true
 	authRequired := api.Group("")
@@ -486,13 +499,13 @@ func main() {
 		}
 	}()
 
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
+	<-ctx.Done()
+	stop()
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Printf("error aturant servidor HTTP: %v", err)
 	}
+	mailSvc.Shutdown(shutdownCtx)
 }

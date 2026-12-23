@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/csv"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 )
@@ -14,8 +15,15 @@ func sanitizeCSVCell(val string) string {
 		return ""
 	}
 	first := val[0]
-	if first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r' {
+	if first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r' || first == '\n' || first == '|' {
 		return "'" + val
+	}
+	trimmed := strings.TrimLeft(val, " \t\r\n")
+	if trimmed != "" {
+		tf := trimmed[0]
+		if tf == '=' || tf == '+' || tf == '-' || tf == '@' || tf == '|' {
+			return "'" + val
+		}
 	}
 	return val
 }
@@ -52,10 +60,20 @@ func formatAnswerForCSV(val any) string {
 // BuildResponsesCSV genera un fitxer CSV UTF-8 amb BOM, escapat RFC 4180 i protecció contra formula injection.
 func BuildResponsesCSV(questions []FormQuestion, responses []ResponseRecord, coachNames map[string]string) ([]byte, error) {
 	var buf bytes.Buffer
-	// BOM UTF-8 per a compatibilitat amb Excel.
-	buf.Write([]byte{0xEF, 0xBB, 0xBF})
+	if err := WriteResponsesCSV(&buf, questions, responses, coachNames); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
 
-	w := csv.NewWriter(&buf)
+// WriteResponsesCSV escriu el CSV en streaming cap a dst.
+func WriteResponsesCSV(dst io.Writer, questions []FormQuestion, responses []ResponseRecord, coachNames map[string]string) error {
+	// BOM UTF-8 per a compatibilitat amb Excel.
+	if _, err := dst.Write([]byte{0xEF, 0xBB, 0xBF}); err != nil {
+		return err
+	}
+
+	w := csv.NewWriter(dst)
 
 	headers := []string{
 		"data_enviament",
@@ -71,7 +89,7 @@ func BuildResponsesCSV(questions []FormQuestion, responses []ResponseRecord, coa
 		headers = append(headers, sanitizeCSVCell(q.Pregunta))
 	}
 	if err := w.Write(headers); err != nil {
-		return nil, err
+		return err
 	}
 
 	for _, r := range responses {
@@ -97,13 +115,10 @@ func BuildResponsesCSV(questions []FormQuestion, responses []ResponseRecord, coa
 			row = append(row, sanitizeCSVCell(formatAnswerForCSV(r.Answers[q.ID])))
 		}
 		if err := w.Write(row); err != nil {
-			return nil, err
+			return err
 		}
 	}
 
 	w.Flush()
-	if err := w.Error(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	return w.Error()
 }

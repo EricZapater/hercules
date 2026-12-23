@@ -1,46 +1,160 @@
 import { Box, CircularProgress } from '@mui/material'
-import { type ReactNode } from 'react'
+import { type ComponentType, lazy, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 
 import { AppShell } from '../components/AppShell'
-import { AcademyCatalogView } from '../modules/academy/views/AcademyCatalogView'
-import { AcademyLessonDetailView } from '../modules/academy/views/AcademyLessonDetailView'
-import { AcademyLessonEditorView } from '../modules/academy/views/AcademyLessonEditorView'
-import { AcademyLessonProgressView } from '../modules/academy/views/AcademyLessonProgressView'
-import { AcademyManageListView } from '../modules/academy/views/AcademyManageListView'
-import { ArticlesListView } from '../modules/articles/views/ArticlesListView'
-import { AthleteCreateView } from '../modules/athletes/views/AthleteCreateView'
-import { AthleteDetailView } from '../modules/athletes/views/AthleteDetailView'
-import { AthleteMyBillingProfileView } from '../modules/athletes/views/AthleteMyBillingProfileView'
-import { AthletesListView } from '../modules/athletes/views/AthletesListView'
+import { RouteErrorFallback } from '../components/ErrorBoundary'
 import { useAuthStore } from '../modules/auth/store'
-import { ActivitiesCatalogView } from '../modules/availability/views/ActivitiesCatalogView'
-import { AthleteTemplatesView } from '../modules/availability/views/AthleteTemplatesView'
-import { AthleteWeekCalendarView } from '../modules/availability/views/AthleteWeekCalendarView'
-import { CoachMatrixView } from '../modules/availability/views/CoachMatrixView'
-import { WeeksListView } from '../modules/availability/views/WeeksListView'
-import { ForceChangePasswordView } from '../modules/auth/views/ForceChangePasswordView'
-import { ForgotPasswordView } from '../modules/auth/views/ForgotPasswordView'
-import { LoginView } from '../modules/auth/views/LoginView'
-import { ProfileView } from '../modules/auth/views/ProfileView'
-import { ResetPasswordView } from '../modules/auth/views/ResetPasswordView'
-import { VerifyEmailChangeView } from '../modules/auth/views/VerifyEmailChangeView'
-import { AthleteMyInvoicesView } from '../modules/billing/views/AthleteMyInvoicesView'
-import { BillingClientsView } from '../modules/billing/views/BillingClientsView'
-import { BillingMonthlyGridView } from '../modules/billing/views/BillingMonthlyGridView'
-import { BillingSettingsView } from '../modules/billing/views/BillingSettingsView'
-import { InvoiceFormDetailView } from '../modules/billing/views/InvoiceFormDetailView'
-import { InvoicesListView } from '../modules/billing/views/InvoicesListView'
-import { ClubEventDetailView } from '../modules/club/views/ClubEventDetailView'
-import { ClubEventEditorView } from '../modules/club/views/ClubEventEditorView'
-import { ClubEventsListView } from '../modules/club/views/ClubEventsListView'
-import { FormBuilderView } from '../modules/forms/views/FormBuilderView'
-import { FormPublicView } from '../modules/forms/views/FormPublicView'
-import { FormResponsesView } from '../modules/forms/views/FormResponsesView'
-import { FormsListView } from '../modules/forms/views/FormsListView'
-import { TenantBrandingView } from '../modules/tenants/views/TenantBrandingView'
-import { TenantCoachesView } from '../modules/tenants/views/TenantCoachesView'
-import { TenantsListView } from '../modules/tenants/views/TenantsListView'
+
+function lazyNamed<T extends Record<string, unknown>, K extends keyof T>(
+  loader: () => Promise<T>,
+  key: K,
+) {
+  return lazy(async () => ({ default: (await loader())[key] as ComponentType }))
+}
+
+const AcademyCatalogView = lazyNamed(
+  () => import('../modules/academy/views/AcademyCatalogView'),
+  'AcademyCatalogView',
+)
+const AcademyLessonDetailView = lazyNamed(
+  () => import('../modules/academy/views/AcademyLessonDetailView'),
+  'AcademyLessonDetailView',
+)
+const AcademyLessonEditorView = lazyNamed(
+  () => import('../modules/academy/views/AcademyLessonEditorView'),
+  'AcademyLessonEditorView',
+)
+const AcademyLessonProgressView = lazyNamed(
+  () => import('../modules/academy/views/AcademyLessonProgressView'),
+  'AcademyLessonProgressView',
+)
+const AcademyManageListView = lazyNamed(
+  () => import('../modules/academy/views/AcademyManageListView'),
+  'AcademyManageListView',
+)
+const ArticlesListView = lazyNamed(
+  () => import('../modules/articles/views/ArticlesListView'),
+  'ArticlesListView',
+)
+const AthleteCreateView = lazyNamed(
+  () => import('../modules/athletes/views/AthleteCreateView'),
+  'AthleteCreateView',
+)
+const AthleteDetailView = lazyNamed(
+  () => import('../modules/athletes/views/AthleteDetailView'),
+  'AthleteDetailView',
+)
+const AthleteMyBillingProfileView = lazyNamed(
+  () => import('../modules/athletes/views/AthleteMyBillingProfileView'),
+  'AthleteMyBillingProfileView',
+)
+const AthletesListView = lazyNamed(
+  () => import('../modules/athletes/views/AthletesListView'),
+  'AthletesListView',
+)
+const ActivitiesCatalogView = lazyNamed(
+  () => import('../modules/availability/views/ActivitiesCatalogView'),
+  'ActivitiesCatalogView',
+)
+const AthleteTemplatesView = lazyNamed(
+  () => import('../modules/availability/views/AthleteTemplatesView'),
+  'AthleteTemplatesView',
+)
+const AthleteWeekCalendarView = lazyNamed(
+  () => import('../modules/availability/views/AthleteWeekCalendarView'),
+  'AthleteWeekCalendarView',
+)
+const CoachMatrixView = lazyNamed(
+  () => import('../modules/availability/views/CoachMatrixView'),
+  'CoachMatrixView',
+)
+const WeeksListView = lazyNamed(
+  () => import('../modules/availability/views/WeeksListView'),
+  'WeeksListView',
+)
+const ForceChangePasswordView = lazyNamed(
+  () => import('../modules/auth/views/ForceChangePasswordView'),
+  'ForceChangePasswordView',
+)
+const ForgotPasswordView = lazyNamed(
+  () => import('../modules/auth/views/ForgotPasswordView'),
+  'ForgotPasswordView',
+)
+const LoginView = lazyNamed(() => import('../modules/auth/views/LoginView'), 'LoginView')
+const ProfileView = lazyNamed(() => import('../modules/auth/views/ProfileView'), 'ProfileView')
+const ResetPasswordView = lazyNamed(
+  () => import('../modules/auth/views/ResetPasswordView'),
+  'ResetPasswordView',
+)
+const VerifyEmailChangeView = lazyNamed(
+  () => import('../modules/auth/views/VerifyEmailChangeView'),
+  'VerifyEmailChangeView',
+)
+const AthleteMyInvoicesView = lazyNamed(
+  () => import('../modules/billing/views/AthleteMyInvoicesView'),
+  'AthleteMyInvoicesView',
+)
+const BillingClientsView = lazyNamed(
+  () => import('../modules/billing/views/BillingClientsView'),
+  'BillingClientsView',
+)
+const BillingMonthlyGridView = lazyNamed(
+  () => import('../modules/billing/views/BillingMonthlyGridView'),
+  'BillingMonthlyGridView',
+)
+const BillingSettingsView = lazyNamed(
+  () => import('../modules/billing/views/BillingSettingsView'),
+  'BillingSettingsView',
+)
+const InvoiceFormDetailView = lazyNamed(
+  () => import('../modules/billing/views/InvoiceFormDetailView'),
+  'InvoiceFormDetailView',
+)
+const InvoicesListView = lazyNamed(
+  () => import('../modules/billing/views/InvoicesListView'),
+  'InvoicesListView',
+)
+const ClubEventDetailView = lazyNamed(
+  () => import('../modules/club/views/ClubEventDetailView'),
+  'ClubEventDetailView',
+)
+const ClubEventEditorView = lazyNamed(
+  () => import('../modules/club/views/ClubEventEditorView'),
+  'ClubEventEditorView',
+)
+const ClubEventsListView = lazyNamed(
+  () => import('../modules/club/views/ClubEventsListView'),
+  'ClubEventsListView',
+)
+const FormBuilderView = lazyNamed(
+  () => import('../modules/forms/views/FormBuilderView'),
+  'FormBuilderView',
+)
+const FormPublicView = lazyNamed(
+  () => import('../modules/forms/views/FormPublicView'),
+  'FormPublicView',
+)
+const FormResponsesView = lazyNamed(
+  () => import('../modules/forms/views/FormResponsesView'),
+  'FormResponsesView',
+)
+const FormsListView = lazyNamed(
+  () => import('../modules/forms/views/FormsListView'),
+  'FormsListView',
+)
+const TenantBrandingView = lazyNamed(
+  () => import('../modules/tenants/views/TenantBrandingView'),
+  'TenantBrandingView',
+)
+const TenantCoachesView = lazyNamed(
+  () => import('../modules/tenants/views/TenantCoachesView'),
+  'TenantCoachesView',
+)
+const TenantsListView = lazyNamed(
+  () => import('../modules/tenants/views/TenantsListView'),
+  'TenantsListView',
+)
 
 export function RequireAuthGuard({ children }: { children: ReactNode }) {
   const user = useAuthStore((s) => s.user)
@@ -131,14 +245,27 @@ export function HomeRedirect() {
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const router = createBrowserRouter([
-  { path: '/login', element: <LoginView /> },
-  { path: '/t/:nom_web/login', element: <LoginView /> },
-  { path: '/t/:nom_web/forms/:slug', element: <FormPublicView /> },
-  { path: '/forgot-password', element: <ForgotPasswordView /> },
-  { path: '/reset-password', element: <ResetPasswordView /> },
-  { path: '/verify-email-change', element: <VerifyEmailChangeView /> },
+  { path: '/login', element: <LoginView />, errorElement: <RouteErrorFallback /> },
+  { path: '/t/:nom_web/login', element: <LoginView />, errorElement: <RouteErrorFallback /> },
+  {
+    path: '/t/:nom_web/forms/:slug',
+    element: <FormPublicView />,
+    errorElement: <RouteErrorFallback />,
+  },
+  {
+    path: '/forgot-password',
+    element: <ForgotPasswordView />,
+    errorElement: <RouteErrorFallback />,
+  },
+  { path: '/reset-password', element: <ResetPasswordView />, errorElement: <RouteErrorFallback /> },
+  {
+    path: '/verify-email-change',
+    element: <VerifyEmailChangeView />,
+    errorElement: <RouteErrorFallback />,
+  },
   {
     path: '/force-change-password',
+    errorElement: <RouteErrorFallback />,
     element: (
       <RequireForceChangeGuard>
         <ForceChangePasswordView />
@@ -147,6 +274,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/',
+    errorElement: <RouteErrorFallback />,
     element: (
       <RequireAuthGuard>
         <AppShell />

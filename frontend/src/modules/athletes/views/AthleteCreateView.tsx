@@ -100,6 +100,8 @@ export function AthleteCreateView() {
         if (err.response?.status === 409 && apiErr?.code === 'EMAIL_TAKEN') {
           setErrorMsg(t('athletes.create.emailTaken'))
           setFieldErrors({ email: t('athletes.create.emailTaken') })
+        } else if (err.response?.status === 409 && apiErr?.code === 'ATHLETE_LIMIT_REACHED') {
+          setErrorMsg(t('tenants.form.athleteLimitReached'))
         } else if (err.response?.status === 400) {
           setErrorMsg(t('athletes.create.validationError'))
           setFieldErrors(apiErr?.fields ?? {})

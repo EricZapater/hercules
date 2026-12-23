@@ -925,6 +925,10 @@ func (s *Service) ConfirmLessonVideoUpload(ctx context.Context, actor authctx.Au
 		}
 		return LessonVideo{}, err
 	}
+	if sizeBytes > storage.MaxAcademyVideoSizeBytes {
+		_ = s.storage.DeleteObject(ctx, tok.R2Key)
+		return LessonVideo{}, storage.ErrFileTooLarge
+	}
 	titol := ""
 	if req.Titol != nil {
 		t := strings.TrimSpace(*req.Titol)

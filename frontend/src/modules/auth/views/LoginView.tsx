@@ -82,8 +82,14 @@ export function LoginView() {
         return
       }
       navigate(user.is_tenant_admin ? '/tenant/coaches' : '/profile', { replace: true })
-    } catch {
-      setError(t('auth.login.invalidCredentials'))
+    } catch (err) {
+      const axiosErr = err as { response?: { status?: number }; code?: string }
+      const status = axiosErr?.response?.status
+      if ((status !== undefined && status >= 500) || axiosErr?.code === 'ERR_NETWORK') {
+        setError(t('common.error'))
+      } else {
+        setError(t('auth.login.invalidCredentials'))
+      }
     } finally {
       setSubmitting(false)
     }
@@ -138,7 +144,8 @@ export function LoginView() {
           variant="outlined"
           sx={{
             p: 4,
-            borderTop: publicBranding ? `4px solid ${publicBranding.color_primari}` : undefined,
+            borderTop: publicBranding ? '4px solid' : undefined,
+            borderTopColor: publicBranding ? 'primary.main' : undefined,
           }}
         >
           <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2.5 }}>

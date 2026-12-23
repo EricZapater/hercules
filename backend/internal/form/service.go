@@ -140,22 +140,24 @@ func (s *Service) SubmitPublicForm(
 	optionalActor *authctx.AuthUser,
 	req SubmitPublicFormRequest,
 ) (SubmitPublicFormResponse, error) {
-	tenantInfo, err := s.tenants.GetActiveTenantByNomWeb(ctx, nomWeb)
-	if err != nil {
-		return SubmitPublicFormResponse{}, ErrNotFound
-	}
-	rec, err := s.repo.GetActiveFormBySlug(ctx, tenantInfo.TenantID, strings.TrimSpace(strings.ToLower(slug)))
-	if err != nil {
-		return SubmitPublicFormResponse{}, ErrNotFound
-	}
-
-	// Honeypot (Q5-B): si ve omplert, descartem silenciosament sense desar ni notificar.
+	// Honeypot (Q5-B): si ve omplert, descartem silenciosament sense tocar BD ni notificar.
 	if strings.TrimSpace(req.Website) != "" {
 		return SubmitPublicFormResponse{Submitted: true, ResponseID: nil}, nil
 	}
 
-	if !s.rateLimiter.Allow(rec.ID, clientIP) {
+	normSlug := strings.TrimSpace(strings.ToLower(slug))
+	rateKey := strings.TrimSpace(strings.ToLower(nomWeb)) + ":" + normSlug
+	if !s.rateLimiter.Allow(rateKey, clientIP) {
 		return SubmitPublicFormResponse{}, ErrRateLimitExceeded
+	}
+
+	tenantInfo, err := s.tenants.GetActiveTenantByNomWeb(ctx, nomWeb)
+	if err != nil {
+		return SubmitPublicFormResponse{}, ErrNotFound
+	}
+	rec, err := s.repo.GetActiveFormBySlug(ctx, tenantInfo.TenantID, normSlug)
+	if err != nil {
+		return SubmitPublicFormResponse{}, ErrNotFound
 	}
 
 	fields := make(map[string]string)
@@ -215,7 +217,7 @@ func (s *Service) SubmitPublicForm(
 			fullName := strings.TrimSpace(nom + " " + cognoms)
 			respURL := fmt.Sprintf("%s/forms/%s/responses", s.frontendURL, rec.ID)
 			for _, c := range coaches {
-				s.mailer.SendFormResponseNotification(c.Email, c.Nom, c.Idioma, rec.Titol, fullName, email, respURL)
+				mailer.ForTenantOrDefault(ctx, s.mailer, tenantInfo.TenantID).SendFormResponseNotification(c.Email, c.Nom, c.Idioma, rec.Titol, fullName, email, respURL)
 			}
 		}
 	}
@@ -841,6 +843,10 @@ func normalizeAndValidateQuestions(inputs []FormQuestionInput, keepID bool) ([]F
 		fields["questions"] = "At least one question is required"
 		return nil, fields
 	}
+	if len(inputs) > 100 {
+		fields["questions"] = "At most 100 questions are allowed"
+		return nil, fields
+	}
 
 	out := make([]FormQuestion, 0, len(inputs))
 	for i, in := range inputs {
@@ -868,6 +874,8 @@ func normalizeAndValidateQuestions(inputs []FormQuestionInput, keepID bool) ([]F
 			}
 			if len(opts) == 0 {
 				fields[prefix+".opcions"] = "At least one option is required for select/multiselect"
+			} else if len(opts) > 100 {
+				fields[prefix+".opcions"] = "At most 100 options are allowed"
 			}
 		} else if len(in.Opcions) > 0 {
 			// Netejar opcions buides; si n'hi ha de no buides en un tipus sense opcions, retornar 400.
@@ -966,6 +974,14 @@ func validateAnswers(questions []FormQuestion, inputs []FormAnswerInput) (map[st
 				}
 				continue
 			}
+			maxLen := 500
+			if q.Tipus == QuestionTypeTextarea {
+				maxLen = 5000
+			}
+			if len([]rune(s)) > maxLen {
+				fields[fieldKey] = fmt.Sprintf("Must be at most %d characters", maxLen)
+				continue
+			}
 			out[q.ID] = s
 
 		case QuestionTypeNumber:
@@ -1018,6 +1034,14 @@ func validateAnswers(questions []FormQuestion, inputs []FormAnswerInput) (map[st
 			}
 			if !slices.Contains(q.Opcions, s) {
 				fields[fieldKey] = "Invalid option"
+				continue
+			}
+			maxLen := 500
+			if q.Tipus == QuestionTypeTextarea {
+				maxLen = 5000
+			}
+			if len([]rune(s)) > maxLen {
+				fields[fieldKey] = fmt.Sprintf("Must be at most %d characters", maxLen)
 				continue
 			}
 			out[q.ID] = s

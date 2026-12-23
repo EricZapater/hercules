@@ -23,9 +23,13 @@ const (
 	RefreshTokenDuration    = 7 * 24 * time.Hour
 	OneTimeTokenDuration    = 60 * time.Minute
 	EmailChangeExpiryMin    = 60
+	MaxPasswordBytes        = 72
 	GenericForgotMsg        = "If an active account exists for this email, a password reset link has been sent."
 	InvalidCredentialsError = "Invalid email or password"
 )
+
+// dummyBcryptHash s'utilitza per igualar el temps de resposta quan l'email no existeix (anti-enumeració).
+var dummyBcryptHash = []byte("$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy")
 
 var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
@@ -92,8 +96,8 @@ func (s *Service) EnsureBootstrapPlatformAdmin(ctx context.Context, email, passw
 	if count > 0 {
 		return nil
 	}
-	if !isValidEmail(email) || len(password) < 8 {
-		return errors.New("bootstrap admin email must be valid and password at least 8 characters")
+	if !isValidEmail(email) || len(password) < 8 || len([]byte(password)) > MaxPasswordBytes {
+		return errors.New("bootstrap admin email must be valid and password between 8 and 72 bytes")
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
@@ -102,29 +106,9 @@ func (s *Service) EnsureBootstrapPlatformAdmin(ctx context.Context, email, passw
 	return s.repo.CreatePlatformAdmin(ctx, email, string(hash))
 }
 
-// CheckUserStatus implementa authctx.StatusChecker per validar en temps real usuari i tenant.
+// CheckUserStatus implementa authctx.StatusChecker per validar en temps real usuari i tenant en una sola query.
 func (s *Service) CheckUserStatus(ctx context.Context, userID string) (authctx.UserStatus, error) {
-	u, err := s.repo.GetUserByID(ctx, userID)
-	if err != nil {
-		return authctx.UserStatus{}, err
-	}
-	tenantActive := true
-	if u.TenantID != nil {
-		tb, err := s.tenants.GetBrandingAndStatus(ctx, *u.TenantID)
-		if err != nil {
-			tenantActive = false
-		} else {
-			tenantActive = tb.Actiu
-		}
-	}
-	return authctx.UserStatus{
-		Active:             u.Actiu,
-		TenantActive:       tenantActive,
-		Role:               u.Role,
-		IsTenantAdmin:      u.IsTenantAdmin,
-		TenantID:           u.TenantID,
-		MustChangePassword: u.MustChangePassword,
-	}, nil
+	return s.repo.GetUserAuthStatus(ctx, userID)
 }
 
 func (s *Service) Login(ctx context.Context, req LoginRequest) (AuthSessionResponse, string, error) {
@@ -138,6 +122,7 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (AuthSessionRespo
 
 	u, err := s.repo.GetUserByEmail(ctx, email)
 	if err != nil {
+		_ = bcrypt.CompareHashAndPassword(dummyBcryptHash, []byte(req.Password))
 		return AuthSessionResponse{}, "", ErrInvalidCredentials
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.Password)); err != nil {
@@ -167,14 +152,17 @@ func (s *Service) Refresh(ctx context.Context, rawRefreshToken string) (AuthSess
 
 	now := s.now()
 	oldHash := hashToken(rawRefreshToken)
-	rec, err := s.repo.GetRefreshToken(ctx, oldHash)
-	if err != nil || rec.RevokedAt != nil || !rec.ExpiresAt.After(now) {
+	userID, reused, err := s.repo.ConsumeRefreshToken(ctx, oldHash, now)
+	if err != nil {
+		if reused && userID != "" {
+			// Detecció de reutilització d'un refresh token ja revocat: revocar totes les sessions de l'usuari.
+			_ = s.repo.RevokeAllUserRefreshTokens(ctx, userID, now)
+		}
 		return AuthSessionResponse{}, "", ErrInvalidCredentials
 	}
 
-	u, err := s.repo.GetUserByID(ctx, rec.UserID)
+	u, err := s.repo.GetUserByID(ctx, userID)
 	if err != nil || !u.Actiu {
-		_ = s.repo.RevokeRefreshToken(ctx, oldHash, now)
 		return AuthSessionResponse{}, "", ErrInvalidCredentials
 	}
 
@@ -182,15 +170,10 @@ func (s *Service) Refresh(ctx context.Context, rawRefreshToken string) (AuthSess
 	if u.TenantID != nil {
 		tb, err := s.tenants.GetBrandingAndStatus(ctx, *u.TenantID)
 		if err != nil || !tb.Actiu {
-			_ = s.repo.RevokeRefreshToken(ctx, oldHash, now)
 			return AuthSessionResponse{}, "", ErrInvalidCredentials
 		}
 		b := tb.Branding
 		branding = &b
-	}
-
-	if err := s.repo.RevokeRefreshToken(ctx, oldHash, now); err != nil {
-		return AuthSessionResponse{}, "", err
 	}
 
 	return s.issueSession(ctx, u, branding)
@@ -237,10 +220,10 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, req UpdatePr
 }
 
 func (s *Service) ChangePassword(ctx context.Context, userID string, req ChangePasswordRequest) error {
-	if req.CurrentPassword == "" || len(req.NewPassword) < 8 || len(req.NewPassword) > 128 {
+	if req.CurrentPassword == "" || len(req.NewPassword) < 8 || len([]byte(req.NewPassword)) > MaxPasswordBytes {
 		return &ValidationError{
-			Message: "Current password is required and new password must be 8 to 128 characters",
-			Fields:  map[string]string{"new_password": "Must be between 8 and 128 characters"},
+			Message: "Current password is required and new password must be 8 to 72 bytes",
+			Fields:  map[string]string{"new_password": "Must be between 8 and 72 bytes"},
 		}
 	}
 
@@ -298,37 +281,31 @@ func (s *Service) ForgotPassword(ctx context.Context, req ForgotPasswordRequest)
 	}
 	if s.mailer != nil {
 		resetURL := fmt.Sprintf("%s/reset-password?token=%s", s.frontendURL, rawToken)
-		s.mailer.SendPasswordReset(u.Email, u.Nom, u.Idioma, resetURL)
+		tid := ""
+		if u.TenantID != nil {
+			tid = *u.TenantID
+		}
+		mailer.ForTenantOrDefault(ctx, s.mailer, tid).SendPasswordReset(u.Email, u.Nom, u.Idioma, resetURL)
 	}
 	return nil
 }
 
 func (s *Service) ResetPassword(ctx context.Context, req ResetPasswordRequest) error {
-	if len(req.Token) < 16 || len(req.NewPassword) < 8 || len(req.NewPassword) > 128 {
+	if len(req.Token) < 16 || len(req.NewPassword) < 8 || len([]byte(req.NewPassword)) > MaxPasswordBytes {
 		return &ValidationError{
-			Message: "Valid token and password (8 to 128 characters) are required",
-			Fields:  map[string]string{"new_password": "Must be between 8 and 128 characters"},
+			Message: "Valid token and password (8 to 72 bytes) are required",
+			Fields:  map[string]string{"new_password": "Must be between 8 and 72 bytes"},
 		}
 	}
 
 	now := s.now()
 	tHash := hashToken(req.Token)
-	rec, err := s.repo.GetPasswordResetToken(ctx, tHash)
-	if err != nil || rec.UsedAt != nil || !rec.ExpiresAt.After(now) {
-		return ErrInvalidToken
-	}
-
 	newHash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
 	if err != nil {
 		return err
 	}
-	if err := s.repo.UpdatePassword(ctx, rec.UserID, string(newHash)); err != nil {
-		return err
-	}
-	if err := s.repo.MarkPasswordResetTokenUsed(ctx, tHash, now); err != nil {
-		return err
-	}
-	return s.repo.RevokeAllUserRefreshTokens(ctx, rec.UserID, now)
+	_, err = s.repo.CompletePasswordReset(ctx, tHash, string(newHash), now)
+	return err
 }
 
 func (s *Service) AssistedPasswordReset(ctx context.Context, actor authctx.AuthUser, targetUserID string) error {
@@ -370,7 +347,7 @@ func (s *Service) AssistedPasswordReset(ctx context.Context, actor authctx.AuthU
 	}
 	if s.mailer != nil {
 		resetURL := fmt.Sprintf("%s/reset-password?token=%s", s.frontendURL, rawToken)
-		s.mailer.SendPasswordReset(target.Email, target.Nom, target.Idioma, resetURL)
+		mailer.ForTenantOrDefault(ctx, s.mailer, *actor.TenantID).SendPasswordReset(target.Email, target.Nom, target.Idioma, resetURL)
 	}
 	return nil
 }
@@ -415,7 +392,11 @@ func (s *Service) RequestEmailChange(ctx context.Context, userID string, req Req
 	}
 	if s.mailer != nil {
 		verifyURL := fmt.Sprintf("%s/verify-email-change?token=%s", s.frontendURL, rawToken)
-		s.mailer.SendEmailChangeVerification(newEmail, u.Nom, u.Idioma, verifyURL)
+		tid := ""
+		if u.TenantID != nil {
+			tid = *u.TenantID
+		}
+		mailer.ForTenantOrDefault(ctx, s.mailer, tid).SendEmailChangeVerification(newEmail, u.Nom, u.Idioma, verifyURL)
 	}
 
 	return RequestEmailChangeResponse{

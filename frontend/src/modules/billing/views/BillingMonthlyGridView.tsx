@@ -21,7 +21,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -57,25 +57,41 @@ export function BillingMonthlyGridView() {
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<MonthlyBillingGenerateResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const fetchSeqRef = useRef(0)
+
+  useEffect(() => {
+    let active = true
+    billingApi
+      .listSeries({ tipus: 'ordinaria', activa: true })
+      .then((sRes) => {
+        if (!active) return
+        setSeriesList(sRes.items)
+        setSerieId((prev) => prev || sRes.items[0]?.id || '')
+      })
+      .catch(() => {
+        if (active) setError(t('common.error'))
+      })
+    return () => {
+      active = false
+    }
+  }, [t])
 
   const loadGrid = useCallback(async () => {
+    if (!/^\d{4}-\d{2}$/.test(periode)) return
+    const seq = ++fetchSeqRef.current
     setLoading(true)
     setError(null)
     try {
-      const [g, sRes] = await Promise.all([
-        billingApi.getMonthlyGrid(periode),
-        billingApi.listSeries({ tipus: 'ordinaria', activa: true }),
-      ])
+      const g = await billingApi.getMonthlyGrid(periode)
+      if (seq !== fetchSeqRef.current) return
       setGrid(g)
-      setSeriesList(sRes.items)
-      if (!serieId && sRes.items.length > 0) setSerieId(sRes.items[0].id)
       setSelected(g.items.filter((i) => i.fiscal_complete).map((i) => i.athlete_id))
     } catch {
-      setError(t('common.error'))
+      if (seq === fetchSeqRef.current) setError(t('common.error'))
     } finally {
-      setLoading(false)
+      if (seq === fetchSeqRef.current) setLoading(false)
     }
-  }, [periode, serieId, t])
+  }, [periode, t])
 
   useEffect(() => {
     void loadGrid()
@@ -115,10 +131,15 @@ export function BillingMonthlyGridView() {
     }
   }
 
-  const selectedTotal =
-    grid?.items
-      .filter((i) => selected.includes(i.athlete_id))
-      .reduce((acc, item) => acc + item.total, 0) ?? 0
+  const selectedSet = useMemo(() => new Set(selected), [selected])
+
+  const selectedTotal = useMemo(
+    () =>
+      grid?.items
+        .filter((i) => selectedSet.has(i.athlete_id))
+        .reduce((acc, item) => acc + item.total, 0) ?? 0,
+    [grid, selectedSet],
+  )
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>

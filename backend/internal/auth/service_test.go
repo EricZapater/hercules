@@ -82,6 +82,20 @@ func (r *memAuthRepo) GetUserByID(_ context.Context, userID string) (UserRecord,
 	}
 	return u, nil
 }
+func (r *memAuthRepo) GetUserAuthStatus(_ context.Context, userID string) (authctx.UserStatus, error) {
+	u, ok := r.users[userID]
+	if !ok {
+		return authctx.UserStatus{}, ErrNotFound
+	}
+	return authctx.UserStatus{
+		Active:             u.Actiu,
+		TenantActive:       true,
+		Role:               u.Role,
+		IsTenantAdmin:      u.IsTenantAdmin,
+		TenantID:           u.TenantID,
+		MustChangePassword: u.MustChangePassword,
+	}, nil
+}
 func (r *memAuthRepo) GetUserByIDInTenant(_ context.Context, tenantID, userID string) (UserRecord, error) {
 	u, ok := r.users[userID]
 	if !ok || u.TenantID == nil || *u.TenantID != tenantID {
@@ -132,6 +146,21 @@ func (r *memAuthRepo) GetRefreshToken(_ context.Context, tokenHash string) (Refr
 	}
 	return rec, nil
 }
+func (r *memAuthRepo) ConsumeRefreshToken(_ context.Context, tokenHash string, now time.Time) (string, bool, error) {
+	rec, ok := r.refresh[tokenHash]
+	if !ok {
+		return "", false, ErrNotFound
+	}
+	if rec.RevokedAt != nil {
+		return rec.UserID, true, ErrNotFound
+	}
+	if !rec.ExpiresAt.After(now) {
+		return "", false, ErrNotFound
+	}
+	rec.RevokedAt = &now
+	r.refresh[tokenHash] = rec
+	return rec.UserID, false, nil
+}
 func (r *memAuthRepo) RevokeRefreshToken(_ context.Context, tokenHash string, now time.Time) error {
 	if rec, ok := r.refresh[tokenHash]; ok {
 		rec.RevokedAt = &now
@@ -166,6 +195,28 @@ func (r *memAuthRepo) MarkPasswordResetTokenUsed(_ context.Context, tokenHash st
 	}
 	return nil
 }
+func (r *memAuthRepo) CompletePasswordReset(_ context.Context, tokenHash, newPasswordHash string, now time.Time) (string, error) {
+	rec, ok := r.resets[tokenHash]
+	if !ok || rec.UsedAt != nil || !rec.ExpiresAt.After(now) {
+		return "", ErrInvalidToken
+	}
+	rec.UsedAt = &now
+	r.resets[tokenHash] = rec
+	u, ok := r.users[rec.UserID]
+	if !ok {
+		return "", ErrNotFound
+	}
+	u.PasswordHash = newPasswordHash
+	u.MustChangePassword = false
+	r.users[rec.UserID] = u
+	for k, rt := range r.refresh {
+		if rt.UserID == rec.UserID && rt.RevokedAt == nil {
+			rt.RevokedAt = &now
+			r.refresh[k] = rt
+		}
+	}
+	return rec.UserID, nil
+}
 func (r *memAuthRepo) StoreEmailChangeToken(_ context.Context, userID, newEmail, tokenHash string, expiresAt time.Time) error {
 	r.emails[tokenHash] = EmailChangeTokenRecord{UserID: userID, NewEmail: newEmail, TokenHash: tokenHash, ExpiresAt: expiresAt}
 	return nil
@@ -178,12 +229,15 @@ func (r *memAuthRepo) GetEmailChangeToken(_ context.Context, tokenHash string) (
 	return rec, nil
 }
 func (r *memAuthRepo) CompleteEmailChange(_ context.Context, tokenHash, userID, newEmail string, now time.Time) error {
+	rec, ok := r.emails[tokenHash]
+	if !ok || rec.UsedAt != nil || !rec.ExpiresAt.After(now) {
+		return ErrInvalidToken
+	}
+	rec.UsedAt = &now
+	r.emails[tokenHash] = rec
 	u := r.users[userID]
 	u.Email = newEmail
 	r.users[userID] = u
-	rec := r.emails[tokenHash]
-	rec.UsedAt = &now
-	r.emails[tokenHash] = rec
 	return nil
 }
 

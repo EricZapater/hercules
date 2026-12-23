@@ -244,7 +244,17 @@ export interface components {
             idioma_defecte: components["schemas"]["Language"];
             actiu: boolean;
             coaches_count: number;
+            active_athletes_count?: number;
             users_count: number;
+            max_active_athletes?: number | null;
+            max_coaches?: number | null;
+            max_storage_mb?: number | null;
+            storage_used_bytes?: number;
+            smtp_host?: string;
+            smtp_port?: number;
+            smtp_user?: string;
+            smtp_from?: string;
+            smtp_pass_configured?: boolean;
             /** Format: date-time */
             created_at: string;
         };
@@ -272,6 +282,15 @@ export interface components {
             /** @default #0d9488 */
             color_secundari: components["schemas"]["HexColor"];
             initial_admin: components["schemas"]["InitialTenantAdminInput"];
+            max_active_athletes?: number | null;
+            max_coaches?: number | null;
+            max_storage_mb?: number | null;
+            smtp_host?: string;
+            /** @default 587 */
+            smtp_port: number;
+            smtp_user?: string;
+            smtp_pass?: string;
+            smtp_from?: string;
         };
         TenantCoach: {
             /** Format: uuid */
@@ -294,6 +313,18 @@ export interface components {
             nom_comercial?: string;
             nom_web?: components["schemas"]["NomWeb"];
             idioma_defecte?: components["schemas"]["Language"];
+            max_active_athletes?: number | null;
+            max_coaches?: number | null;
+            max_storage_mb?: number | null;
+            clear_max_active_athletes?: boolean;
+            clear_max_coaches?: boolean;
+            clear_max_storage_mb?: boolean;
+            smtp_host?: string;
+            smtp_port?: number;
+            smtp_user?: string;
+            smtp_pass?: string;
+            clear_smtp_pass?: boolean;
+            smtp_from?: string;
         };
         UpdateTenantStatusRequest: {
             actiu: boolean;

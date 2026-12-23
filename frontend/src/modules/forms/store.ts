@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+import { registerStoreReset } from '../../store/resetRegistry'
+
 import {
   formsApi,
   type FormCoachOption,
@@ -159,3 +161,5 @@ export const useFormsStore = create<FormsState>((set, get) => ({
     }
   },
 }))
+
+registerStoreReset(() => useFormsStore.setState(useFormsStore.getInitialState(), true))

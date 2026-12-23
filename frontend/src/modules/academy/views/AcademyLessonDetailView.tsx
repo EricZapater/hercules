@@ -80,17 +80,19 @@ export function AcademyLessonDetailView() {
   }
 
   const handleToggleChecklist = async (itemId: string, completed: boolean) => {
-    if (!lessonId || !athleteLesson) return
+    if (!lessonId || !useAcademyStore.getState().athleteLesson) return
     setActionError(null)
     try {
       const res = await academyApi.setAthleteChecklistItem(lessonId, itemId, completed)
+      const latest = useAcademyStore.getState().athleteLesson
+      if (!latest) return
       setAthleteLesson({
-        ...athleteLesson,
-        checklist_items: athleteLesson.checklist_items.map((it) =>
+        ...latest,
+        checklist_items: latest.checklist_items.map((it) =>
           it.id === itemId ? { ...it, completed: res.completed } : it,
         ),
         progress: {
-          ...athleteLesson.progress,
+          ...latest.progress,
           checklist_completed_count: res.checklist_completed_count,
           checklist_total_count: res.checklist_total_count,
         },
@@ -267,6 +269,7 @@ export function AcademyLessonDetailView() {
                             component="iframe"
                             src={v.embed_url ?? v.playback_url}
                             title={v.titol}
+                            sandbox="allow-scripts allow-same-origin allow-presentation"
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             allowFullScreen
                             sx={{

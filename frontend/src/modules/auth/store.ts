@@ -2,6 +2,7 @@ import { create } from 'zustand'
 
 import { setAuthExpiredHandler, setAuthToken } from '../../api/client'
 import { setAppLanguage } from '../../i18n'
+import { resetAllDomainStores } from '../../store/resetRegistry'
 import { authApi, type AuthUser, type LoginRequest, type TenantPublicBranding } from './api'
 
 interface AuthState {
@@ -19,9 +20,12 @@ interface AuthState {
   clearSession: () => void
 }
 
+let initPromise: Promise<void> | null = null
+
 export const useAuthStore = create<AuthState>((set, get) => {
   setAuthExpiredHandler(() => {
     setAuthToken(null)
+    resetAllDomainStores()
     set({ user: null, isInitialized: true })
   })
 
@@ -33,16 +37,22 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     initialize: async () => {
       if (get().isInitialized) return
-      set({ isLoading: true })
-      try {
-        const session = await authApi.refresh()
-        setAuthToken(session.access_token)
-        setAppLanguage(session.user.idioma)
-        set({ user: session.user, isInitialized: true, isLoading: false })
-      } catch {
-        setAuthToken(null)
-        set({ user: null, isInitialized: true, isLoading: false })
-      }
+      if (initPromise) return initPromise
+      initPromise = (async () => {
+        set({ isLoading: true })
+        try {
+          const session = await authApi.refresh()
+          setAuthToken(session.access_token)
+          setAppLanguage(session.user.idioma)
+          set({ user: session.user, isInitialized: true, isLoading: false })
+        } catch {
+          setAuthToken(null)
+          set({ user: null, isInitialized: true, isLoading: false })
+        } finally {
+          initPromise = null
+        }
+      })()
+      return initPromise
     },
 
     login: async (payload: LoginRequest) => {
@@ -64,6 +74,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         await authApi.logout()
       } finally {
         setAuthToken(null)
+        resetAllDomainStores()
         set({ user: null })
       }
     },
@@ -94,6 +105,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     clearSession: () => {
       setAuthToken(null)
+      resetAllDomainStores()
       set({ user: null })
     },
   }

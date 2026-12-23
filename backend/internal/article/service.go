@@ -186,7 +186,7 @@ func validateAndNormalize(req ArticleInput) (SaveParams, error) {
 	var codi *string
 	if req.Codi != nil {
 		trimmed := strings.TrimSpace(*req.Codi)
-		if len(trimmed) > 50 {
+		if len([]rune(trimmed)) > 50 {
 			fields["codi"] = "Maximum 50 characters"
 		} else if trimmed != "" {
 			codi = &trimmed
@@ -194,12 +194,12 @@ func validateAndNormalize(req ArticleInput) (SaveParams, error) {
 	}
 
 	nom := strings.TrimSpace(req.Nom)
-	if nom == "" || len(nom) > 150 {
+	if nom == "" || len([]rune(nom)) > 150 {
 		fields["nom"] = "Must be between 1 and 150 characters"
 	}
 
 	descripcio := strings.TrimSpace(req.Descripcio)
-	if len(descripcio) > 1000 {
+	if len([]rune(descripcio)) > 1000 {
 		fields["descripcio"] = "Maximum 1000 characters"
 	}
 
@@ -239,15 +239,15 @@ func validateAndNormalize(req ArticleInput) (SaveParams, error) {
 	if !hasBase && !hasPVP {
 		fields["preu_base"] = "Either preu_base or preu_pvp is required"
 	} else if hasBase {
-		if *req.PreuBase < 0 || math.IsNaN(*req.PreuBase) || math.IsInf(*req.PreuBase, 0) {
-			fields["preu_base"] = "Must be >= 0"
+		if *req.PreuBase < 0 || *req.PreuBase > 9999999.99 || math.IsNaN(*req.PreuBase) || math.IsInf(*req.PreuBase, 0) {
+			fields["preu_base"] = "Must be between 0 and 9999999.99"
 		} else {
 			base = round2(*req.PreuBase)
 			pvp = round2(base * (1 + iva/100))
 		}
 	} else {
-		if *req.PreuPVP < 0 || math.IsNaN(*req.PreuPVP) || math.IsInf(*req.PreuPVP, 0) {
-			fields["preu_pvp"] = "Must be >= 0"
+		if *req.PreuPVP < 0 || *req.PreuPVP > 9999999.99 || math.IsNaN(*req.PreuPVP) || math.IsInf(*req.PreuPVP, 0) {
+			fields["preu_pvp"] = "Must be between 0 and 9999999.99"
 		} else {
 			pvpInput := round2(*req.PreuPVP)
 			base = round2(pvpInput / (1 + iva/100))

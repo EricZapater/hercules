@@ -282,20 +282,35 @@ func (r *PostgresRepository) UpdateTax(ctx context.Context, tenantID, taxID stri
 }
 
 func (r *PostgresRepository) UpdateTaxStatus(ctx context.Context, tenantID, taxID string, actiu bool) (BillingTax, error) {
-	current, err := r.GetTaxByID(ctx, tenantID, taxID)
+	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return BillingTax{}, err
 	}
-	if !actiu && current.PerDefecte {
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var perDefecte bool
+	err = tx.QueryRow(ctx, `
+		SELECT per_defecte FROM billing_taxes WHERE tenant_id = $1 AND id = $2 FOR UPDATE
+	`, tenantID, taxID).Scan(&perDefecte)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return BillingTax{}, ErrNotFound
+	}
+	if err != nil {
+		return BillingTax{}, err
+	}
+	if !actiu && perDefecte {
 		return BillingTax{}, ErrDefaultTaxRequired
 	}
-	_, err = r.pool.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		UPDATE billing_taxes SET actiu = $3, updated_at = now() WHERE tenant_id = $1 AND id = $2
 	`, tenantID, taxID, actiu)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return BillingTax{}, ErrTaxNameTaken
 		}
+		return BillingTax{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return BillingTax{}, err
 	}
 	return r.GetTaxByID(ctx, tenantID, taxID)
@@ -375,20 +390,44 @@ func (r *PostgresRepository) CreateSeries(ctx context.Context, tenantID string, 
 }
 
 func (r *PostgresRepository) UpdateSeries(ctx context.Context, tenantID, seriesID string, in BillingSeriesInput) (BillingSeries, error) {
-	current, err := r.GetSeriesByID(ctx, tenantID, seriesID)
+	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return BillingSeries{}, err
 	}
-	ultim := current.UltimNumero
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var curTipus, curPrefix string
+	var curAny, curUltim int
+	err = tx.QueryRow(ctx, `
+		SELECT tipus, any_fiscal, prefix, ultim_numero
+		FROM billing_series
+		WHERE tenant_id = $1 AND id = $2
+		FOR UPDATE
+	`, tenantID, seriesID).Scan(&curTipus, &curAny, &curPrefix, &curUltim)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return BillingSeries{}, ErrNotFound
+	}
+	if err != nil {
+		return BillingSeries{}, err
+	}
+
+	var hasIssued bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM invoices WHERE tenant_id = $1 AND serie_id = $2 AND estat = 'emesa')
+	`, tenantID, seriesID).Scan(&hasIssued); err != nil {
+		return BillingSeries{}, err
+	}
+
+	ultim := curUltim
 	if in.UltimNumero != nil {
 		ultim = *in.UltimNumero
 	}
-	if current.HasIssuedInvoices {
-		if in.Tipus != current.Tipus || in.AnyFiscal != current.AnyFiscal || in.Prefix != current.Prefix || ultim != current.UltimNumero {
+	if hasIssued {
+		if in.Tipus != curTipus || in.AnyFiscal != curAny || in.Prefix != curPrefix || ultim != curUltim {
 			return BillingSeries{}, ErrSeriesInUse
 		}
 	}
-	_, err = r.pool.Exec(ctx, `
+	_, err = tx.Exec(ctx, `
 		UPDATE billing_series
 		SET codi = $3, descripcio = $4, tipus = $5, any_fiscal = $6, prefix = $7, ultim_numero = $8, updated_at = now()
 		WHERE tenant_id = $1 AND id = $2
@@ -397,6 +436,9 @@ func (r *PostgresRepository) UpdateSeries(ctx context.Context, tenantID, seriesI
 		if isUniqueViolation(err) {
 			return BillingSeries{}, ErrSeriesCodeTaken
 		}
+		return BillingSeries{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return BillingSeries{}, err
 	}
 	return r.GetSeriesByID(ctx, tenantID, seriesID)
@@ -641,7 +683,7 @@ func (r *PostgresRepository) listInvoicesScoped(ctx context.Context, tenantID st
 		  AND ($8::uuid IS NULL OR i.client_id = $8)
 		  AND ($9::date IS NULL OR i.data_emissio >= $9::date)
 		  AND ($10::date IS NULL OR i.data_emissio <= $10::date)
-		  AND ($11::int IS NULL OR EXTRACT(YEAR FROM i.data_emissio)::int = $11)
+		  AND ($11::int IS NULL OR (i.data_emissio >= make_date($11, 1, 1) AND i.data_emissio < make_date($11 + 1, 1, 1)))
 	`, tenantID, athleteID, pattern, f.Estat, f.TipusFactura, f.EstatCobrament, f.SerieID, f.ClientID, f.From, f.To, f.Year).Scan(&total)
 	if err != nil {
 		return nil, 0, err
@@ -670,7 +712,7 @@ func (r *PostgresRepository) listInvoicesScoped(ctx context.Context, tenantID st
 		  AND ($8::uuid IS NULL OR i.client_id = $8)
 		  AND ($9::date IS NULL OR i.data_emissio >= $9::date)
 		  AND ($10::date IS NULL OR i.data_emissio <= $10::date)
-		  AND ($11::int IS NULL OR EXTRACT(YEAR FROM i.data_emissio)::int = $11)
+		  AND ($11::int IS NULL OR (i.data_emissio >= make_date($11, 1, 1) AND i.data_emissio < make_date($11 + 1, 1, 1)))
 		ORDER BY i.data_emissio DESC, i.created_at DESC, i.id DESC
 		LIMIT $12 OFFSET $13
 	`, tenantID, athleteID, pattern, f.Estat, f.TipusFactura, f.EstatCobrament, f.SerieID, f.ClientID, f.From, f.To, f.Year, f.PageSize, offset)
@@ -959,11 +1001,15 @@ func (r *PostgresRepository) IssueInvoice(ctx context.Context, tenantID, invoice
 	// Bloqueig seqüencial atòmic sobre la sèrie (Q3: 5 dígits)
 	var prefix string
 	var ultim int
+	var activa bool
 	err = tx.QueryRow(ctx, `
-		SELECT prefix, ultim_numero FROM billing_series WHERE tenant_id = $1 AND id = $2 FOR UPDATE
-	`, tenantID, serieID).Scan(&prefix, &ultim)
+		SELECT prefix, ultim_numero, activa FROM billing_series WHERE tenant_id = $1 AND id = $2 FOR UPDATE
+	`, tenantID, serieID).Scan(&prefix, &ultim, &activa)
 	if err != nil {
 		return InvoiceDetail{}, err
+	}
+	if !activa {
+		return InvoiceDetail{}, &ValidationError{Message: "Series is inactive", Fields: map[string]string{"serie_id": "Series must be active"}}
 	}
 	nextNum := ultim + 1
 	numero := formatInvoiceNumber(prefix, nextNum)
@@ -1005,24 +1051,24 @@ func (r *PostgresRepository) IssueInvoice(ctx context.Context, tenantID, invoice
 }
 
 func (r *PostgresRepository) UpdateInvoicePayment(ctx context.Context, tenantID, invoiceID string, req UpdateInvoicePaymentRequest) (InvoiceDetail, error) {
-	var estat string
-	err := r.pool.QueryRow(ctx, `SELECT estat FROM invoices WHERE tenant_id = $1 AND id = $2`, tenantID, invoiceID).Scan(&estat)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return InvoiceDetail{}, ErrNotFound
-	}
-	if err != nil {
-		return InvoiceDetail{}, err
-	}
-	if estat != InvoiceStatusIssued {
-		return InvoiceDetail{}, ErrInvoiceNotIssued
-	}
-	_, err = r.pool.Exec(ctx, `
+	tag, err := r.pool.Exec(ctx, `
 		UPDATE invoices
 		SET estat_cobrament = $3, data_cobrament = $4::date, notes_cobrament = $5, updated_at = now()
-		WHERE tenant_id = $1 AND id = $2
+		WHERE tenant_id = $1 AND id = $2 AND estat = 'emesa'
 	`, tenantID, invoiceID, req.EstatCobrament, req.DataCobrament, req.NotesCobrament)
 	if err != nil {
 		return InvoiceDetail{}, err
+	}
+	if tag.RowsAffected() == 0 {
+		var estat string
+		err := r.pool.QueryRow(ctx, `SELECT estat FROM invoices WHERE tenant_id = $1 AND id = $2`, tenantID, invoiceID).Scan(&estat)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return InvoiceDetail{}, ErrNotFound
+		}
+		if err != nil {
+			return InvoiceDetail{}, err
+		}
+		return InvoiceDetail{}, ErrInvoiceNotIssued
 	}
 	return r.GetInvoiceByID(ctx, tenantID, invoiceID)
 }
