@@ -1,6 +1,11 @@
 package response
 
-import "github.com/gin-gonic/gin"
+import (
+	"log/slog"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
 
 // ErrorPayload defineix el format estàndard de resposta d'error de l'API.
 type ErrorPayload struct {
@@ -33,4 +38,20 @@ func ErrorWithFields(c *gin.Context, status int, code, message string, fields ma
 			Fields:  fields,
 		},
 	})
+}
+
+// InternalError registra estructuradament l'error intern amb slog i retorna un 500 segur sense filtrar detalls.
+func InternalError(c *gin.Context, message string, err error) {
+	reqID := c.GetString("request_id")
+	if reqID == "" {
+		reqID = "-"
+	}
+	slog.Error("internal_error",
+		slog.String("request_id", reqID),
+		slog.String("public_msg", message),
+		slog.String("method", c.Request.Method),
+		slog.String("path", c.Request.URL.Path),
+		slog.Any("error", err),
+	)
+	Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", message)
 }

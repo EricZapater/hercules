@@ -5,7 +5,7 @@ import (
 	"crypto/tls"
 	"fmt"
 	"html"
-	"log"
+	"log/slog"
 	"mime"
 	"net"
 	"net/mail"
@@ -151,12 +151,15 @@ func (m *SMTPMailer) sendAsync(to, subject, htmlBody string) {
 	cleanFrom := sanitizeHeader(m.cfg.From)
 
 	if m.cfg.DisableMail || m.cfg.Host == "" {
-		log.Printf("[MAILER DISABLED] to=%s subject=%q", maskEmail(cleanTo), cleanSubject)
+		slog.Info("mailer_disabled",
+			slog.String("to", maskEmail(cleanTo)),
+			slog.String("subject", cleanSubject),
+		)
 		return
 	}
 	addrParsed, err := mail.ParseAddress(cleanTo)
 	if err != nil {
-		log.Printf("[MAILER ERROR] invalid recipient err=%v", err)
+		slog.Error("mailer_invalid_recipient", slog.Any("error", err))
 		return
 	}
 	recipient := addrParsed.Address
@@ -164,7 +167,10 @@ func (m *SMTPMailer) sendAsync(to, subject, htmlBody string) {
 	select {
 	case m.sem <- struct{}{}:
 	default:
-		log.Printf("[MAILER DROPPED] queue saturated to=%s subject=%q", maskEmail(recipient), cleanSubject)
+		slog.Warn("mailer_queue_saturated",
+			slog.String("to", maskEmail(recipient)),
+			slog.String("subject", cleanSubject),
+		)
 		return
 	}
 
@@ -172,6 +178,14 @@ func (m *SMTPMailer) sendAsync(to, subject, htmlBody string) {
 	go func() {
 		defer m.wg.Done()
 		defer func() { <-m.sem }()
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("mailer_panic",
+					slog.String("to", maskEmail(recipient)),
+					slog.Any("panic", r),
+				)
+			}
+		}()
 
 		encodedSubject := mime.QEncoding.Encode("utf-8", cleanSubject)
 		msg := strings.Join([]string{
@@ -185,7 +199,11 @@ func (m *SMTPMailer) sendAsync(to, subject, htmlBody string) {
 		}, "\r\n")
 
 		if err := m.sendWithTimeout(cleanFrom, recipient, []byte(msg)); err != nil {
-			log.Printf("[MAILER ERROR] to=%s subject=%q err=%v", maskEmail(recipient), cleanSubject, err)
+			slog.Error("mailer_send_failed",
+				slog.String("to", maskEmail(recipient)),
+				slog.String("subject", cleanSubject),
+				slog.Any("error", err),
+			)
 		}
 	}()
 }

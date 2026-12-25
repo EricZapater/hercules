@@ -1,7 +1,10 @@
 package middleware
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -9,6 +12,24 @@ import (
 
 	"hercules/backend/internal/shared/response"
 )
+
+// RequestID assigna un identificador únic X-Request-Id a cada petició per a traçabilitat de logs i errors.
+func RequestID() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		rid := strings.TrimSpace(c.GetHeader("X-Request-Id"))
+		if rid == "" || len(rid) > 128 || strings.ContainsAny(rid, "\r\n") {
+			var b [12]byte
+			if _, err := rand.Read(b[:]); err == nil {
+				rid = hex.EncodeToString(b[:])
+			} else {
+				rid = time.Now().Format("20060102150405.000000")
+			}
+		}
+		c.Set("request_id", rid)
+		c.Writer.Header().Set("X-Request-Id", rid)
+		c.Next()
+	}
+}
 
 // SecurityHeaders afegeix capçaleres HTTP de seguretat bàsiques a totes les respostes.
 func SecurityHeaders(isProduction bool) gin.HandlerFunc {

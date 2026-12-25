@@ -3,10 +3,12 @@ package db
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -16,17 +18,33 @@ const (
 	SandboxPassword = "Sandbox2026!"
 )
 
+type sandboxCoachSpec struct {
+	nom           string
+	cognoms       string
+	email         string
+	isTenantAdmin bool
+}
+
+var sandboxExtraCoaches = []sandboxCoachSpec{
+	{nom: "Entrenador", cognoms: "Trail", email: "entrenadortrail@gmail.com", isTenantAdmin: false},
+	{nom: "Eric", cognoms: "Zapater", email: "ezapaterm@gmail.com", isTenantAdmin: true},
+}
+
 // SeedSandboxTenant crea de forma idempotent un tenant «sandbox» amb dades realistes
 // a tots els mòduls (coaches, atletes, disponibilitat, facturació, formularis, acadèmia i club)
 // pensat per fer demostracions quan DUMMIE_DATA=true.
 func SeedSandboxTenant(ctx context.Context, pool *pgxpool.Pool) error {
-	var exists bool
-	if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tenants WHERE nom_web = $1)`, SandboxNomWeb).Scan(&exists); err != nil {
-		return fmt.Errorf("check sandbox tenant: %w", err)
-	}
-	if exists {
-		log.Printf("[SEED] El tenant sandbox (%s) ja existeix; no es torna a crear.", SandboxNomWeb)
+	var existingTenantID string
+	err := pool.QueryRow(ctx, `SELECT id FROM tenants WHERE nom_web = $1`, SandboxNomWeb).Scan(&existingTenantID)
+	if err == nil {
+		if err := ensureSandboxExtraCoaches(ctx, pool, existingTenantID); err != nil {
+			return err
+		}
+		slog.Info("sandbox_seed_already_exists", slog.String("nom_web", SandboxNomWeb))
 		return nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("check sandbox tenant: %w", err)
 	}
 
 	pwHashBytes, err := bcrypt.GenerateFromPassword([]byte(SandboxPassword), bcrypt.DefaultCost)
@@ -55,7 +73,7 @@ func SeedSandboxTenant(ctx context.Context, pool *pgxpool.Pool) error {
 		return fmt.Errorf("insert sandbox tenant: %w", err)
 	}
 
-	// 2. Entrenadors (1 Admin + 1 Estàndard)
+	// 2. Entrenadors (2 Admins + 2 Estàndard)
 	var adminCoachID, coach2ID string
 	err = tx.QueryRow(ctx, `
 		INSERT INTO users (tenant_id, nom, cognoms, email, password_hash, role, is_tenant_admin, idioma, must_change_password, actiu)
@@ -72,6 +90,19 @@ func SeedSandboxTenant(ctx context.Context, pool *pgxpool.Pool) error {
 	`, tenantID, pwHash).Scan(&coach2ID)
 	if err != nil {
 		return fmt.Errorf("insert sandbox coach 2: %w", err)
+	}
+	for _, c := range sandboxExtraCoaches {
+		tag, err := tx.Exec(ctx, `
+			INSERT INTO users (tenant_id, nom, cognoms, email, password_hash, role, is_tenant_admin, idioma, must_change_password, actiu)
+			VALUES ($1, $2, $3, $4, $5, 'coach', $6, 'ca', FALSE, TRUE)
+			ON CONFLICT DO NOTHING
+		`, tenantID, c.nom, c.cognoms, c.email, pwHash, c.isTenantAdmin)
+		if err != nil {
+			return fmt.Errorf("insert sandbox coach %s: %w", c.email, err)
+		}
+		if tag.RowsAffected() == 0 {
+			slog.Info("sandbox_seed_coach_exists", slog.String("email", c.email))
+		}
 	}
 
 	// 3. Articles i Quotes
@@ -641,7 +672,43 @@ func SeedSandboxTenant(ctx context.Context, pool *pgxpool.Pool) error {
 		return fmt.Errorf("commit sandbox seed tx: %w", err)
 	}
 
-	log.Printf("[SEED] Tenant sandbox (%s) creat correctament. Coach admin: marc.vila@sandbox.hercules.cat / Atleta: anna.puig@sandbox.hercules.cat", SandboxNomWeb)
+	slog.Info("sandbox_seed_created", slog.String("nom_web", SandboxNomWeb))
+	return nil
+}
+
+func ensureSandboxExtraCoaches(ctx context.Context, pool *pgxpool.Pool, tenantID string) error {
+	var pwHash string
+	for _, c := range sandboxExtraCoaches {
+		var exists bool
+		if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE LOWER(email) = LOWER($1))`, c.email).Scan(&exists); err != nil {
+			return fmt.Errorf("check sandbox coach %s: %w", c.email, err)
+		}
+		if exists {
+			continue
+		}
+		if pwHash == "" {
+			pwHashBytes, err := bcrypt.GenerateFromPassword([]byte(SandboxPassword), bcrypt.DefaultCost)
+			if err != nil {
+				return fmt.Errorf("hash sandbox password: %w", err)
+			}
+			pwHash = string(pwHashBytes)
+		}
+		tag, err := pool.Exec(ctx, `
+			INSERT INTO users (tenant_id, nom, cognoms, email, password_hash, role, is_tenant_admin, idioma, must_change_password, actiu)
+			VALUES ($1, $2, $3, $4, $5, 'coach', $6, 'ca', FALSE, TRUE)
+			ON CONFLICT DO NOTHING
+		`, tenantID, c.nom, c.cognoms, c.email, pwHash, c.isTenantAdmin)
+		if err != nil {
+			return fmt.Errorf("insert sandbox coach %s: %w", c.email, err)
+		}
+		if tag.RowsAffected() > 0 {
+			slog.Info("sandbox_seed_demo_user_added",
+				slog.String("nom_web", SandboxNomWeb),
+				slog.String("email", c.email),
+				slog.Bool("is_tenant_admin", c.isTenantAdmin),
+			)
+		}
+	}
 	return nil
 }
 

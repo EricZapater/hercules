@@ -40,7 +40,7 @@ func handleError(c *gin.Context, err error) {
 	case errors.Is(err, ErrRateLimited):
 		response.Error(c, http.StatusTooManyRequests, "REMINDER_RATE_LIMITED", "A reminder was already sent in the last 24 hours")
 	default:
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "An unexpected error occurred")
+		response.InternalError(c, "An unexpected error occurred", err)
 	}
 }
 

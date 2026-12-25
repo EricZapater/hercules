@@ -706,6 +706,6 @@ func handleError(c *gin.Context, err error) {
 	case errors.Is(err, ErrUploadTokenInvalid):
 		response.Error(c, http.StatusConflict, "UPLOAD_TOKEN_INVALID", "Upload token invalid or expired")
 	default:
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unexpected server error")
+		response.InternalError(c, "Unexpected server error", err)
 	}
 }

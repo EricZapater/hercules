@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
-	"log"
+	"errors"
+	"log/slog"
 	"net/http"
+	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -23,6 +26,7 @@ import (
 	"hercules/backend/internal/shared/config"
 	"hercules/backend/internal/shared/mailer"
 	"hercules/backend/internal/shared/middleware"
+	"hercules/backend/internal/shared/observability"
 	"hercules/backend/internal/shared/response"
 	"hercules/backend/internal/shared/storage"
 	"hercules/backend/internal/tenant"
@@ -30,21 +34,28 @@ import (
 
 func main() {
 	cfg := config.Load()
+	logger := observability.InitLogger(cfg.AppEnv, cfg.LogFormat, cfg.LogLevel)
+	metricsReg := observability.NewRegistry("hercules-backend", cfg.AppEnv)
 
 	if cfg.AppEnv == "production" {
 		gin.SetMode(gin.ReleaseMode)
 		if len(cfg.JWTSecret) < 32 {
-			log.Fatalf("JWT_SECRET ha de tenir mínim 32 caràcters en producció")
+			slog.Error("invalid_config", slog.String("reason", "JWT_SECRET ha de tenir mínim 32 caràcters en producció"))
+			os.Exit(1)
 		}
 		if _, err := billing.ParseMasterKey(cfg.CertEncryptionKey); err != nil {
-			log.Fatalf("CERT_ENCRYPTION_KEY invàlida en producció: %v", err)
+			slog.Error("invalid_config", slog.String("reason", "CERT_ENCRYPTION_KEY invàlida en producció"), slog.Any("error", err))
+			os.Exit(1)
 		}
 	}
 
 	if cfg.AutoMigrate {
+		slog.Info("running_migrations")
 		if err := db.RunMigrations(cfg.DatabaseURL); err != nil {
-			log.Fatalf("error aplicant migracions: %v", err)
+			slog.Error("migration_failed", slog.Any("error", err))
+			os.Exit(1)
 		}
+		slog.Info("migrations_completed")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -52,9 +63,25 @@ func main() {
 
 	pool, err := db.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
-		log.Fatalf("error connectant a PostgreSQL: %v", err)
+		slog.Error("database_connect_failed", slog.Any("error", err))
+		os.Exit(1)
 	}
 	defer pool.Close()
+	metricsReg.SetDBPoolProvider(func() observability.DBPoolSnapshot {
+		st := pool.Stat()
+		if st == nil {
+			return observability.DBPoolSnapshot{}
+		}
+		return observability.DBPoolSnapshot{
+			AcquiredConns:        st.AcquiredConns(),
+			IdleConns:            st.IdleConns(),
+			TotalConns:           st.TotalConns(),
+			MaxConns:             st.MaxConns(),
+			AcquireCount:         st.AcquireCount(),
+			EmptyAcquireCount:    st.EmptyAcquireCount(),
+			CanceledAcquireCount: st.CanceledAcquireCount(),
+		}
+	})
 
 	storageSvc, err := storage.NewService(ctx, storage.R2Config{
 		AccountID:       cfg.R2AccountID,
@@ -66,7 +93,12 @@ func main() {
 		RequireR2:       cfg.AppEnv == "production",
 	})
 	if err != nil {
-		log.Fatalf("error inicialitzant emmagatzematge: %v", err)
+		slog.Error("storage_init_failed", slog.Any("error", err))
+		os.Exit(1)
+	}
+
+	if cfg.DisableMail {
+		slog.Info("mailing_disabled_for_env")
 	}
 
 	mailSvc := mailer.NewSMTPMailer(mailer.SMTPConfig{
@@ -106,7 +138,7 @@ func main() {
 	availabilityRepo := availability.NewPostgresRepository(pool)
 	availabilitySvc := availability.NewService(availabilityRepo, athleteSvc, mailSvc, cfg.FrontendURL)
 	availabilityHandler := availability.NewHandler(availabilitySvc)
-	availabilitySvc.StartCron(ctx, log.Printf)
+	availabilitySvc.StartCron(ctx)
 
 	formRepo := form.NewPostgresRepository(pool)
 	formSvc := form.NewService(formRepo, tenantSvc, athleteSvc, storageSvc, mailSvc, cfg.FrontendURL)
@@ -121,19 +153,28 @@ func main() {
 	clubHandler := club.NewHandler(clubSvc)
 
 	if err := authSvc.EnsureBootstrapPlatformAdmin(ctx, cfg.BootstrapAdminEmail, cfg.BootstrapAdminPassword); err != nil {
-		log.Fatalf("error creant platform_admin inicial: %v", err)
+		slog.Error("bootstrap_admin_failed", slog.Any("error", err))
+		os.Exit(1)
 	}
 	if cfg.DummyData {
 		if err := db.SeedSandboxTenant(ctx, pool); err != nil {
-			log.Fatalf("error creant tenant sandbox (DUMMIE_DATA=true): %v", err)
+			slog.Error("sandbox_seed_failed", slog.Any("error", err))
+			os.Exit(1)
 		}
 	}
 
 	router := gin.New()
 	if err := router.SetTrustedProxies(cfg.TrustedProxies); err != nil {
-		log.Fatalf("error configurant trusted proxies: %v", err)
+		slog.Error("trusted_proxies_config_failed", slog.Any("error", err))
+		os.Exit(1)
 	}
-	router.Use(gin.Logger(), gin.Recovery(), middleware.SecurityHeaders(cfg.AppEnv == "production"), middleware.CORS(cfg.AllowedOrigins))
+	router.Use(
+		middleware.RequestID(),
+		metricsReg.GinMiddleware(logger),
+		observability.GinRecovery(logger),
+		middleware.SecurityHeaders(cfg.AppEnv == "production"),
+		middleware.CORS(cfg.AllowedOrigins),
+	)
 
 	healthHandler := func(c *gin.Context) {
 		pingCtx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
@@ -147,14 +188,20 @@ func main() {
 		}
 
 		response.JSON(c, status, gin.H{
-			"status":   map[bool]string{true: "ok", false: "degraded"}[status == http.StatusOK],
-			"env":      cfg.AppEnv,
-			"database": dbStatus,
+			"status":         map[bool]string{true: "ok", false: "degraded"}[status == http.StatusOK],
+			"env":            cfg.AppEnv,
+			"database":       dbStatus,
+			"uptime_seconds": metricsReg.UptimeSeconds(),
 		})
 	}
 
 	router.GET("/health", healthHandler)
 	router.GET("/api/health", healthHandler)
+
+	// Endpoint de mètriques (Prometheus 0.0.4 per defecte o JSON amb ?format=json / Accept: application/json)
+	metricsHandler := metricsReg.Handler(cfg.MetricsToken)
+	router.GET("/metrics", metricsHandler)
+	router.GET("/api/metrics", metricsHandler)
 
 	// Servei local de fallback només en desenvolupament quan no hi ha R2 configurat.
 	if cfg.AppEnv != "production" && !storageSvc.UseR2() {
@@ -493,19 +540,27 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("Hercules API escoltant a :%s (env: %s)", cfg.Port, cfg.AppEnv)
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("error arrencant servidor HTTP: %v", err)
+		slog.Info("server_starting",
+			slog.String("addr", srv.Addr),
+			slog.String("log_format", cfg.LogFormat),
+			slog.String("log_level", cfg.LogLevel),
+			slog.Bool("metrics_token_configured", strings.TrimSpace(cfg.MetricsToken) != ""),
+		)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("server_listen_failed", slog.Any("error", err))
+			os.Exit(1)
 		}
 	}()
 
 	<-ctx.Done()
 	stop()
+	slog.Info("shutdown_signal_received")
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Printf("error aturant servidor HTTP: %v", err)
+		slog.Warn("http_shutdown_warning", slog.Any("error", err))
 	}
 	mailSvc.Shutdown(shutdownCtx)
+	slog.Info("server_stopped")
 }

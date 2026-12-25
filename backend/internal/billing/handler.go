@@ -658,6 +658,6 @@ func handleError(c *gin.Context, err error) {
 	case errors.Is(err, ErrEncryptionNotConfigured):
 		response.Error(c, http.StatusServiceUnavailable, "ENCRYPTION_NOT_CONFIGURED", "Certificate encryption key is not configured")
 	default:
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Internal server error")
+		response.InternalError(c, "Internal server error", err)
 	}
 }

@@ -41,6 +41,8 @@ chmod 600 .env.backend
 ```
 Claus obligatòries: `DB_HOST` (`postgres`), `DB_PORT` (`5432`), `DB_USER`, `DB_PASS`, `DB_NAME`, `DB_SSLMODE`, `JWT_SECRET` (≥ 32 caràcters), `CERT_ENCRYPTION_KEY` (32 bytes), `FRONTEND_URL` i `ALLOWED_ORIGINS` = `https://hercules.ericzapater.cat`, `BOOTSTRAP_ADMIN_*` (primer arrencada), R2 (obligatori en producció) i SMTP.
 
+Variables opcionals d'observabilitat: `LOG_FORMAT` (`json` per defecte o `text`), `LOG_LEVEL` (`debug`/`info`/`warn`/`error`, per defecte `info`) i `METRICS_TOKEN` (recomanat per habilitar scraping extern a `/metrics` i `/api/metrics` amb `Authorization: Bearer <token>` o `X-Metrics-Token`; sense token només es permet xarxa interna directa).
+
 El workflow de deploy **falla expressament** si `.env.backend` no existeix o és buit.
 
 ## 2. Secrets de GitHub (repo `hercules`)
@@ -60,6 +62,8 @@ Es recomana configurar l'environment `production` amb *required reviewers* (Chec
 ## 4. Verificació post-deploy
 ```bash
 cd /opt/apps/hercules && docker compose ps
-curl -fsS https://hercules.ericzapater.cat/api/health   # {"status":"ok","database":"connected",...}
+curl -fsS https://hercules.ericzapater.cat/api/health   # {"status":"ok","database":"connected","uptime_seconds":...}
+curl -fsS -H "Authorization: Bearer $METRICS_TOKEN" "https://hercules.ericzapater.cat/api/metrics?format=json"
+curl -fsS -H "X-Metrics-Token: $METRICS_TOKEN" "https://hercules.ericzapater.cat/metrics?format=json"
 docker logs hercules-backend --tail 50
 ```

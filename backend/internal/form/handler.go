@@ -506,6 +506,6 @@ func handleError(c *gin.Context, err error) {
 	case errors.Is(err, ErrRateLimitExceeded):
 		response.Error(c, http.StatusTooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many submissions from this IP address; please try again later")
 	default:
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "An unexpected error occurred")
+		response.InternalError(c, "An unexpected error occurred", err)
 	}
 }

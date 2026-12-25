@@ -295,6 +295,6 @@ func handleError(c *gin.Context, err error) {
 	case errors.Is(err, ErrCoachLimitReached):
 		response.Error(c, http.StatusConflict, "COACH_LIMIT_REACHED", "Maximum number of active coaches reached for this club")
 	default:
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "An unexpected error occurred")
+		response.InternalError(c, "An unexpected error occurred", err)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"regexp"
 	"sort"
@@ -265,15 +266,15 @@ func (s *Service) RunCronOnce(ctx context.Context) (int, error) {
 }
 
 // StartCron executa RunCronOnce cada minut fins que ctx es cancel·li.
-func (s *Service) StartCron(ctx context.Context, logf func(string, ...any)) {
+func (s *Service) StartCron(ctx context.Context) {
 	ticker := time.NewTicker(time.Minute)
 	go func() {
 		defer ticker.Stop()
 		for {
 			if n, err := s.RunCronOnce(ctx); err != nil {
-				logf("availability cron error: %v", err)
+				slog.Error("availability_cron_failed", slog.Any("error", err))
 			} else if n > 0 {
-				logf("availability cron: %d setmanes obertes", n)
+				slog.Info("availability_cron_weeks_opened", slog.Int("weeks_opened", n))
 			}
 			select {
 			case <-ctx.Done():

@@ -144,6 +144,6 @@ func handleError(c *gin.Context, err error) {
 	case errors.Is(err, ErrCodeTaken):
 		response.Error(c, http.StatusConflict, "ARTICLE_CODE_TAKEN", "An article with this code already exists")
 	default:
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Internal server error")
+		response.InternalError(c, "Internal server error", err)
 	}
 }

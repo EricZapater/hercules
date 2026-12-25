@@ -42,6 +42,9 @@ type Config struct {
 	SMTPPass               string
 	SMTPFrom               string
 	DisableMail            bool
+	LogFormat              string
+	LogLevel               string
+	MetricsToken           string
 }
 
 // Load carrega la configuració des de variables d'entorn (i opcionalment .env en local).
@@ -119,6 +122,9 @@ func Load() Config {
 		SMTPPass:               getEnv("SMTP_PASS", ""),
 		SMTPFrom:               getEnv("SMTP_FROM", "noreply@example.com"),
 		DisableMail:            disableMail,
+		LogFormat:              getEnv("LOG_FORMAT", "json"),
+		LogLevel:               getEnv("LOG_LEVEL", "info"),
+		MetricsToken:           getEnv("METRICS_TOKEN", ""),
 	}
 }
 

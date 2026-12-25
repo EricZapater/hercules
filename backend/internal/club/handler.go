@@ -73,7 +73,7 @@ func handleError(c *gin.Context, err error) {
 	case errors.Is(err, storage.ErrStorageLimitExceeded):
 		response.Error(c, http.StatusConflict, "STORAGE_LIMIT_REACHED", "Storage limit reached for this club")
 	default:
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Internal server error")
+		response.InternalError(c, "Internal server error", err)
 	}
 }
 

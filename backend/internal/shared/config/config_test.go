@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"testing"
+)
 
 func TestLoadBuildsDatabaseURLFromDiscreteVars(t *testing.T) {
 	t.Setenv("DATABASE_URL", "")
@@ -42,5 +45,34 @@ func TestLoadRespectsExplicitDatabaseURLOverride(t *testing.T) {
 	cfg := Load()
 	if cfg.DatabaseURL != explicit {
 		t.Fatalf("got DatabaseURL=%q, want %q", cfg.DatabaseURL, explicit)
+	}
+}
+
+func TestLoadObservabilityDefaultsAndOverrides(t *testing.T) {
+	for _, key := range []string{"LOG_FORMAT", "LOG_LEVEL", "METRICS_TOKEN"} {
+		oldVal, existed := os.LookupEnv(key)
+		if err := os.Unsetenv(key); err != nil {
+			t.Fatalf("unset %s: %v", key, err)
+		}
+		t.Cleanup(func() {
+			if existed {
+				_ = os.Setenv(key, oldVal)
+			} else {
+				_ = os.Unsetenv(key)
+			}
+		})
+	}
+
+	cfg := Load()
+	if cfg.LogFormat != "json" || cfg.LogLevel != "info" || cfg.MetricsToken != "" {
+		t.Fatalf("unexpected observability defaults: format=%q level=%q token=%q", cfg.LogFormat, cfg.LogLevel, cfg.MetricsToken)
+	}
+
+	t.Setenv("LOG_FORMAT", "text")
+	t.Setenv("LOG_LEVEL", "debug")
+	t.Setenv("METRICS_TOKEN", "obs-secret-token")
+	cfg = Load()
+	if cfg.LogFormat != "text" || cfg.LogLevel != "debug" || cfg.MetricsToken != "obs-secret-token" {
+		t.Fatalf("unexpected observability overrides: format=%q level=%q token=%q", cfg.LogFormat, cfg.LogLevel, cfg.MetricsToken)
 	}
 }
